@@ -1,0 +1,55 @@
+# Segredos que NÃO estão gitignored (o .env está tracked no git) — NUNCA no grafo
+.env
+.env.*
+
+# Config/tooling e saída do próprio graphify
+.claude/
+graphify-out/
+supabase/.temp/
+# Não-código (DOC/PAPER/IMAGE/OFFICE/VIDEO exts do graphify — exigiriam LLM)
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.svg
+*.ico
+*.bmp
+*.avif
+*.pdf
+*.md
+*.mdx
+*.qmd
+*.txt
+*.rst
+*.html
+*.yaml
+*.yml
+*.docx
+*.xlsx
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.avi
+*.m4v
+*.mp3
+*.wav
+*.m4a
+*.ogg
+*.woff
+*.woff2
+*.ttf
+*.eot
+# Contexto, segredos e caches ficam fora do grafo de código
+.context/
+.agents/
+.worktrees/
+.git/
+node_modules/
+dist/
+dist-ssg/
+*.pem
+*.p12
+*.pfx
+*.key

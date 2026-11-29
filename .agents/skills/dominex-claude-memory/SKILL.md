@@ -5,8 +5,8 @@ description: Use quando precisar consultar memoria, agentes ou governanca Claude
 
 # Dominex Claude Memory
 
-- Consulte `CLAUDE.md` primeiro para mapa e regras duraveis.
-- Antes de ler arquivos grandes em `.claude/agents/**` ou `docs/team/**`, busque por termos do dominio/tarefa.
+- Use `AGENTS.md` já carregado como fonte comum; `CLAUDE.md` apenas o importa. Não reler ambos por rotina.
+- Busque por tema com `python3 scripts/contexto-agentes.py buscar "tema"`; expanda só a seção aplicável antes de aplicar uma regra. Ao editar orientações, rode `manter`.
 - Trate memoria Claude como apoio operacional, nao verdade absoluta; confirme no codigo atual antes de implementar.
 - Diferencie:
   - memoria confirmada: existe no arquivo e se aplica ao repo atual;
