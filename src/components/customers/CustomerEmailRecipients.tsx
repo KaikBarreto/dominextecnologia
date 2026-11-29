@@ -42,7 +42,7 @@ interface CustomerEmailRecipientsProps {
   contacts: CustomerContact[];
   route?: CustomerEmailRoute;
   isLoading: boolean;
-  isError: boolean;
+  loadErrorSource: 'recipients' | 'channel' | 'both' | null;
   isSaving: boolean;
   channelEnabled: boolean;
   globallyEnabledEvents: CustomerEmailEvent[];
@@ -71,7 +71,7 @@ export function CustomerEmailRecipients({
   contacts,
   route,
   isLoading,
-  isError,
+  loadErrorSource,
   isSaving,
   channelEnabled,
   globallyEnabledEvents,
@@ -167,12 +167,18 @@ export function CustomerEmailRecipients({
     return <div className="h-40 animate-pulse rounded-xl bg-muted/50" aria-label="Carregando destinatários de e-mail" />;
   }
 
-  if (isError) {
+  if (loadErrorSource) {
+    const errorMessage = loadErrorSource === 'recipients'
+      ? 'Não foi possível confirmar os destinatários de e-mail. Nenhuma configuração foi presumida por segurança.'
+      : loadErrorSource === 'channel'
+        ? 'Não foi possível confirmar a configuração do canal de e-mail. Nenhum envio foi presumido por segurança.'
+        : 'Não foi possível confirmar as configurações de e-mail. Nenhum destinatário ou envio foi presumido por segurança.';
+
     return (
       <Alert variant="destructive">
         <MailWarning className="h-4 w-4" />
         <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-          <span>Não foi possível confirmar os destinatários de e-mail. Nenhuma configuração foi presumida por segurança.</span>
+          <span>{errorMessage}</span>
           <Button type="button" variant="outline" size="sm" onClick={onRetry}>Tentar novamente</Button>
         </AlertDescription>
       </Alert>

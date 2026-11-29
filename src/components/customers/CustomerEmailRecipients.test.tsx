@@ -66,7 +66,7 @@ describe('CustomerEmailRecipients', () => {
           contacts={contacts}
           route={undefined}
           isLoading={false}
-          isError={false}
+          loadErrorSource={null}
           isSaving={false}
           channelEnabled
           globallyEnabledEvents={CUSTOMER_EMAIL_EVENTS}
@@ -121,9 +121,27 @@ describe('CustomerEmailRecipients', () => {
     expect(container.textContent).toContain('O canal de e-mail está desativado em Integrações');
   });
 
-  it('não presume o destinatário principal quando a leitura falha', () => {
-    render({ isError: true });
+  it('não presume o destinatário principal quando a leitura dos destinatários falha', () => {
+    render({ loadErrorSource: 'recipients' });
     expect(container.textContent).toContain('Nenhuma configuração foi presumida por segurança');
     expect(container.textContent).not.toContain('Padrão atual: o e-mail principal recebe');
+  });
+
+  it('explica quando apenas a configuração do canal falha', () => {
+    render({ loadErrorSource: 'channel' });
+    expect(container.textContent).toContain('Não foi possível confirmar a configuração do canal de e-mail');
+    expect(container.textContent).toContain('Nenhum envio foi presumido por segurança');
+  });
+
+  it('explica a falha completa e permite tentar novamente', () => {
+    const onRetry = vi.fn();
+    render({ loadErrorSource: 'both', onRetry });
+
+    expect(container.textContent).toContain('Não foi possível confirmar as configurações de e-mail');
+    const retry = Array.from(container.querySelectorAll('button'))
+      .find((button) => button.textContent === 'Tentar novamente')!;
+    act(() => retry.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+
+    expect(onRetry).toHaveBeenCalledOnce();
   });
 });

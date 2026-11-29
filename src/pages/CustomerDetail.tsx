@@ -1252,13 +1252,24 @@ export function CustomerDetailContent() {
                 contacts={contacts}
                 route={customerEmailRoute.route}
                 isLoading={customerEmailRoute.isLoading || customerBillingEmails.isLoading}
-                isError={customerEmailRoute.isError || customerBillingEmails.isError}
+                loadErrorSource={
+                  customerEmailRoute.isError && customerBillingEmails.isError
+                    ? 'both'
+                    : customerEmailRoute.isError
+                      ? 'recipients'
+                      : customerBillingEmails.isError
+                        ? 'channel'
+                        : null
+                }
                 isSaving={customerEmailRoute.saveRoute.isPending}
                 channelEnabled={customerBillingEmails.settings?.enabled ?? false}
                 globallyEnabledEvents={globallyEnabledEmailEvents}
                 canEdit={canManageFinance}
                 onRetry={() => {
-                  void customerEmailRoute.refetch();
+                  void Promise.all([
+                    customerEmailRoute.refetch(),
+                    customerBillingEmails.refetch(),
+                  ]);
                 }}
                 onSave={(input) => customerEmailRoute.saveRoute.mutateAsync(input)}
               />

@@ -172,6 +172,7 @@ export function useCustomerBillingEmails(options?: { enabled?: boolean }) {
     isLoading: companyLoading || query.isLoading,
     isError: query.isError,
     error: query.error,
+    refetch: query.refetch,
     update,
   };
 }

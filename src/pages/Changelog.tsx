@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.42.9',
+    date: '29 de novembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Destinatários de cobrança por e-mail voltam a carregar',
+        category: 'correcao',
+        description: 'Se a configuração do canal ou dos destinatários não carregar, a tela informa o que aconteceu e o botão "Tentar novamente" atualiza tudo o que é necessário, sem presumir envios por segurança.',
+      },
+    ],
+  },
+  {
     version: '1.42.8',
     date: '28 de novembro de 2026',
     type: 'patch',
