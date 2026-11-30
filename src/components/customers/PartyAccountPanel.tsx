@@ -48,6 +48,19 @@ function newRequestId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `party-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+function parseMoneyInput(value: string): number {
+  return Number(value.trim().replace(',', '.'));
+}
+
+function toCents(value: number): number {
+  return Math.round(value * 100);
+}
+
+function isPositiveMoneyInput(value: string): boolean {
+  const normalized = value.trim().replace(',', '.');
+  return /^\d+(?:\.\d{1,2})?$/.test(normalized) && Number(normalized) > 0;
+}
+
 const ENTRY_LABELS: Record<PartyAccountEntry['sourceType'], string> = {
   obligation: 'Conta',
   credit: 'Crédito',
@@ -93,6 +106,7 @@ export function PartyAccountPanel({
   const [page, setPage] = useState(1);
   const [action, setAction] = useState<ActionState>(null);
   const [amount, setAmount] = useState('');
+  const [accountAmount, setAccountAmount] = useState('');
   const [description, setDescription] = useState('');
   const [occurredOn, setOccurredOn] = useState(today);
   const [entryKind, setEntryKind] = useState<'credit' | 'adjustment'>('credit');
@@ -127,6 +141,7 @@ export function PartyAccountPanel({
   const resetAction = () => {
     setAction(null);
     setAmount('');
+    setAccountAmount('');
     setDescription('');
     setOccurredOn(companyDate);
     setEntryKind('credit');
@@ -141,6 +156,7 @@ export function PartyAccountPanel({
     setAmount(next.kind === 'apply'
       ? String(Math.min(next.entry.openAmount ?? 0, statement?.summary.availableCredit ?? 0))
       : next.kind === 'settle' ? String(next.entry.openAmount ?? 0) : '');
+    setAccountAmount(next.kind === 'settle' ? String(next.entry.amount) : '');
     setDescription(next.kind === 'apply'
       ? `${partyType === 'customer' ? 'Crédito' : 'Adiantamento'} aplicado em ${next.entry.description}`
       : '');
@@ -191,7 +207,9 @@ export function PartyAccountPanel({
       } else if (action.kind === 'settle') {
         await account.settleReceivable.mutateAsync({
           receivableId: action.entry.id,
-          amount: Number(amount.replace(',', '.')),
+          expectedAmount: action.entry.amount,
+          occurrenceAmount: parseMoneyInput(accountAmount),
+          amount: parseMoneyInput(amount),
           method,
           accountId,
           cashSessionId: cashSessionRequired ? cashSessionId : null,
@@ -220,6 +238,34 @@ export function PartyAccountPanel({
     : mutation.error
       ? 'Não foi possível concluir. Tente novamente.'
       : null;
+  const settlementEntry = action?.kind === 'settle' ? action.entry : null;
+  const settlementAccountAmount = parseMoneyInput(accountAmount);
+  const settlementReceivedAmount = parseMoneyInput(amount);
+  const accountAmountChanged = Boolean(settlementEntry)
+    && Number.isFinite(settlementAccountAmount)
+    && toCents(settlementAccountAmount) !== toCents(settlementEntry.amount);
+  const settlementValuesInvalid = Boolean(settlementEntry) && (
+    !isPositiveMoneyInput(accountAmount)
+    || !isPositiveMoneyInput(amount)
+    || (!settlementEntry.canAdjustAmount && accountAmountChanged)
+    || toCents(settlementAccountAmount) < toCents(settlementEntry.receivedAmount)
+    || toCents(settlementReceivedAmount) > toCents(settlementAccountAmount - settlementEntry.receivedAmount)
+  );
+
+  const changeAccountAmount = (value: string) => {
+    if (settlementEntry?.canAdjustAmount) {
+      const previousTotal = parseMoneyInput(accountAmount);
+      const nextTotal = parseMoneyInput(value);
+      const currentReceived = parseMoneyInput(amount);
+      const previousRemaining = previousTotal - settlementEntry.receivedAmount;
+      if (Number.isFinite(nextTotal) && Number.isFinite(currentReceived)
+        && toCents(currentReceived) === toCents(previousRemaining)) {
+        const nextRemaining = Math.max(0, nextTotal - settlementEntry.receivedAmount);
+        setAmount(nextRemaining.toFixed(2).replace('.', ','));
+      }
+    }
+    setAccountAmount(value);
+  };
 
   return (
     <section className={cn('rounded-xl border bg-card', className)} aria-labelledby={`party-account-${partyType}-${partyId}`}>
@@ -366,6 +412,7 @@ export function PartyAccountPanel({
             <Button type="button" variant="outline" disabled={mutation.isPending} onClick={resetAction}>Cancelar</Button>
             <Button type="button" disabled={mutation.isPending
               || !description.trim()
+              || settlementValuesInvalid
               || ((action?.kind === 'settle' || action?.kind === 'apply' || action?.kind === 'post') && !(Number(amount.replace(',', '.')) !== 0))
               || ((action?.kind === 'settle' || action?.kind === 'reverseSettlement') && (!accountId || (cashSessionRequired && !cashSessionId)))} onClick={() => void submit()}>
               {mutation.isPending ? 'Salvando…' : action?.kind === 'reverse' || action?.kind === 'reverseSettlement' ? 'Confirmar estorno' : 'Confirmar'}
@@ -388,7 +435,7 @@ export function PartyAccountPanel({
               </select>
             </div>
           )}
-          {action?.kind !== 'reverse' && action?.kind !== 'reverseSettlement' && (
+          {action?.kind !== 'reverse' && action?.kind !== 'reverseSettlement' && action?.kind !== 'settle' && (
             <div className="space-y-2">
               <Label htmlFor="party-amount">Valor</Label>
               <Input id="party-amount" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0,00" />
@@ -396,6 +443,53 @@ export function PartyAccountPanel({
                 <p className="text-xs text-muted-foreground">Use valor negativo somente para reduzir o crédito.</p>
               )}
             </div>
+          )}
+          {action?.kind === 'settle' && (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="party-account-amount">Valor da conta</Label>
+                <Input
+                  id="party-account-amount"
+                  inputMode="decimal"
+                  min="0.01"
+                  step="0.01"
+                  readOnly={!action.entry.canAdjustAmount}
+                  value={accountAmount}
+                  onChange={(event) => changeAccountAmount(event.target.value)}
+                  aria-describedby="party-account-amount-help"
+                />
+                <p id="party-account-amount-help" className="text-xs text-muted-foreground">
+                  {action.entry.canAdjustAmount
+                    ? 'Corrija aqui se o valor combinado com o cliente for diferente.'
+                    : 'Esta conta possui vínculos e o valor não pode ser alterado neste recebimento.'}
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="party-amount">Valor recebido</Label>
+                <Input id="party-amount" inputMode="decimal" min="0.01" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0,00" />
+                {action.entry.receivedAmount > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Já recebido anteriormente: {money(action.entry.receivedAmount)}
+                  </p>
+                )}
+              </div>
+              {accountAmountChanged && (
+                <div role="status" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
+                  O valor da conta será atualizado de {money(action.entry.amount)} para {money(settlementAccountAmount)} ao confirmar.
+                </div>
+              )}
+              {isPositiveMoneyInput(accountAmount) && toCents(settlementAccountAmount) < toCents(action.entry.receivedAmount) && (
+                <p role="alert" className="text-sm font-medium text-destructive">
+                  O valor da conta não pode ser menor que o total já recebido.
+                </p>
+              )}
+              {isPositiveMoneyInput(accountAmount) && isPositiveMoneyInput(amount)
+                && toCents(settlementReceivedAmount) > toCents(settlementAccountAmount - action.entry.receivedAmount) && (
+                <p role="alert" className="text-sm font-medium text-destructive">
+                  O valor recebido ultrapassa o saldo desta conta.
+                </p>
+              )}
+            </>
           )}
           {action?.kind !== 'reverse' && action?.kind !== 'reverseSettlement' && (
             <div className="space-y-2">

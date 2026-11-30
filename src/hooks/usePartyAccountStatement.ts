@@ -35,6 +35,8 @@ export interface PartyAccountEntry {
   dueDate: string | null;
   isPaid: boolean | null;
   openAmount: number | null;
+  receivedAmount: number;
+  canAdjustAmount: boolean;
   accountStatus: 'paid' | 'closed_by_credit' | 'partial' | 'open' | null;
   accountId: string | null;
   cashSessionId: string | null;
@@ -97,6 +99,11 @@ const ERROR_MESSAGES: Record<string, string> = {
   pdv_receivable_cash_session_invalid: 'Escolha um caixa aberto nessa conta.',
   pdv_receivable_cash_session_forbidden: 'Você não pode receber no caixa de outro operador.',
   pdv_receivable_allocation_exceeds_balance: 'O valor informado ultrapassa o saldo desta conta.',
+  pdv_receivable_adjustment_amount_invalid: 'Informe valores válidos, com no máximo duas casas decimais.',
+  pdv_receivable_adjustment_in_progress: 'Esta correção ainda está sendo processada. Tente novamente em instantes.',
+  pdv_receivable_amount_changed: 'O valor desta conta mudou. Feche e abra o recebimento para continuar.',
+  pdv_receivable_adjustment_not_allowed: 'Esta conta possui vínculos e não permite alterar o valor durante o recebimento.',
+  pdv_receivable_adjustment_below_received: 'O valor da conta não pode ser menor que o total já recebido.',
   pdv_receivable_already_paid: 'Esta conta já foi recebida.',
   pdv_receivable_settlement_already_reversed: 'Este recebimento já foi estornado.',
   pdv_receivable_settlement_not_found: 'O recebimento não foi encontrado nesta conta.',
@@ -174,6 +181,8 @@ export function projectPartyAccountStatement(value: unknown): PartyAccountStatem
       dueDate: row.due_date == null ? null : text(row.due_date),
       isPaid: typeof row.is_paid === 'boolean' ? row.is_paid : null,
       openAmount: nullableNumber(row.open_amount),
+      receivedAmount: finiteNumber(row.received_amount),
+      canAdjustAmount: row.can_adjust_amount === true,
       accountStatus: ['paid', 'closed_by_credit', 'partial', 'open'].includes(status)
         ? status as PartyAccountEntry['accountStatus']
         : null,
@@ -273,6 +282,8 @@ export interface PartyReceivableOptions {
 
 export interface SettlePartyReceivableInput {
   receivableId: string;
+  expectedAmount: number;
+  occurrenceAmount: number;
   amount: number;
   method: 'dinheiro' | 'pix' | 'transferencia';
   accountId: string;
@@ -414,16 +425,34 @@ export function usePartyAccountStatement({
   });
 
   const settleReceivable = useMutation({
-    mutationFn: (input: SettlePartyReceivableInput) => callRpc('pdv_party_settle_receivables_v2', {
-      p_customer_id: partyId,
-      p_allocations: [{ receivable_id: input.receivableId, amount: input.amount }],
-      p_method: input.method,
-      p_account_id: input.accountId,
-      p_session_id: input.cashSessionId,
-      p_received_on: input.receivedOn,
-      p_notes: input.notes.trim(),
-      p_idempotency_key: input.idempotencyKey,
-    }, projectMutationResult),
+    mutationFn: (input: SettlePartyReceivableInput) => {
+      const amountChanged = Math.round(input.occurrenceAmount * 100)
+        !== Math.round(input.expectedAmount * 100);
+      return amountChanged
+        ? callRpc('pdv_party_settle_receivable_adjusted_v1', {
+          p_customer_id: partyId,
+          p_receivable_id: input.receivableId,
+          p_expected_amount: input.expectedAmount,
+          p_occurrence_amount: input.occurrenceAmount,
+          p_amount: input.amount,
+          p_method: input.method,
+          p_account_id: input.accountId,
+          p_session_id: input.cashSessionId,
+          p_received_on: input.receivedOn,
+          p_notes: input.notes.trim(),
+          p_idempotency_key: input.idempotencyKey,
+        }, projectMutationResult)
+        : callRpc('pdv_party_settle_receivables_v2', {
+          p_customer_id: partyId,
+          p_allocations: [{ receivable_id: input.receivableId, amount: input.amount }],
+          p_method: input.method,
+          p_account_id: input.accountId,
+          p_session_id: input.cashSessionId,
+          p_received_on: input.receivedOn,
+          p_notes: input.notes.trim(),
+          p_idempotency_key: input.idempotencyKey,
+        }, projectMutationResult);
+    },
     onSuccess: invalidate,
   });
 

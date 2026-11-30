@@ -30,7 +30,8 @@ const statement = {
   entries: [{
     id: 'transaction-1', source_type: 'obligation', amount: '120.50', occurred_on: '2026-11-01',
     description: 'Parcela do pedido', due_date: '2026-11-15', is_paid: false,
-    open_amount: '120.50', account_status: 'open', cost_price: 'segredo', document: 'segredo',
+    open_amount: '120.50', received_amount: '0', can_adjust_amount: true,
+    account_status: 'open', cost_price: 'segredo', document: 'segredo',
   }],
   total_count: 1, limit: 10, offset: 0,
 };
@@ -47,7 +48,8 @@ describe('usePartyAccountStatement', () => {
     expect(projected.entries[0]).toEqual({
       id: 'transaction-1', sourceType: 'obligation', amount: 120.5, occurredOn: '2026-11-01',
       description: 'Parcela do pedido', dueDate: '2026-11-15', isPaid: false,
-      openAmount: 120.5, accountStatus: 'open', accountId: null, cashSessionId: null,
+      openAmount: 120.5, receivedAmount: 0, canAdjustAmount: true,
+      accountStatus: 'open', accountId: null, cashSessionId: null,
       settlementMethod: null, canReverse: false, requiresCashSession: false,
     });
     expect(JSON.stringify(projected)).not.toMatch(/cpf|phone|cost_price|document/);
@@ -92,7 +94,8 @@ describe('usePartyAccountStatement', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     rpc.mockResolvedValueOnce({ data: { ok: true, financial_transaction_id: 'receipt-1' }, error: null });
     await act(async () => { await result.current.settleReceivable.mutateAsync({
-      receivableId: 'obligation-1', amount: 4, method: 'pix', accountId: 'bank-1', cashSessionId: 'receiver-session-2',
+      receivableId: 'obligation-1', expectedAmount: 120.5, occurrenceAmount: 120.5,
+      amount: 4, method: 'pix', accountId: 'bank-1', cashSessionId: 'receiver-session-2',
       receivedOn: '2026-11-14', notes: 'Parcial', idempotencyKey: 'stable-receipt-key',
     }); });
     expect(rpc).toHaveBeenCalledWith('pdv_party_settle_receivables_v2', expect.objectContaining({
@@ -103,6 +106,30 @@ describe('usePartyAccountStatement', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['pdv-customer-payment-options'] });
   });
 
+  it('corrige o valor e recebe pela RPC atômica quando o total muda', async () => {
+    rpc.mockResolvedValueOnce({ data: statement, error: null });
+    const { wrapper } = setup();
+    const { result } = renderHook(() => usePartyAccountStatement({
+      partyType: 'customer', partyId: 'customer-1',
+    }), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    rpc.mockResolvedValueOnce({ data: { ok: true, financial_transaction_id: 'receipt-2' }, error: null });
+    await act(async () => { await result.current.settleReceivable.mutateAsync({
+      receivableId: 'transaction-1', expectedAmount: 120.5, occurrenceAmount: 150,
+      amount: 150, method: 'pix', accountId: 'bank-1', cashSessionId: null,
+      receivedOn: '2026-11-14', notes: 'Valor corrigido no recebimento', idempotencyKey: 'adjusted-receipt-key',
+    }); });
+
+    expect(rpc).toHaveBeenCalledWith('pdv_party_settle_receivable_adjusted_v1', {
+      p_customer_id: 'customer-1', p_receivable_id: 'transaction-1',
+      p_expected_amount: 120.5, p_occurrence_amount: 150, p_amount: 150,
+      p_method: 'pix', p_account_id: 'bank-1', p_session_id: null,
+      p_received_on: '2026-11-14', p_notes: 'Valor corrigido no recebimento',
+      p_idempotency_key: 'adjusted-receipt-key',
+    });
+  });
+
   it.each([
     'pdv_receivable_receiving_context_required', 'pdv_receivable_receiving_context_mismatch',
     'pdv_receivable_receiving_context_missing', 'PDV_CASH_SESSION_FORBIDDEN',
@@ -110,6 +137,17 @@ describe('usePartyAccountStatement', () => {
     const error = toPartyAccountError({ message: 'constraint internal', details: `code=${code}`, code: '42501' });
     expect(error.message).not.toMatch(/pdv_|constraint|42501|internal/i);
     expect(error.message).toMatch(/caixa/i);
+  });
+
+  it.each([
+    'pdv_receivable_adjustment_amount_invalid',
+    'pdv_receivable_adjustment_in_progress',
+    'pdv_receivable_amount_changed',
+    'pdv_receivable_adjustment_not_allowed',
+    'pdv_receivable_adjustment_below_received',
+  ])('traduz falha de correção sem expor o código interno para %s', code => {
+    const error = toPartyAccountError({ message: 'internal SQL', details: `code=${code}`, code: '23514' });
+    expect(error.message).not.toMatch(/pdv_|sql|23514|internal/i);
   });
 
   it('oculta rollout/permissão sem expor código interno', () => {

@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.42.10',
+    date: '30 de novembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Valor da conta pode ser corrigido ao receber',
+        category: 'melhoria',
+        description: 'Ao receber uma conta manual simples, agora é possível ajustar o valor total combinado com o cliente e informar quanto foi recebido na mesma confirmação. Contas ligadas a vendas ou outros registros continuam protegidas contra alteração.',
+      },
+    ],
+  },
+  {
     version: '1.42.9',
     date: '29 de novembro de 2026',
     type: 'patch',

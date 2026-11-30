@@ -29,7 +29,8 @@ const base = {
     },
     entries: [{
       id: 'account-1', sourceType: 'obligation', amount: 120, occurredOn: '2026-11-01',
-      description: 'Pedido 42', dueDate: '2026-11-15', isPaid: false, openAmount: 120, accountStatus: 'open',
+      description: 'Pedido 42', dueDate: '2026-11-15', isPaid: false, openAmount: 120,
+      receivedAmount: 0, canAdjustAmount: true, accountStatus: 'open',
     }],
     totalCount: 1, limit: 10, offset: 0,
   },
@@ -127,12 +128,69 @@ describe('PartyAccountPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Receber' }));
     expect(screen.getByLabelText('Caixa que recebe')).toHaveValue('receiving-2');
     fireEvent.change(screen.getByLabelText('Conta financeira'), { target: { value: 'bank-1' } });
-    fireEvent.change(screen.getByLabelText('Valor'), { target: { value: '4' } });
+    fireEvent.change(screen.getByLabelText('Valor recebido'), { target: { value: '4' } });
     fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: 'Parcial no Pix' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
     await waitFor(() => expect(settleReceivable.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({
       method: 'pix', accountId: 'bank-1', cashSessionId: 'receiving-2', amount: 4,
     })));
+  });
+
+  it('corrige o valor da conta e recebe o novo saldo na mesma confirmação', async () => {
+    auth.receive = true;
+    const settleReceivable = mutation(); settleReceivable.mutateAsync.mockResolvedValue({ ok: true });
+    usePartyAccountStatement.mockReturnValue({ ...base, settleReceivable,
+      receivableOptions: { data: { accounts: [{ id: 'bank-1', name: 'Banco da loja', type: 'banco' }], cashSessions: [] } },
+    });
+    render(<PartyAccountPanel partyType="customer" partyId="customer-1" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Receber' }));
+
+    expect(screen.getByLabelText('Valor da conta')).toHaveValue('120');
+    expect(screen.getByLabelText('Valor recebido')).toHaveValue('120');
+    expect(screen.getByLabelText('Valor da conta')).not.toHaveAttribute('readonly');
+    fireEvent.change(screen.getByLabelText('Valor da conta'), { target: { value: '150' } });
+    expect(screen.getByLabelText('Valor recebido')).toHaveValue('150,00');
+    expect(screen.getByText(/valor da conta será atualizado/i)).toHaveTextContent('R$ 120,00');
+    expect(screen.getByText(/valor da conta será atualizado/i)).toHaveTextContent('R$ 150,00');
+
+    fireEvent.change(screen.getByLabelText('Conta financeira'), { target: { value: 'bank-1' } });
+    fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: 'Cliente pagou valor corrigido' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() => expect(settleReceivable.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({
+      receivableId: 'account-1', expectedAmount: 120, occurrenceAmount: 150, amount: 150,
+    })));
+  });
+
+  it('preserva o recebido anterior e recalcula somente o saldo restante', () => {
+    auth.receive = true;
+    usePartyAccountStatement.mockReturnValue({ ...base,
+      statement: { ...base.statement, entries: [{ ...base.statement.entries[0],
+        amount: 120, openAmount: 100, receivedAmount: 20, canAdjustAmount: true, accountStatus: 'partial',
+      }] },
+      receivableOptions: { data: { accounts: [{ id: 'bank-1', name: 'Banco da loja', type: 'banco' }], cashSessions: [] } },
+    });
+    render(<PartyAccountPanel partyType="customer" partyId="customer-1" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Receber' }));
+    expect(screen.getByText(/Já recebido anteriormente/)).toHaveTextContent('R$ 20,00');
+    fireEvent.change(screen.getByLabelText('Valor da conta'), { target: { value: '130' } });
+    expect(screen.getByLabelText('Valor recebido')).toHaveValue('110,00');
+  });
+
+  it('bloqueia total menor que o já recebido e mantém conta vinculada somente leitura', () => {
+    auth.receive = true;
+    const { rerender } = render(<PartyAccountPanel partyType="customer" partyId="customer-1" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Receber' }));
+    fireEvent.change(screen.getByLabelText('Valor da conta'), { target: { value: '0' } });
+    expect(screen.getByRole('button', { name: 'Confirmar' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    usePartyAccountStatement.mockReturnValue({ ...base,
+      statement: { ...base.statement, entries: [{ ...base.statement.entries[0], canAdjustAmount: false }] },
+    });
+    rerender(<PartyAccountPanel partyType="customer" partyId="customer-1" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Receber' }));
+    expect(screen.getByLabelText('Valor da conta')).toHaveAttribute('readonly');
+    expect(screen.getByText(/possui vínculos/i)).toBeInTheDocument();
   });
 
   it('orienta a abrir caixa e bloqueia baixa PDV quando nenhum está disponível', () => {
