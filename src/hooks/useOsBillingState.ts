@@ -1,28 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import type { OsBillingSnapshot } from '@/lib/os-billing';
+import { normalizeOsBillingSnapshot, type OsBillingSnapshot } from '@/lib/os-billing';
 
 /** Chave raiz da query — use pra invalidar depois de lançar receita ou gerar cobrança. */
 export const OS_BILLING_STATE_KEY = 'os-billing-state';
-
-/** Shape cru devolvido pela RPC `os_billing_state`. */
-interface OsBillingStateRow {
-  service_order_id: string;
-  has_revenue: boolean;
-  revenue_total: number | string | null;
-  revenue_count: number | string | null;
-  has_charge: boolean;
-  charge_id: string | null;
-  charge_status: string | null;
-  charge_value: number | string | null;
-  charge_due_date: string | null;
-}
-
-function toNumber(value: number | string | null | undefined): number {
-  if (value == null) return 0;
-  const n = typeof value === 'number' ? value : Number(value);
-  return Number.isFinite(n) ? n : 0;
-}
 
 /**
  * Fonte única de "esta OS já foi faturada?" — lê a RPC `os_billing_state`, que
@@ -44,16 +25,7 @@ export function useOsBillingState(serviceOrderId?: string | null) {
         _service_order_id: osId,
       });
       if (error) throw error;
-      const row = data as unknown as OsBillingStateRow;
-      return {
-        hasRevenue: !!row?.has_revenue,
-        hasCharge: !!row?.has_charge,
-        revenueTotal: toNumber(row?.revenue_total),
-        chargeValue: row?.charge_value != null ? toNumber(row.charge_value) : null,
-        chargeDueDate: row?.charge_due_date ?? null,
-        chargeId: row?.charge_id ?? null,
-        chargeStatus: row?.charge_status ?? null,
-      };
+      return normalizeOsBillingSnapshot(data as any);
     },
   });
 

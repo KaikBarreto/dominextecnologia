@@ -13,10 +13,53 @@ export interface OsBillingSnapshot {
   hasRevenue: boolean;
   hasCharge: boolean;
   revenueTotal: number;
+  /** Total efetivamente recebido. `null` quando o usuário não pode ver o Financeiro. */
+  receivedTotal: number | null;
+  /** Saldo ainda pendente do que já foi faturado. `null` sem acesso financeiro. */
+  outstandingTotal: number | null;
   chargeValue: number | null;
   chargeDueDate: string | null;
   chargeId: string | null;
   chargeStatus: string | null;
+}
+
+/** Shape cru devolvido pela RPC `os_billing_state`. */
+interface OsBillingStateRow {
+  service_order_id?: string;
+  has_revenue?: boolean;
+  revenue_total?: number | string | null;
+  received_total?: number | string | null;
+  outstanding_total?: number | string | null;
+  revenue_count?: number | string | null;
+  has_charge?: boolean;
+  charge_id?: string | null;
+  charge_status?: string | null;
+  charge_value?: number | string | null;
+  charge_due_date?: string | null;
+}
+
+function toNumber(value: number | string | null | undefined): number {
+  if (value == null) return 0;
+  const parsed = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/**
+ * Normaliza o JSON da RPC em um único lugar. Os totais protegidos preservam
+ * `null`: transformar ausência de permissão em zero mostraria um dado falso.
+ */
+export function normalizeOsBillingSnapshot(row: OsBillingStateRow | null | undefined): OsBillingSnapshot {
+  return {
+    hasRevenue: !!row?.has_revenue,
+    hasCharge: !!row?.has_charge,
+    revenueTotal: toNumber(row?.revenue_total),
+    receivedTotal: row?.received_total != null ? toNumber(row.received_total) : null,
+    outstandingTotal: row?.outstanding_total != null ? toNumber(row.outstanding_total) : null,
+    chargeValue: row?.charge_value != null ? toNumber(row.charge_value) : null,
+    chargeDueDate: row?.charge_due_date ?? null,
+    chargeId: row?.charge_id ?? null,
+    chargeStatus: row?.charge_status ?? null,
+  };
 }
 
 /** O que mostrar no topo do diálogo quando a OS já foi faturada. */

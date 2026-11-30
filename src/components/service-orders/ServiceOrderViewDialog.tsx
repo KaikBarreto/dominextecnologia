@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, User, Wrench, Calendar, Clock, MapPin, Camera, ClipboardCheck, FileSignature, FileText, Check, X, Minus, Navigation, Copy, ClipboardList, CheckCircle, RotateCcw, Pause, Play, Pencil, Trash2, Link2, ChevronDown, AlertTriangle, TrendingUp, Receipt } from 'lucide-react';
+import { Eye, User, Wrench, Calendar, Clock, MapPin, Camera, ClipboardCheck, FileSignature, FileText, Check, X, Minus, Navigation, Copy, ClipboardList, CheckCircle, RotateCcw, Pause, Play, Pencil, Trash2, Link2, ChevronDown, AlertTriangle, Receipt } from 'lucide-react';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
@@ -30,8 +30,8 @@ import { buildServiceOrderShareLink } from '@/utils/shareLinks';
 import { formatOSNumberDigits } from '@/lib/osNumber';
 import { OsMaterialsSection } from './OsMaterialsSection';
 import { useAuth } from '@/contexts/AuthContext';
-import { useOsRevenueSummary } from '@/hooks/useOsRevenueSummary';
 import { useCompanyModules } from '@/hooks/useCompanyModules';
+import { useOsBillingState } from '@/hooks/useOsBillingState';
 import { useOsBillingAction } from '@/hooks/useOsBillingAction';
 import { OsBillingDialog } from './OsBillingDialog';
 import { useServiceOrderBudget, useServiceOrderServiceTypes } from '@/hooks/useServiceOrderBudget';
@@ -41,6 +41,7 @@ import { canShareServiceOrder } from '@/lib/serviceOrderAccess';
 import { useCompanySettings } from '@/hooks/useCompanySettings';
 import { canGenerateOsPmocDocuments } from '@/lib/osPmocDocuments';
 import { OsPmocDocumentsDialog } from './OsPmocDocumentsDialog';
+import { OsFinancialSummary } from './OsFinancialSummary';
 
 interface OSPhoto {
   id: string;
@@ -96,13 +97,12 @@ export function ServiceOrderViewDialog({ open, onOpenChange, serviceOrderId, onE
   const { locale, currency, timezone } = useAppLocaleContext();
   const tv = MESSAGES[locale].app.os.viewDialog;
   const navigate = useNavigate();
-  // Receita já lançada nesta OS. Fecha o ciclo da feature "receita ao finalizar
-  // a OS": sem isso o usuário não tem como saber se já lançou. Valor financeiro
-  // só pra quem enxerga o Financeiro — técnico não vê.
+  // Resumo financeiro da OS. Só consulta e exibe os totais para quem já pode
+  // abrir o Financeiro — técnico sem esse acesso não recebe os valores.
   const { hasScreenAccess } = useAuth();
   const { hasScreen } = useCompanyModules();
   const canSeeFinance = hasScreenAccess('screen:finance') && hasScreen('screen:finance');
-  const osRevenue = useOsRevenueSummary(canSeeFinance ? serviceOrderId : null);
+  const { snapshot: billingSnapshot } = useOsBillingState(canSeeFinance ? serviceOrderId : null);
   // Ação manual "Faturar OS" (lançar receita OU gerar cobrança). A trava e o
   // estado vêm do hook compartilhado, o MESMO que o menu da listagem e o painel
   // da agenda usam — a ação nasceu só aqui e ficou invisível nas outras telas.
@@ -667,17 +667,7 @@ export function ServiceOrderViewDialog({ open, onOpenChange, serviceOrderId, onE
         </Card>
       )}
 
-      {/* Receita já lançada pra esta OS. Bloco próprio (não entra no card de
-          valores da OS): o total da OS é o preço do serviço, isto é o que de
-          fato entrou no Financeiro. Some quando não há nenhum lançamento. */}
-      {canSeeFinance && osRevenue.count > 0 && (
-        <div className="flex justify-center">
-          <Badge variant="success" className="gap-1.5 px-3 py-1 text-sm">
-            <TrendingUp className="h-3.5 w-3.5" />
-            {tv.revenueLaunched.replace('{value}', formatMoney(osRevenue.total, currency, locale))}
-          </Badge>
-        </div>
-      )}
+      {canSeeFinance && <OsFinancialSummary snapshot={billingSnapshot} />}
 
       {/* Ações da OS — pattern app nativo: grid de ícones compactos + CTA primário */}
       {(() => {

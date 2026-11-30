@@ -13,6 +13,7 @@ import { OsBillingDialog } from '@/components/service-orders/OsBillingDialog';
 import { useOsBillingAction } from '@/hooks/useOsBillingAction';
 import { useOsBillingState } from '@/hooks/useOsBillingState';
 import { OsBilledBadge } from '@/components/service-orders/OsBilledBadge';
+import { OsFinancialSummary } from '@/components/service-orders/OsFinancialSummary';
 import { cn } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
 import type { ServiceOrder, OsType } from '@/types/database';
@@ -31,6 +32,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { useCompanySettings } from '@/hooks/useCompanySettings';
 import { canGenerateOsPmocDocuments } from '@/lib/osPmocDocuments';
 import { OsPmocDocumentsDialog } from '@/components/service-orders/OsPmocDocumentsDialog';
+import { useAuth } from '@/contexts/AuthContext';
+import { useCompanyModules } from '@/hooks/useCompanyModules';
 
 interface AssigneeInfo {
   id: string;
@@ -91,12 +94,15 @@ function OrderDetail({
   // depois de concluída. Mesma trava das outras telas (hook compartilhado);
   // sem permissão o botão nem é renderizado.
   const billing = useOsBillingAction();
+  const { hasScreenAccess } = useAuth();
+  const { hasScreen } = useCompanyModules();
+  const canSeeFinance = hasScreenAccess('screen:finance') && hasScreen('screen:finance');
   const { settings: companySettings } = useCompanySettings();
   // Selo "já faturada" no painel. Uma OS só aqui, então usa a RPC de UMA OS
   // (a de lote serve pras listagens). Só consulta pra quem pode ver.
   const { snapshot: billingSnapshot } = useOsBillingState(
     // `isTask` só é declarado bem abaixo; a expressão é a mesma (entry_type).
-    (order as any).entry_type !== 'tarefa' && billing.canBill ? order.id : null,
+    (order as any).entry_type !== 'tarefa' && (billing.canBill || canSeeFinance) ? order.id : null,
   );
   const tTypeFallback = MESSAGES[locale].app.os.typeFallback;
   const tTypeGeneric = MESSAGES[locale].app.os.typeGeneric;
@@ -359,6 +365,7 @@ function OrderDetail({
               <p className="text-sm text-muted-foreground pl-6">{order.description}</p>
             </div>
           )}
+          {!isTask && canSeeFinance && <OsFinancialSummary snapshot={billingSnapshot} />}
           {/* Consumo de estoque (v1.23.0) — bloco somente leitura, espelha o
               que aparece na Ordem de Serviço. Some sozinho quando não há
               material lançado nesta OS. */}

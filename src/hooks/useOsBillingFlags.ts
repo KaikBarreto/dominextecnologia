@@ -42,6 +42,8 @@ export function useOsBillingFlags(serviceOrderIds: string[], enabled = true) {
           hasRevenue: false,
           hasCharge: false,
           revenueTotal: 0,
+          receivedTotal: null,
+          outstandingTotal: null,
           chargeValue: null,
           chargeDueDate: null,
           chargeId: null,

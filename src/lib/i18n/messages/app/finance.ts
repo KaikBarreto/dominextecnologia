@@ -1614,6 +1614,12 @@ export const finance = {
     osBilling: {
       dialogTitle: 'Faturar Ordem de Serviço',
       osLabel: 'OS #{number}',
+      summary: {
+        title: 'Resumo financeiro',
+        billed: 'Faturado',
+        received: 'Recebido',
+        outstanding: 'Pendente',
+      },
       badge: {
         billed: 'Faturada',
         billedWithValue: 'Faturada · {value}',
@@ -3609,6 +3615,12 @@ export const finance = {
     osBilling: {
       dialogTitle: 'Bill Service Order',
       osLabel: 'SO #{number}',
+      summary: {
+        title: 'Financial summary',
+        billed: 'Billed',
+        received: 'Received',
+        outstanding: 'Outstanding',
+      },
       badge: {
         billed: 'Billed',
         billedWithValue: 'Billed · {value}',
@@ -5602,6 +5614,12 @@ export const finance = {
     osBilling: {
       dialogTitle: 'Facturar orden de servicio',
       osLabel: 'OS #{number}',
+      summary: {
+        title: 'Resumen financiero',
+        billed: 'Facturado',
+        received: 'Recibido',
+        outstanding: 'Pendiente',
+      },
       badge: {
         billed: 'Facturada',
         billedWithValue: 'Facturada · {value}',
@@ -7595,6 +7613,12 @@ export const finance = {
     osBilling: {
       dialogTitle: `Facturer l'ordre de service`,
       osLabel: 'OS #{number}',
+      summary: {
+        title: 'Résumé financier',
+        billed: 'Facturé',
+        received: 'Reçu',
+        outstanding: 'En attente',
+      },
       badge: {
         billed: 'Facturé',
         billedWithValue: 'Facturé · {value}',

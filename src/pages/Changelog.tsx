@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.42.12',
+    date: '30 de novembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Resumo financeiro completo dentro da ordem de serviço',
+        category: 'melhoria',
+        description: 'Nos detalhes da OS, tanto em Ordens de Serviço quanto na Agenda, agora aparecem separadamente o valor faturado, o valor já recebido e o saldo pendente. Assim, fica mais fácil acompanhar o pagamento sem sair da ordem de serviço.',
+      },
+    ],
+  },
+  {
     version: '1.42.11',
     date: '30 de novembro de 2026',
     type: 'patch',

@@ -5,6 +5,7 @@ import {
   getChargeOptionDecision,
   isOsRevenueBlockedByChargeError,
   OS_REVENUE_BLOCKED_BY_CHARGE_PG_CODE,
+  normalizeOsBillingSnapshot,
   type OsBillingSnapshot,
 } from './os-billing';
 
@@ -13,6 +14,8 @@ function snapshot(over: Partial<OsBillingSnapshot> = {}): OsBillingSnapshot {
     hasRevenue: false,
     hasCharge: false,
     revenueTotal: 0,
+    receivedTotal: null,
+    outstandingTotal: null,
     chargeValue: null,
     chargeDueDate: null,
     chargeId: null,
@@ -20,6 +23,36 @@ function snapshot(over: Partial<OsBillingSnapshot> = {}): OsBillingSnapshot {
     ...over,
   };
 }
+
+describe('normalizeOsBillingSnapshot', () => {
+  it('normaliza valores numéricos da RPC e mantém os totais financeiros', () => {
+    expect(normalizeOsBillingSnapshot({
+      has_revenue: true,
+      revenue_total: '750.50',
+      received_total: '250.25',
+      outstanding_total: 500.25,
+      has_charge: false,
+    })).toMatchObject({
+      hasRevenue: true,
+      revenueTotal: 750.5,
+      receivedTotal: 250.25,
+      outstandingTotal: 500.25,
+    });
+  });
+
+  it('preserva null quando o usuário não pode ver os totais recebidos e pendentes', () => {
+    expect(normalizeOsBillingSnapshot({
+      has_revenue: true,
+      revenue_total: 500,
+      received_total: null,
+      outstanding_total: null,
+    })).toMatchObject({
+      revenueTotal: 500,
+      receivedTotal: null,
+      outstandingTotal: null,
+    });
+  });
+});
 
 describe('getOsBillingStatus', () => {
   it('devolve "none" quando a OS ainda não foi faturada', () => {
