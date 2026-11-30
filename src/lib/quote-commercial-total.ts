@@ -1,3 +1,5 @@
+import { matchesMoneySearch } from './money-search';
+
 /**
  * Valor que o cliente paga pelo orcamento.
  *
@@ -10,6 +12,13 @@ export function getQuoteCommercialTotal(quote: {
   total_price?: number | null;
 } | null | undefined): number {
   return Number(quote?.total_value ?? quote?.total_price ?? 0);
+}
+
+export function matchesQuoteCommercialTotalSearch(
+  quote: Parameters<typeof getQuoteCommercialTotal>[0],
+  query: string,
+): boolean {
+  return matchesMoneySearch(query, getQuoteCommercialTotal(quote));
 }
 
 export function calculateCommercialPaymentOptions(

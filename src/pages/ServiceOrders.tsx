@@ -81,6 +81,7 @@ import { EmptyState } from '@/components/mobile/EmptyState';
 import { PmocComplianceBadge } from '@/components/pmoc/PmocComplianceBadge';
 import { getIsPmocFromOrder } from '@/hooks/useIsPmocOrder';
 import { formatOSNumberDigits } from '@/lib/osNumber';
+import { matchesMoneySearch, parseMoneySearchToCents } from '@/lib/money-search';
 import { useOsFinishRevenuePrompt } from '@/hooks/useOsFinishRevenuePrompt';
 import { OsFinishRevenueDialog } from '@/components/financial/OsFinishRevenueDialog';
 import { OsBillingDialog } from '@/components/service-orders/OsBillingDialog';
@@ -229,6 +230,7 @@ export default function ServiceOrders() {
       // "OS-2026-123" e casa com getOsCode. O termo cru continua valendo pros
       // campos de texto, senão um cliente "Loja 007" deixaria de ser achado.
       const searchTermNoLeadingZeros = searchTerm.replace(/(^|\D)0+(?=\d)/g, '$1');
+      const isMoneySearch = parseMoneySearchToCents(searchTerm) !== null;
 
       // Filtros pausados: base é o universo completo de OS, só a busca restringe.
       return ordersOnly.filter((os) => {
@@ -239,6 +241,7 @@ export default function ServiceOrders() {
         const legacyNumber = (os as { legacy_order_number?: number | null }).legacy_order_number;
         const legacyNum = legacyNumber != null ? String(legacyNumber) : '';
         return (
+          (isMoneySearch && matchesMoneySearch(searchTerm, os.total_value)) ||
           fuzzyIncludes(os.customer?.name, searchTerm) ||
           fuzzyIncludes(osCode, searchTerm) ||
           fuzzyIncludes(osCode, searchTermNoLeadingZeros) ||

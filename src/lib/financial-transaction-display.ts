@@ -1,34 +1,58 @@
 import { fuzzyIncludes } from '@/lib/utils';
+import { matchesMoneySearch, parseMoneySearchToCents } from '@/lib/money-search';
 
 export interface SearchableFinancialTransaction {
   description?: string | null;
   category?: string | null;
   amount: number | string;
   customer?: { name?: string | null } | null;
+  supplier?: { name?: string | null } | null;
+  employee?: { name?: string | null } | null;
 }
 
 /**
  * Busca usada na tela de Movimentacoes.
  *
- * O valor cru cobre digitacao sem mascara ("1250") e o formatado cobre a
- * forma que o usuario ve na tela ("R$ 1.250,50"). O formatador e recebido por
- * parametro para respeitar moeda/locale da empresa sem acoplar este motor ao
- * React.
+ * Consultas que representam dinheiro comparam o valor por centavos exatos.
+ * Essa condicao e aditiva: termos numericos continuam procurando nos campos
+ * textuais, como numero de pedido embutido na descricao.
  */
 export function matchesFinancialTransactionSearch(
   transaction: SearchableFinancialTransaction,
   query: string,
-  formatAmount: (amount: number) => string,
+  _formatAmount: (amount: number) => string,
 ): boolean {
-  const amount = Number(transaction.amount);
-  const searchableAmount = Number.isFinite(amount) ? amount : 0;
-
   return (
+    (parseMoneySearchToCents(query) !== null && matchesMoneySearch(query, transaction.amount))
+    ||
     fuzzyIncludes(transaction.description, query)
     || fuzzyIncludes(transaction.category, query)
     || fuzzyIncludes(transaction.customer?.name, query)
-    || fuzzyIncludes(String(searchableAmount), query)
-    || fuzzyIncludes(formatAmount(searchableAmount), query)
+    || fuzzyIncludes(transaction.supplier?.name, query)
+    || fuzzyIncludes(transaction.employee?.name, query)
+  );
+}
+
+/** Busca da tela de contas, incluindo a decomposição exibida do recebimento. */
+export function matchesFinancialAccountSearch(
+  transaction: SearchableFinancialTransaction,
+  query: string,
+  breakdown?: ReceiptBreakdown,
+): boolean {
+  return (
+    (parseMoneySearchToCents(query) !== null && matchesMoneySearch(
+      query,
+      transaction.amount,
+      breakdown?.gross,
+      breakdown?.fee,
+      breakdown?.net,
+    ))
+    ||
+    fuzzyIncludes(transaction.description, query)
+    || fuzzyIncludes(transaction.category, query)
+    || fuzzyIncludes(transaction.customer?.name, query)
+    || fuzzyIncludes(transaction.supplier?.name, query)
+    || fuzzyIncludes(transaction.employee?.name, query)
   );
 }
 

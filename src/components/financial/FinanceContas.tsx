@@ -16,7 +16,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Check, AlertTriangle, Clock, CreditCard, DollarSign, Plus, Pencil, Trash2, ArrowUpCircle, ArrowDownCircle, CheckCircle2, Receipt, Eye, Search, Info, Layers, List, CalendarDays, FileDown, FileText, FileSpreadsheet, SlidersHorizontal, ChevronDown, ChevronRight, ArrowDownUp } from 'lucide-react';
-import { cn, fuzzyIncludes } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import { useIsMobile, useMediaBreakpoint } from '@/hooks/use-mobile';
 import { MobileListItem, type ItemAction } from '@/components/mobile/MobileListItem';
 import { FABButton } from '@/components/mobile/FABButton';
@@ -88,7 +88,7 @@ import { formatMoney } from '@/lib/format';
 import { todayInTz } from '@/lib/timezone';
 import { isPaidDateAllowedInTz } from '@/lib/dre-regime';
 import { buildAccountOptions } from '@/components/financial/accountSelectOptions';
-import { buildReceiptBreakdowns } from '@/lib/financial-transaction-display';
+import { buildReceiptBreakdowns, matchesFinancialAccountSearch } from '@/lib/financial-transaction-display';
 import { financialOutstandingAmount, selectFinancialCashSources } from '@/lib/financial-summary';
 import { PARTIAL_RECEIPT_CATEGORY } from '@/lib/finance-constants';
 import {
@@ -459,20 +459,24 @@ export function FinanceContas({
 
   const searchActive = search.trim().length > 0;
 
-  // Casa o termo de busca contra os campos relevantes da conta: descrição,
-  // contraparte (cliente/funcionário), categoria e o valor como texto.
+  // Decomposicao somente de LEITURA para a aba de recebiveis pagos. O bruto
+  // continua sendo `amount` da conta; a taxa vem das linhas financeiras ja
+  // persistidas (filhas/netas ou mesma cobranca Asaas), e o liquido e apenas a
+  // diferenca exibida em centavos. Nao altera summaries, DRE ou saldo.
+  const receiptBreakdowns = useMemo(
+    () => buildReceiptBreakdowns(
+      (allTransactions ?? transactions).filter((t) => t.transaction_type === 'entrada'),
+      transactionAuditTrail ?? allTransactions ?? transactions,
+    ),
+    [allTransactions, transactions, transactionAuditTrail],
+  );
+
+  // Consulta monetaria compara por centavos exatos e busca tambem bruto,
+  // tarifa e liquido exibidos. A condicao e aditiva: o mesmo termo continua
+  // procurando contraparte, categoria e descricao.
   const matchesSearch = (t: PayrollTxn): boolean => {
     if (!searchActive) return true;
-    return (
-      fuzzyIncludes(t.description, search)
-      || fuzzyIncludes(t.category, search)
-      || fuzzyIncludes(resolveFinancialCategoryDisplay(t.category, categoryLookup).name, search)
-      || fuzzyIncludes(t.customer?.name, search)
-      || fuzzyIncludes(t.supplier?.name, search)
-      || fuzzyIncludes(t.employee?.name, search)
-      || fuzzyIncludes(String(Number(t.amount)), search)
-      || fuzzyIncludes(fmt(Number(t.amount)), search)
-    );
+    return matchesFinancialAccountSearch(t, search, receiptBreakdowns.get(t.id));
   };
 
   // Base da busca universal: usa o dataset COMPLETO (allTransactions, sem filtro
@@ -488,18 +492,6 @@ export function FinanceContas({
       return true;
     });
   }, [allTransactions, transactions, subTab]);
-
-  // Decomposicao somente de LEITURA para a aba de recebiveis pagos. O bruto
-  // continua sendo `amount` da conta; a taxa vem das linhas financeiras ja
-  // persistidas (filhas/netas ou mesma cobranca Asaas), e o liquido e apenas a
-  // diferenca exibida em centavos. Nao altera summaries, DRE ou saldo.
-  const receiptBreakdowns = useMemo(
-    () => buildReceiptBreakdowns(
-      (allTransactions ?? transactions).filter((t) => t.transaction_type === 'entrada'),
-      transactionAuditTrail ?? allTransactions ?? transactions,
-    ),
-    [allTransactions, transactions, transactionAuditTrail],
-  );
 
   /**
    * Quantos resultados a MESMA busca teria na OUTRA sub-aba.

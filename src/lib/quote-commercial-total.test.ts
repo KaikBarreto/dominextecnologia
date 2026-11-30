@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { getQuoteCommercialTotal } from './quote-commercial-total';
+import { getQuoteCommercialTotal, matchesQuoteCommercialTotalSearch } from './quote-commercial-total';
 
 describe('getQuoteCommercialTotal', () => {
   it('prioriza total_value quando os campos historicos divergem', () => {
@@ -22,5 +22,15 @@ describe('getQuoteCommercialTotal', () => {
     expect(migration).toContain(
       'COALESCE(v_quote.total_value, v_quote.total_price, v_items_total, 0)',
     );
+  });
+});
+
+describe('matchesQuoteCommercialTotalSearch', () => {
+  const quote = { total_value: 4320, total_price: 5000 };
+
+  it('busca somente o total comercial canonico por valor exato', () => {
+    expect(matchesQuoteCommercialTotalSearch(quote, 'R$ 4.320,00')).toBe(true);
+    expect(matchesQuoteCommercialTotalSearch(quote, '320')).toBe(false);
+    expect(matchesQuoteCommercialTotalSearch(quote, '5.000')).toBe(false);
   });
 });

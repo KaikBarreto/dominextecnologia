@@ -7,7 +7,8 @@ import { useAppLocaleContext } from '@/contexts/AppLocaleContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { MESSAGES, type Messages } from '@/lib/i18n/messages';
 import { formatMoney } from '@/lib/format';
-import { getQuoteCommercialTotal } from '@/lib/quote-commercial-total';
+import { getQuoteCommercialTotal, matchesQuoteCommercialTotalSearch } from '@/lib/quote-commercial-total';
+import { parseMoneySearchToCents } from '@/lib/money-search';
 import {
   FileText, Plus, Search, Pencil, Trash2, Eye, CheckCircle2, XCircle,
   ExternalLink, DollarSign, ArrowRight, Settings2, TrendingUp,
@@ -371,9 +372,11 @@ function QuotesList({
     let list = quotes;
     if (statusFilter.length > 0) list = list.filter((q) => statusFilter.includes(q.status));
     if (search) {
+      const isMoneySearch = parseMoneySearchToCents(search) !== null;
       list = list.filter((q) => {
         const customer = q.customers as QuoteCustomerWithMobile | undefined;
         return (
+          (isMoneySearch && matchesQuoteCommercialTotalSearch(q, search)) ||
           fuzzyIncludes(q.customers?.name, search) ||
           fuzzyIncludes(q.prospect_name, search) ||
           fuzzyIncludes(String(q.quote_number), search) ||

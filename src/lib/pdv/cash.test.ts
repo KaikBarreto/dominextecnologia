@@ -505,6 +505,12 @@ describe('filterPdvLedger', () => {
     expect(filterPdvLedger(entries, { search: '7' }).map((e) => e.id)).toEqual(['o1']);
   });
 
+  it('busca valor monetario exato sem casar texto ou parte dos digitos', () => {
+    expect(filterPdvLedger(entries, { search: '90' }).map((e) => e.id)).toEqual(['o1']);
+    expect(filterPdvLedger(entries, { search: '40,00' }).map((e) => e.id)).toEqual(['t1']);
+    expect(filterPdvLedger(entries, { search: '0' }).map((e) => e.id)).toEqual([]);
+  });
+
   it('filtra pela conta envolvida, inclusive em pagamentos da venda', () => {
     expect(filterPdvLedger(entries, { account: 'Cofre' }).map((e) => e.id)).toEqual(['o1']);
     expect(filterPdvLedger(entries, { account: 'Banco principal' }).map((e) => e.id)).toEqual(['t1']);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildReceiptBreakdowns,
+  matchesFinancialAccountSearch,
   matchesFinancialTransactionSearch,
   type ReceiptBreakdownTransaction,
 } from './financial-transaction-display';
@@ -27,14 +28,41 @@ describe('matchesFinancialTransactionSearch', () => {
     expect(matchesFinancialTransactionSearch(transaction, 'climatização são josé', formatBRL)).toBe(true);
   });
 
-  it('localiza pelo valor cru e pelo valor monetario formatado', () => {
-    expect(matchesFinancialTransactionSearch(transaction, '1250', formatBRL)).toBe(true);
+  it('localiza pelo valor exato cru e monetario formatado', () => {
+    expect(matchesFinancialTransactionSearch(transaction, '1250', formatBRL)).toBe(false);
+    expect(matchesFinancialTransactionSearch({ ...transaction, amount: 1250 }, '1250', formatBRL)).toBe(true);
     expect(matchesFinancialTransactionSearch(transaction, '1.250,50', formatBRL)).toBe(true);
+  });
+
+  it('mantem a busca textual aditiva para consultas numericas', () => {
+    expect(matchesFinancialTransactionSearch({ ...transaction, description: 'Pedido 4320' }, '4320', formatBRL)).toBe(true);
+    expect(matchesFinancialTransactionSearch({ ...transaction, amount: 4320 }, 'pedido 4320', formatBRL)).toBe(false);
   });
 
   it('nao casa campos ausentes nem outro valor', () => {
     expect(matchesFinancialTransactionSearch(transaction, '999,99', formatBRL)).toBe(false);
     expect(matchesFinancialTransactionSearch({ ...transaction, customer: null }, 'sao jose', formatBRL)).toBe(false);
+  });
+});
+
+describe('matchesFinancialAccountSearch', () => {
+  const transaction = {
+    description: 'Recebimento do contrato',
+    category: 'Servicos',
+    amount: 100,
+    customer: { name: 'Cliente Alfa' },
+  };
+
+  it('busca exatamente por bruto, tarifa e liquido exibidos', () => {
+    const breakdown = { gross: 100, fee: 2.03, net: 97.97 };
+    expect(matchesFinancialAccountSearch(transaction, '100', breakdown)).toBe(true);
+    expect(matchesFinancialAccountSearch(transaction, '2,03', breakdown)).toBe(true);
+    expect(matchesFinancialAccountSearch(transaction, '97.97', breakdown)).toBe(true);
+    expect(matchesFinancialAccountSearch(transaction, '97', breakdown)).toBe(false);
+  });
+
+  it('mantem a busca textual aditiva para consultas numericas', () => {
+    expect(matchesFinancialAccountSearch({ ...transaction, description: 'Contrato 4320' }, '4320')).toBe(true);
   });
 });
 

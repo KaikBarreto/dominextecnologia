@@ -25,6 +25,7 @@
 
 import { fuzzyIncludesAny } from '@/lib/utils';
 import { normalizePaymentMethod } from '@/lib/finance-payment-methods';
+import { matchesMoneySearch, parseMoneySearchToCents } from '@/lib/money-search';
 
 /**
  * Arredonda pra 2 casas no MESMO critério do `round(numeric, 2)` do Postgres:
@@ -549,7 +550,15 @@ export function filterPdvLedger(entries: PdvLedgerEntry[], filter: LedgerFilter)
     if (minAmount != null && e.amount < minAmount) return false;
     if (maxAmount != null && e.amount > maxAmount) return false;
     if (search && search.trim()) {
-      return fuzzyIncludesAny([e.label, e.customerName, e.reference], search);
+      return (
+        (parseMoneySearchToCents(search) !== null && matchesMoneySearch(search, e.amount))
+        || fuzzyIncludesAny([
+          e.label,
+          e.customerName,
+          e.reference,
+          `${e.label} ${e.reference}`,
+        ], search)
+      );
     }
     return true;
   });
