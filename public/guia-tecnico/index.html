@@ -250,7 +250,7 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
       <div class="ficha"><div class="n">07</div><div class="l">Fases</div></div>
     </div>
     <div class="meta-doc">
-      <b>Versão do sistema</b> v1.42.2 &nbsp;·&nbsp; <b>Atualizado em</b> 26 de novembro de 2026
+      <b>Versão do sistema</b> v1.42.11 &nbsp;·&nbsp; <b>Atualizado em</b> 30 de novembro de 2026
     </div>
   </div>
 </header>
@@ -1916,7 +1916,7 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
       <tr><td><span class="ui">Estoque</span></td><td>Sempre</td><td>Cadastro de materiais exclusivo deste cliente (entradas, saídas, saldo mínimo e histórico), separado do estoque da sua empresa. O técnico pode escolher esse estoque ao registrar o consumo numa OS daquele cliente.</td></tr>
       <tr><td><span class="ui">Chamados</span></td><td>Só com o módulo Portal do Cliente</td><td>Chamados abertos pelo próprio cliente no portal.</td></tr>
       <tr><td><span class="ui">Contratos</span></td><td>Sempre</td><td>Contratos do cliente, com nome, status, frequência e início, e o botão <span class="ui">Novo Contrato</span>.</td></tr>
-      <tr><td><span class="ui">Financeiro</span></td><td>Só com a permissão <span class="ui">Ver Financeiro do Cliente</span></td><td>Lançamentos do cliente, com subabas <span class="ui">Tudo</span>, <span class="ui">A vencer</span> e <span class="ui">Pagas</span>. O botão <span class="ui">Gasto pago pelo cliente</span> registra compra ou despesa que o próprio cliente pagou, só para consulta: não entra em conta, caixa, banco nem DRE da sua empresa.</td></tr>
+      <tr><td><span class="ui">Financeiro</span></td><td>Só com a permissão <span class="ui">Ver Financeiro do Cliente</span></td><td>Lançamentos do cliente, com subabas <span class="ui">Tudo</span>, <span class="ui">A vencer</span> e <span class="ui">Pagas</span>. Em <span class="ui">Conta do cliente</span>, ao receber uma conta manual simples, você pode corrigir o <span class="ui">Valor da conta</span> e informar separadamente o <span class="ui">Valor recebido</span>. Se já houve recebimento parcial, o novo total não pode ficar abaixo do valor recebido, e o recebimento atual não pode ultrapassar o saldo. Contas com vínculos mantêm o valor total protegido contra alteração. O botão <span class="ui">Gasto pago pelo cliente</span> registra compra ou despesa que o próprio cliente pagou, só para consulta: não entra em conta, caixa, banco nem DRE da sua empresa.</td></tr>
       <tr><td><span class="ui">Cobranças</span></td><td>Conta de recebimento ativa</td><td>Cobranças online do cliente, com link de pagamento, envio por WhatsApp e estorno.</td></tr>
     </tbody>
   </table>
@@ -2551,7 +2551,7 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
     Arrastar (ou usar as setas no celular) só funciona com a lista <b>sem busca, sem filtro de tipo e ordenada por "Ordem do checklist" crescente</b>. Com qualquer um desses três ativo, a alça e as setas ficam desativadas, porque a posição que você estaria arrastando não é mais a posição real do checklist. Limpe a busca e o filtro, e volte a ordenação para "Ordem do checklist" pra reordenar de novo.
   </div>
 
-  <h2>9. Combinar tipos na mesma pergunta (ex.: sim/não + foto) e exigir câmera</h2>
+  <h2>9. Combinar tipos na mesma pergunta (ex.: sim/não + foto) e controlar a galeria</h2>
 
   <p>Os blocos de <span class="ui">Tipos de resposta</span> não são um rádio: você pode marcar vários. Marcando dois ou mais, aparece um novo painel chamado <span class="ui">Modo de resposta múltipla</span>, com uma chave entre dois valores:</p>
 
@@ -2566,9 +2566,9 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
     <thead><tr><th>Ajuste</th><th>Quando aparece</th><th>O que faz</th></tr></thead>
     <tbody>
       <tr>
-        <td><span class="ui">Exigir foto da câmera</span></td>
+        <td><span class="ui">Permitir foto da galeria</span></td>
         <td>Quando o tipo Foto está marcado</td>
-        <td>"Bloqueia upload da galeria, exige foto tirada na hora." Com essa chave ligada, o técnico vê apenas o botão <span class="ui">Tirar Foto</span>, ocupando a largura toda. O botão <span class="ui">Galeria</span> desaparece.</td>
+        <td>"O técnico poderá tirar uma foto na hora ou escolher uma imagem salva." Com essa chave ligada, ele vê os botões <span class="ui">Tirar Foto</span> e <span class="ui">Galeria</span>. Desligue a chave quando quiser aceitar somente fotos tiradas na hora.</td>
       </tr>
       <tr>
         <td><span class="ui">Permitir múltiplas fotos</span></td>
@@ -2576,9 +2576,9 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
         <td>"Se desativado, o técnico envia apenas uma foto." Com a chave desligada e uma foto já enviada, uma nova tentativa mostra "Apenas uma foto permitida" com a orientação "Remova a atual para enviar outra."</td>
       </tr>
       <tr>
-        <td><span class="ui">Exigir gravação na hora</span></td>
+        <td><span class="ui">Permitir vídeo da galeria</span></td>
         <td>Quando o tipo Vídeo está marcado</td>
-        <td>"Bloqueia escolha da galeria, o técnico precisa gravar o vídeo no momento."</td>
+        <td>"O técnico poderá gravar um vídeo na hora ou escolher um arquivo salvo." Desligue a chave para exigir que o vídeo seja gravado no momento.</td>
       </tr>
       <tr>
         <td><span class="ui">Opções de resposta</span></td>
@@ -2589,7 +2589,7 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
   </table>
 
   <div class="dica">
-    <b>Quando usar "Exigir foto da câmera":</b> em auditoria, laudo, comprovação de serviço executado, foto de antes e depois. A foto sai obrigatoriamente do momento da visita. <b>Quando NÃO usar:</b> quando o técnico legitimamente precisa anexar uma foto que já tirou (uma foto da plaqueta que ele fotografou na chegada, um print de laudo antigo). Nesse caso deixe a chave desligada e ele escolhe entre câmera e galeria.
+    <b>Quando desligar "Permitir foto da galeria":</b> em auditoria, laudo, comprovação de serviço executado, foto de antes e depois. Assim a foto precisa ser tirada no momento da visita. <b>Quando deixar ligada:</b> quando o técnico legitimamente precisa anexar uma foto que já tirou (uma foto da plaqueta que ele fotografou na chegada, um print de laudo antigo). Nesse caso ele escolhe entre câmera e galeria.
   </div>
 
   <h2>10. Pergunta de vídeo (módulo pago, com limite de perguntas)</h2>
@@ -2680,8 +2680,8 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
       </tr>
       <tr>
         <td>"O técnico está mandando foto antiga da galeria"</td>
-        <td>A pergunta não está com a exigência de câmera ligada</td>
-        <td>Abra o checklist, edite a pergunta de foto e ligue <span class="ui">Exigir foto da câmera</span>. A partir daí só aparece o botão <span class="ui">Tirar Foto</span> para ele.</td>
+        <td>A pergunta está permitindo fotos da galeria</td>
+        <td>Abra o checklist, edite a pergunta de foto e desligue <span class="ui">Permitir foto da galeria</span>. A partir daí só aparece o botão <span class="ui">Tirar Foto</span> para ele.</td>
       </tr>
       <tr>
         <td>"O número da OS não tem a sigla do serviço"</td>
@@ -10401,7 +10401,7 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
 
 <footer class="rodape">
   <div class="wrap">
-    <div>Dominex · Guia Técnico &nbsp;·&nbsp; atualizado em 26 de novembro de 2026</div>
+    <div>Dominex · Guia Técnico &nbsp;·&nbsp; atualizado em 30 de novembro de 2026</div>
     <div><a href="https://www.dominex.app">www.dominex.app</a></div>
   </div>
 </footer>
@@ -10702,6 +10702,6 @@ document.querySelectorAll('main table').forEach(function (t) {
 </script>
 <a class="baixar" href="https://byqldosixshhuiuarszp.supabase.co/storage/v1/object/public/guia-tecnico/Guia-Tecnico-Dominex.pdf" target="_blank" rel="noopener" download>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-  <span>Baixar o guia</span><span class="peso">PDF · 11.4 MB</span>
+  <span>Baixar o guia</span><span class="peso">PDF · 5.3 MB</span>
 </a>
 </body></html>

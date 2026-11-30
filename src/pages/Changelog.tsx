@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.42.11',
+    date: '30 de novembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Opção de anexar fotos mais fácil de encontrar no checklist',
+        category: 'melhoria',
+        description: 'Ao configurar uma pergunta com foto, a opção para permitir imagens da galeria agora aparece logo abaixo do tipo de resposta. O técnico pode tirar uma foto na hora ou escolher uma imagem salva, conforme a configuração do checklist.',
+      },
+    ],
+  },
+  {
     version: '1.42.10',
     date: '30 de novembro de 2026',
     type: 'patch',

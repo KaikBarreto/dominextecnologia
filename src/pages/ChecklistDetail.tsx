@@ -901,6 +901,51 @@ export default function ChecklistDetail({
                   })}
                 </div>
 
+                {(selectedAnswerTypes.includes('photo') || selectedAnswerTypes.includes('video')) && (
+                  <div className="space-y-3 rounded-lg bg-muted/40 p-3">
+                    {selectedAnswerTypes.includes('photo') && (
+                      <>
+                        <div className="flex items-start gap-3">
+                          <Switch
+                            id="checklist-question-photo-gallery"
+                            checked={!(qForm.require_camera ?? false)}
+                            onCheckedChange={(checked) => setQForm({ ...qForm, require_camera: !checked })}
+                          />
+                          <div>
+                            <Label htmlFor="checklist-question-photo-gallery" className="cursor-pointer text-sm">{tC.questionCameraLabel}</Label>
+                            <p className="text-xs text-muted-foreground">{tC.questionCameraDesc}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-start gap-3">
+                          <Switch
+                            id="checklist-question-multiple-photos"
+                            checked={qForm.allow_multiple_photos !== false}
+                            onCheckedChange={(checked) => setQForm({ ...qForm, allow_multiple_photos: checked })}
+                          />
+                          <div>
+                            <Label htmlFor="checklist-question-multiple-photos" className="cursor-pointer text-sm">{tC.questionMultiPhotoLabel}</Label>
+                            <p className="text-xs text-muted-foreground">{tC.questionMultiPhotoDesc}</p>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {selectedAnswerTypes.includes('video') && (
+                      <div className="flex items-start gap-3">
+                        <Switch
+                          id="checklist-question-video-gallery"
+                          checked={!(qForm.require_camera_video ?? false)}
+                          onCheckedChange={(checked) => setQForm({ ...qForm, require_camera_video: !checked })}
+                        />
+                        <div>
+                          <Label htmlFor="checklist-question-video-gallery" className="cursor-pointer text-sm">{tC.questionVideoCameraLabel}</Label>
+                          <p className="text-xs text-muted-foreground">{tC.questionVideoCameraDesc}</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {selectedAnswerTypes.length >= 2 && (
                   <div className="rounded-lg bg-muted/50 p-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -967,59 +1012,22 @@ export default function ChecklistDetail({
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-semibold text-background">3</span>
                 <div>
                   <h3 className="text-sm font-semibold">Defina as regras</h3>
-                  <p className="text-xs text-muted-foreground">Ajustes de obrigatoriedade, captura e frequência.</p>
+                  <p className="text-xs text-muted-foreground">Ajustes de obrigatoriedade e frequência.</p>
                 </div>
               </div>
               <div className="space-y-4 pl-10">
                 <div className="space-y-3 rounded-lg bg-muted/40 p-3">
                   <div className="flex items-start gap-3">
                     <Switch
+                      id="checklist-question-required"
                       checked={qForm.is_required ?? true}
                       onCheckedChange={(checked) => setQForm({ ...qForm, is_required: checked })}
                     />
                     <div>
-                      <Label className="cursor-pointer text-sm">{tC.questionRequiredLabel}</Label>
+                      <Label htmlFor="checklist-question-required" className="cursor-pointer text-sm">{tC.questionRequiredLabel}</Label>
                       <p className="text-xs text-muted-foreground">A OS só poderá avançar depois que o técnico responder.</p>
                     </div>
                   </div>
-
-                  {selectedAnswerTypes.includes('photo') && (
-                    <>
-                      <div className="flex items-start gap-3">
-                        <Switch
-                          checked={qForm.require_camera ?? false}
-                          onCheckedChange={(checked) => setQForm({ ...qForm, require_camera: checked })}
-                        />
-                        <div>
-                          <Label className="cursor-pointer text-sm">{tC.questionCameraLabel}</Label>
-                          <p className="text-xs text-muted-foreground">{tC.questionCameraDesc}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-start gap-3">
-                        <Switch
-                          checked={qForm.allow_multiple_photos !== false}
-                          onCheckedChange={(checked) => setQForm({ ...qForm, allow_multiple_photos: checked })}
-                        />
-                        <div>
-                          <Label className="cursor-pointer text-sm">{tC.questionMultiPhotoLabel}</Label>
-                          <p className="text-xs text-muted-foreground">{tC.questionMultiPhotoDesc}</p>
-                        </div>
-                      </div>
-                    </>
-                  )}
-
-                  {selectedAnswerTypes.includes('video') && (
-                    <div className="flex items-start gap-3">
-                      <Switch
-                        checked={qForm.require_camera_video ?? false}
-                        onCheckedChange={(checked) => setQForm({ ...qForm, require_camera_video: checked })}
-                      />
-                      <div>
-                        <Label className="cursor-pointer text-sm">{tC.questionVideoCameraLabel}</Label>
-                        <p className="text-xs text-muted-foreground">{tC.questionVideoCameraDesc}</p>
-                      </div>
-                    </div>
-                  )}
                 </div>
 
                 {showFrequency && (

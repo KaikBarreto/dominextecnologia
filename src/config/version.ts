@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.42.10";
+export const APP_VERSION = "1.42.11";
 
 export const VERSION_NOTES =
-  "Ao receber uma conta manual simples, agora é possível corrigir o valor total e registrar o recebimento na mesma confirmação.";
+  "A configuração das perguntas com foto ficou mais clara e permite liberar imagens da galeria diretamente ao escolher esse tipo de resposta.";

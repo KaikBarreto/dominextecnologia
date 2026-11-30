@@ -1503,7 +1503,7 @@ Clicando num cliente, a ficha completa abre à direita da lista, sem trocar de t
 | Estoque | Sempre | Cadastro de materiais exclusivo deste cliente (entradas, saídas, saldo mínimo e histórico), separado do estoque da sua empresa. O técnico pode escolher esse estoque ao registrar o consumo numa OS daquele cliente. |
 | Chamados | Só com o módulo Portal do Cliente | Chamados abertos pelo próprio cliente no portal. |
 | Contratos | Sempre | Contratos do cliente, com nome, status, frequência e início, e o botão Novo Contrato. |
-| Financeiro | Só com a permissão Ver Financeiro do Cliente | Lançamentos do cliente, com subabas Tudo, A vencer e Pagas. O botão Gasto pago pelo cliente registra compra ou despesa que o próprio cliente pagou, só para consulta: não entra em conta, caixa, banco nem DRE da sua empresa. |
+| Financeiro | Só com a permissão Ver Financeiro do Cliente | Lançamentos do cliente, com subabas Tudo, A vencer e Pagas. Em Conta do cliente, ao receber uma conta manual simples, você pode corrigir o Valor da conta e informar separadamente o Valor recebido. Se já houve recebimento parcial, o novo total não pode ficar abaixo do valor recebido, e o recebimento atual não pode ultrapassar o saldo. Contas com vínculos mantêm o valor total protegido contra alteração. O botão Gasto pago pelo cliente registra compra ou despesa que o próprio cliente pagou, só para consulta: não entra em conta, caixa, banco nem DRE da sua empresa. |
 | Cobranças | Conta de recebimento ativa | Cobranças online do cliente, com link de pagamento, envio por WhatsApp e estorno. |
 
  A aba Cobranças faz parte do Financeiro completo desde o Essencial, mas só aparece depois que a conta de recebimento é ativada. Se o cliente reclamar que "sumiu a aba de cobranças", confira primeiro a ativação da conta Asaas. O plano Exceção não possui o grupo Financeiro.
@@ -2007,7 +2007,7 @@ Medição PMOC não é um tipo que você escolhe no editor. A lista de tipos ofe
 
  Arrastar (ou usar as setas no celular) só funciona com a lista sem busca, sem filtro de tipo e ordenada por "Ordem do checklist" crescente. Com qualquer um desses três ativo, a alça e as setas ficam desativadas, porque a posição que você estaria arrastando não é mais a posição real do checklist. Limpe a busca e o filtro, e volte a ordenação para "Ordem do checklist" pra reordenar de novo.
 
-### 9. Combinar tipos na mesma pergunta (ex.: sim/não + foto) e exigir câmera
+### 9. Combinar tipos na mesma pergunta (ex.: sim/não + foto) e controlar a galeria
 
 Os blocos de Tipos de resposta não são um rádio: você pode marcar vários. Marcando dois ou mais, aparece um novo painel chamado Modo de resposta múltipla, com uma chave entre dois valores:
 
@@ -2018,12 +2018,12 @@ Os blocos de Tipos de resposta não são um rádio: você pode marcar vários. M
 #### Ajustes que aparecem conforme o tipo escolhido
 
 | Ajuste | Quando aparece | O que faz |
-| Exigir foto da câmera | Quando o tipo Foto está marcado | "Bloqueia upload da galeria, exige foto tirada na hora." Com essa chave ligada, o técnico vê apenas o botão Tirar Foto, ocupando a largura toda. O botão Galeria desaparece. |
+| Permitir foto da galeria | Quando o tipo Foto está marcado | "O técnico poderá tirar uma foto na hora ou escolher uma imagem salva." Com essa chave ligada, ele vê os botões Tirar Foto e Galeria. Desligue a chave quando quiser aceitar somente fotos tiradas na hora. |
 | Permitir múltiplas fotos | Quando o tipo Foto está marcado | "Se desativado, o técnico envia apenas uma foto." Com a chave desligada e uma foto já enviada, uma nova tentativa mostra "Apenas uma foto permitida" com a orientação "Remova a atual para enviar outra." |
-| Exigir gravação na hora | Quando o tipo Vídeo está marcado | "Bloqueia escolha da galeria, o técnico precisa gravar o vídeo no momento." |
+| Permitir vídeo da galeria | Quando o tipo Vídeo está marcado | "O técnico poderá gravar um vídeo na hora ou escolher um arquivo salvo." Desligue a chave para exigir que o vídeo seja gravado no momento. |
 | Opções de resposta | Quando o tipo Seleção está marcado | Campo para adicionar opção por opção. Enter adiciona. Sem opção nenhuma, a pergunta fica sem o que marcar. |
 
-Quando usar "Exigir foto da câmera": em auditoria, laudo, comprovação de serviço executado, foto de antes e depois. A foto sai obrigatoriamente do momento da visita. Quando NÃO usar: quando o técnico legitimamente precisa anexar uma foto que já tirou (uma foto da plaqueta que ele fotografou na chegada, um print de laudo antigo). Nesse caso deixe a chave desligada e ele escolhe entre câmera e galeria.
+Quando desligar "Permitir foto da galeria": em auditoria, laudo, comprovação de serviço executado, foto de antes e depois. Assim a foto precisa ser tirada no momento da visita. Quando deixar ligada: quando o técnico legitimamente precisa anexar uma foto que já tirou (uma foto da plaqueta que ele fotografou na chegada, um print de laudo antigo). Nesse caso ele escolhe entre câmera e galeria.
 
 ### 10. Pergunta de vídeo (módulo pago, com limite de perguntas)
 
@@ -2083,7 +2083,7 @@ O que NÃO existe nesta tela: não existe importação em massa de tipos de serv
 | "Na criação da OS não aparece a lista de equipamentos" | O tipo de serviço está com Vinculado a equipamento desligado, ou o cliente não tem equipamento cadastrado | Abra o tipo de serviço e confira a chave. Se ela estiver ligada, o problema é falta de equipamento no cliente: a tela mostra "Nenhum equipamento cadastrado para este cliente." e oferece o botão de mais (+) para criar na hora. |
 | "Não consigo colocar mais uma pergunta de vídeo" | Limite do plano atingido naquele checklist | A mensagem é "Seu plano permite até N pergunta(s) de vídeo por checklist". Ou remova uma pergunta de vídeo existente, ou distribua as perguntas em checklists diferentes, ou converse sobre aumentar o limite do plano. |
 | "Excluí a categoria e sumiram meus serviços" | Confusão entre categoria e tipo de serviço | Excluir categoria não apaga tipo de serviço nenhum. Os tipos que estavam nela ficam como Sem categoria. Basta abrir cada um e escolher outra categoria. |
-| "O técnico está mandando foto antiga da galeria" | A pergunta não está com a exigência de câmera ligada | Abra o checklist, edite a pergunta de foto e ligue Exigir foto da câmera. A partir daí só aparece o botão Tirar Foto para ele. |
+| "O técnico está mandando foto antiga da galeria" | A pergunta está permitindo fotos da galeria | Abra o checklist, edite a pergunta de foto e desligue Permitir foto da galeria. A partir daí só aparece o botão Tirar Foto para ele. |
 | "O número da OS não tem a sigla do serviço" | Prefixo de numeração em branco | Abra o tipo de serviço e preencha Prefixo de Numeração OS. A tela mostra a prévia do formato ao lado. Vale para as OS criadas dali em diante. |
 | "Onde eu coloco quanto custa esse serviço para a empresa?" | Procurando custo na tela errada | Preço padrão fica aqui e é o valor sugerido de venda. Custo, mão de obra, materiais e margem ficam em Orçamentos, nas abas de custo de serviço. |
 
