@@ -31,6 +31,23 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.43.0',
+    date: '1 de dezembro de 2026',
+    type: 'minor',
+    changes: [
+      {
+        title: 'Exportação do estoque com colunas personalizadas',
+        category: 'recurso',
+        description: 'Ao exportar o estoque em PDF ou Excel, agora é possível escolher os materiais e as informações do arquivo, incluindo nome, descrição, SKU, NCM, categoria, quantidades, unidade e valores.',
+      },
+      {
+        title: 'Exclusão recuperável de materiais em qualquer estoque',
+        category: 'melhoria',
+        description: 'A ação "Excluir material" agora aparece tanto no estoque geral quanto em um local específico. O material sai das operações de todos os locais, mas seu cadastro e histórico continuam preservados para restauração. Em um local específico, a opção de remover somente daquele local continua disponível.',
+      },
+    ],
+  },
+  {
     version: '1.42.12',
     date: '30 de novembro de 2026',
     type: 'patch',

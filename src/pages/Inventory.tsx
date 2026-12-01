@@ -12,6 +12,7 @@ import {
   Edit,
   Archive,
   ArchiveRestore,
+  Trash2,
   MapPinOff,
   TrendingUp,
   TrendingDown,
@@ -86,6 +87,7 @@ import { EmptyState } from '@/components/mobile/EmptyState';
 import {
   InventoryExportDialog,
   type ExportFormat,
+  type InventoryExportColumnId,
 } from '@/components/inventory/InventoryExportDialog';
 import { generateInventoryReportPdf } from '@/utils/inventoryPdfGenerator';
 import { generateInventoryExcel } from '@/utils/inventoryExcelGenerator';
@@ -146,10 +148,10 @@ const GENERAL_STOCK_UI = {
 } as const;
 
 const ARCHIVE_UI = {
-  'pt-br': { archive: 'Arquivar em todos os locais', restore: 'Desarquivar', archived: 'Arquivado', show: 'Mostrar arquivados', title: 'Arquivar material', description: 'Arquivar "{name}"? O material sai das operações de todos os locais da empresa, mas o cadastro e o histórico continuam guardados.', cancel: 'Cancelar', confirm: 'Arquivar' },
-  en: { archive: 'Archive', restore: 'Restore', archived: 'Archived', show: 'Show archived', title: 'Archive material', description: 'Archive "{name}"? It leaves daily operations, but its record and history remain saved.', cancel: 'Cancel', confirm: 'Archive' },
-  es: { archive: 'Archivar', restore: 'Restaurar', archived: 'Archivado', show: 'Mostrar archivados', title: 'Archivar material', description: '¿Archivar "{name}"? Sale de las operaciones, pero su registro e historial se conservan.', cancel: 'Cancelar', confirm: 'Archivar' },
-  fr: { archive: 'Archiver', restore: 'Restaurer', archived: 'Archivé', show: 'Afficher les archivés', title: 'Archiver le matériel', description: 'Archiver « {name} » ? Il quitte les opérations, mais sa fiche et son historique restent conservés.', cancel: 'Annuler', confirm: 'Archiver' },
+  'pt-br': { archive: 'Excluir material', restore: 'Restaurar material', archived: 'Excluído', show: 'Mostrar materiais excluídos', title: 'Excluir material', description: 'Excluir "{name}"? O material deixa de aparecer nas operações de todos os locais, mas o cadastro e o histórico ficam guardados e podem ser restaurados.', cancel: 'Cancelar', confirm: 'Excluir material' },
+  en: { archive: 'Delete material', restore: 'Restore material', archived: 'Deleted', show: 'Show deleted materials', title: 'Delete material', description: 'Delete "{name}"? The material will no longer appear in operations at any location, but its record and history will remain saved and can be restored.', cancel: 'Cancel', confirm: 'Delete material' },
+  es: { archive: 'Eliminar material', restore: 'Restaurar material', archived: 'Eliminado', show: 'Mostrar materiales eliminados', title: 'Eliminar material', description: '¿Eliminar "{name}"? El material dejará de aparecer en las operaciones de todas las ubicaciones, pero su registro e historial se conservarán y podrán restaurarse.', cancel: 'Cancelar', confirm: 'Eliminar material' },
+  fr: { archive: 'Supprimer le matériau', restore: 'Restaurer le matériau', archived: 'Supprimé', show: 'Afficher les matériaux supprimés', title: 'Supprimer le matériau', description: 'Supprimer « {name} » ? Le matériau ne figurera plus dans les opérations, quel que soit l’emplacement, mais sa fiche et son historique seront conservés et pourront être restaurés.', cancel: 'Annuler', confirm: 'Supprimer le matériau' },
 } as const;
 
 export interface InventoryProps { context?: 'general' | 'store' }
@@ -467,7 +469,10 @@ function InventoryContent({ context }: { context: 'general' | 'store' }) {
     setExportOpen(true);
   };
 
-  const handleExportConfirm = async (selected: InventoryItem[]) => {
+  const handleExportConfirm = async (
+    selected: InventoryItem[],
+    selectedColumns: InventoryExportColumnId[],
+  ) => {
     const activeStock = stocks.find((s) => s.id === resolvedStockId);
     const rows = selected.map((i) => {
       const qty = isGeneralStockView
@@ -480,7 +485,9 @@ function InventoryContent({ context }: { context: 'general' | 'store' }) {
         : null;
       return {
         name: i.name,
+        description: i.description ?? null,
         sku: i.sku ?? null,
+        fiscal_ncm: i.fiscal_ncm ?? null,
         category: i.category ?? null,
         quantity: qty,
         min_quantity: min,
@@ -495,6 +502,7 @@ function InventoryContent({ context }: { context: 'general' | 'store' }) {
         await generateInventoryExcel({
           title,
           rows,
+          selectedColumns,
           locale,
           currency,
           stockName: isGeneralStockView ? generalStockUi.label : activeStock?.name,
@@ -506,6 +514,7 @@ function InventoryContent({ context }: { context: 'general' | 'store' }) {
           whiteLabel: whiteLabelEnabled,
           title,
           rows,
+          selectedColumns,
           locale,
           currency,
           stockName: isGeneralStockView ? generalStockUi.label : activeStock?.name,
@@ -982,7 +991,7 @@ function InventoryContent({ context }: { context: 'general' | 'store' }) {
                           {
                             key: 'archive',
                             label: archiveUi.archive,
-                            icon: <Archive className="h-4 w-4" />,
+                            icon: <Trash2 className="h-4 w-4" />,
                             variant: 'destructive' as const,
                             onClick: () => handleArchiveClick(item),
                           },
@@ -1225,7 +1234,7 @@ function InventoryContent({ context }: { context: 'general' | 'store' }) {
                                         }] : []),
                                         item.archived_at
                                           ? { label: archiveUi.restore, icon: ArchiveRestore, variant: 'default', onClick: () => handleArchiveClick(item) }
-                                          : { label: archiveUi.archive, icon: Archive, variant: 'delete', onClick: () => handleArchiveClick(item) },
+                                          : { label: archiveUi.archive, icon: Trash2, variant: 'delete', onClick: () => handleArchiveClick(item) },
                                       ]}
                                     />
                                   </TableCell>

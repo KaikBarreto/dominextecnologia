@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.42.12";
+export const APP_VERSION = "1.43.0";
 
 export const VERSION_NOTES =
-  "O resumo da ordem de serviço agora mostra separadamente quanto foi faturado, quanto já foi recebido e o saldo pendente.";
+  "A exportação do estoque agora permite escolher materiais e colunas, incluindo descrição e NCM, e a exclusão recuperável está disponível em qualquer estoque.";

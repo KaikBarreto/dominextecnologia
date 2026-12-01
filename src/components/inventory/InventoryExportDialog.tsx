@@ -8,7 +8,12 @@ import { cn } from '@/lib/utils';
 import type { InventoryItem } from '@/hooks/useInventory';
 import { useAppLocaleContext } from '@/contexts/AppLocaleContext';
 import { MESSAGES } from '@/lib/i18n/messages';
-import type { InventoryReportRow } from '@/utils/inventoryPdfGenerator';
+import {
+  DEFAULT_INVENTORY_EXPORT_COLUMNS,
+  getInventoryExportColumnDefinitions,
+  type InventoryExportColumnId,
+  type InventoryReportRow,
+} from '@/utils/inventoryExportColumns';
 
 export type ExportFormat = 'pdf' | 'excel';
 
@@ -18,8 +23,8 @@ interface InventoryExportDialogProps {
   /** Formato escolhido no dropdown — define qual gerador roda na confirmação. */
   format: ExportFormat | null;
   items: InventoryItem[];
-  /** Recebe os itens marcados pra gerar o relatório. */
-  onConfirm: (selected: InventoryItem[]) => void;
+  /** Recebe os itens e as colunas marcadas pra gerar o relatório. */
+  onConfirm: (selected: InventoryItem[], columns: InventoryExportColumnId[]) => void;
   /** Local de estoque ativo (resolvedStockId). Quando informado, o badge exibe a
    *  quantidade desse local em vez da soma global. */
   activeStockId?: string | null;
@@ -38,17 +43,28 @@ export function InventoryExportDialog({
 }: InventoryExportDialogProps) {
   const { locale } = useAppLocaleContext();
   const t = MESSAGES[locale].app.inventory.exportDialog;
+  const reportLabels = MESSAGES[locale].app.inventory.report;
   // Conjunto de IDs marcados. Todos marcados por padrão ao abrir.
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [selectedColumns, setSelectedColumns] = useState<Set<InventoryExportColumnId>>(
+    new Set(DEFAULT_INVENTORY_EXPORT_COLUMNS),
+  );
 
   useEffect(() => {
     if (open) {
       setSelectedIds(new Set(items.map((i) => i.id)));
+      setSelectedColumns(new Set(DEFAULT_INVENTORY_EXPORT_COLUMNS));
     }
   }, [open, items]);
 
   const allSelected = items.length > 0 && selectedIds.size === items.length;
   const selectedCount = selectedIds.size;
+  const allColumnsSelected = selectedColumns.size === DEFAULT_INVENTORY_EXPORT_COLUMNS.length;
+  const selectedColumnCount = selectedColumns.size;
+  const columnDefinitions = useMemo(
+    () => getInventoryExportColumnDefinitions(reportLabels),
+    [reportLabels],
+  );
 
   const toggle = (id: string) => {
     setSelectedIds((prev) => {
@@ -62,6 +78,18 @@ export function InventoryExportDialog({
   const selectAll = () => setSelectedIds(new Set(items.map((i) => i.id)));
   const clearAll = () => setSelectedIds(new Set());
 
+  const toggleColumn = (id: InventoryExportColumnId) => {
+    setSelectedColumns((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const selectAllColumns = () => setSelectedColumns(new Set(DEFAULT_INVENTORY_EXPORT_COLUMNS));
+  const clearAllColumns = () => setSelectedColumns(new Set());
+
   const selectedItems = useMemo(
     () => items.filter((i) => selectedIds.has(i.id)),
     [items, selectedIds],
@@ -71,8 +99,9 @@ export function InventoryExportDialog({
   const ConfirmIcon = format === 'excel' ? FileSpreadsheet : FileText;
 
   const handleConfirm = () => {
-    if (selectedItems.length === 0) return;
-    onConfirm(selectedItems);
+    if (selectedItems.length === 0 || selectedColumns.size === 0) return;
+    const columns = DEFAULT_INVENTORY_EXPORT_COLUMNS.filter((id) => selectedColumns.has(id));
+    onConfirm(selectedItems, columns);
     onOpenChange(false);
   };
 
@@ -81,8 +110,9 @@ export function InventoryExportDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={t.title}
+      description={t.description}
       footer={
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <span className="text-sm text-muted-foreground">
             {selectedCount !== 1
               ? t.selectedCountPlural
@@ -94,8 +124,8 @@ export function InventoryExportDialog({
           </span>
           <Button
             onClick={handleConfirm}
-            disabled={selectedCount === 0}
-            className="min-h-11 rounded-xl gap-2"
+            disabled={selectedCount === 0 || selectedColumnCount === 0}
+            className="min-h-11 w-full gap-2 rounded-xl bg-foreground text-background hover:bg-foreground/90 hover:text-background focus-visible:ring-foreground sm:w-auto"
           >
             <ConfirmIcon className="h-4 w-4" />
             {confirmLabel}
@@ -103,13 +133,65 @@ export function InventoryExportDialog({
         </div>
       }
     >
-      <div className="space-y-3">
+      <div className="space-y-5">
+        <section aria-labelledby="inventory-export-columns" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 id="inventory-export-columns" className="text-sm font-semibold">{t.columnsTitle}</h3>
+              <p className="text-xs text-muted-foreground">
+                {t.columnsSelected.replace('{count}', String(selectedColumnCount))}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-lg focus-visible:ring-foreground"
+                onClick={selectAllColumns}
+                disabled={allColumnsSelected}
+              >
+                {t.selectAllColumns}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-lg focus-visible:ring-foreground"
+                onClick={clearAllColumns}
+                disabled={selectedColumnCount === 0}
+              >
+                {t.clearAllColumns}
+              </Button>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2 rounded-xl border bg-card p-3 sm:grid-cols-3">
+            {columnDefinitions.map((column) => (
+              <label
+                key={column.id}
+                className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-muted/50"
+              >
+                <Checkbox
+                  checked={selectedColumns.has(column.id)}
+                  onCheckedChange={() => toggleColumn(column.id)}
+                  aria-label={column.label}
+                  className="border-foreground data-[state=checked]:bg-foreground data-[state=checked]:text-background focus-visible:ring-foreground"
+                />
+                <span className="min-w-0 break-words">{column.label}</span>
+              </label>
+            ))}
+          </div>
+          {selectedColumnCount === 0 ? (
+            <p role="alert" className="text-sm text-destructive">{t.selectColumnWarning}</p>
+          ) : null}
+        </section>
+
+        <section aria-labelledby="inventory-export-materials" className="space-y-3">
+          <h3 id="inventory-export-materials" className="text-sm font-semibold">{t.materialsTitle}</h3>
         {/* Ações em massa */}
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
             size="sm"
-            className="rounded-lg"
+            className="rounded-lg focus-visible:ring-foreground"
             onClick={selectAll}
             disabled={allSelected}
           >
@@ -118,7 +200,7 @@ export function InventoryExportDialog({
           <Button
             variant="outline"
             size="sm"
-            className="rounded-lg"
+            className="rounded-lg focus-visible:ring-foreground"
             onClick={clearAll}
             disabled={selectedCount === 0}
           >
@@ -150,6 +232,7 @@ export function InventoryExportDialog({
                     checked={checked}
                     onCheckedChange={() => toggle(item.id)}
                     aria-label={`${t.selectAll.split(' ')[0]} ${item.name}`}
+                    className="border-foreground data-[state=checked]:bg-foreground data-[state=checked]:text-background focus-visible:ring-foreground"
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{item.name}</p>
@@ -168,6 +251,7 @@ export function InventoryExportDialog({
             })}
           </div>
         )}
+        </section>
       </div>
     </ResponsiveModal>
   );
@@ -175,3 +259,4 @@ export function InventoryExportDialog({
 
 // Re-export para compatibilidade com chamadores existentes
 export type { InventoryReportRow };
+export type { InventoryExportColumnId };
