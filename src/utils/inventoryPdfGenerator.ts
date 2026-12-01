@@ -8,6 +8,13 @@ import type { LocaleCode } from '@/lib/i18n/locales';
 import { MESSAGES } from '@/lib/i18n/messages';
 import { formatMoney, formatNumber, toBcp47 } from '@/lib/format';
 import { safeTimeZone, todayInTz } from '@/lib/timezone';
+import {
+  DEFAULT_INVENTORY_EXPORT_COLUMNS,
+  getInventoryExportColumnDefinitions,
+  getInventoryExportRawValue,
+  type InventoryExportColumnId,
+  type InventoryReportRow,
+} from '@/utils/inventoryExportColumns';
 
 /**
  * Relatório PDF A4 paginado (real) do Estoque/Inventário.
@@ -21,18 +28,6 @@ import { safeTimeZone, todayInTz } from '@/lib/timezone';
  *  - Rodapé Dominex SÓ quando o tenant NÃO é white-label (regra-lei #2).
  *  - Moeda e números formatados pelo locale do usuário via src/lib/format.
  */
-
-export interface InventoryReportRow {
-  name: string;
-  sku: string | null;
-  category: string | null;
-  quantity: number | null;
-  /** Estoque mínimo definido para este item no local exportado. */
-  min_quantity?: number | null;
-  unit: string | null;
-  cost_price: number | null;
-  sale_price: number | null;
-}
 
 /**
  * Retorna true quando a linha deve ser destacada (abaixo do mínimo).
@@ -48,6 +43,8 @@ interface InventoryPdfData {
   whiteLabel: boolean;
   title: string;
   rows: InventoryReportRow[];
+  /** Colunas do relatório, na ordem canônica definida para Estoque. */
+  selectedColumns?: readonly InventoryExportColumnId[];
   /** Locale do usuário (de useAppLocaleContext). */
   locale: LocaleCode;
   /** Código ISO 4217 da moeda da empresa (ex.: 'BRL', 'USD'). */
@@ -127,9 +124,22 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 const MARGIN = 14; // mm
 
 export async function generateInventoryReportPdf(data: InventoryPdfData): Promise<void> {
-  const { company, whiteLabel, title, rows, locale, currency, stockName, timezone } = data;
+  const {
+    company,
+    whiteLabel,
+    title,
+    rows,
+    selectedColumns = DEFAULT_INVENTORY_EXPORT_COLUMNS,
+    locale,
+    currency,
+    stockName,
+    timezone,
+  } = data;
   const tr = MESSAGES[locale].app.inventory.report;
   const { formatCurrency, formatNum } = buildFormatters(locale, currency);
+  const columns = getInventoryExportColumnDefinitions(tr, selectedColumns);
+
+  if (columns.length === 0) return;
 
   // Abre a janela ANTES do await (gesto do usuário → driblar popup-blocker).
   const targetWindow = window.open('', '_blank');
@@ -247,23 +257,15 @@ export async function generateInventoryReportPdf(data: InventoryPdfData): Promis
   y += cardHeight + 6;
 
   // ===== Tabela paginada (autoTable repete o head em cada página A4) =====
-  const hasMinQty = rows.some((r) => r.min_quantity != null);
-
   const body = rows.map((r) => {
-    const qty = r.quantity || 0;
-    const valorTotal = qty * (r.cost_price || 0);
     const belowMin = isBelowMin(r);
-    const rowData: (string | { content: string; styles?: Record<string, unknown> })[] = [
-      r.name || '—',
-      r.sku || '—',
-      r.category || '—',
-      formatNum(qty),
-      r.unit || '—',
-      ...(hasMinQty ? [r.min_quantity != null ? formatNum(r.min_quantity) : '—'] : []),
-      r.cost_price != null ? formatCurrency(r.cost_price) : '—',
-      r.sale_price != null ? formatCurrency(r.sale_price) : '—',
-      formatCurrency(valorTotal),
-    ];
+    const rowData = columns.map((column) => {
+      const value = getInventoryExportRawValue(r, column.id);
+      if (value === null || value === '') return '—';
+      if (column.kind === 'money') return formatCurrency(Number(value));
+      if (column.kind === 'number') return formatNum(Number(value));
+      return String(value);
+    });
     // Destaque vermelho nas linhas abaixo do mínimo
     if (belowMin) {
       return rowData.map((cell) => ({
@@ -274,56 +276,41 @@ export async function generateInventoryReportPdf(data: InventoryPdfData): Promis
     return rowData;
   });
 
-  const headRow = [
-    tr.colName,
-    tr.colSku,
-    tr.colCategory,
-    tr.colQty,
-    tr.colUnit,
-    ...(hasMinQty ? [tr.colMinQty ?? 'Mín.'] : []),
-    tr.colCostUnit,
-    tr.colSaleUnit,
-    tr.colTotal,
-  ];
-
-  // headRow.length - 2: penúltima coluna = "Total geral" label, última = valor.
-  const footCols = headRow.length - 2;
+  const headRow = columns.map((column) => column.label);
   const emptyRow: string[] = new Array(headRow.length).fill('');
   emptyRow[headRow.length - 1] = tr.noItems;
+  const totalColumnIndex = columns.findIndex((column) => column.id === 'total');
+  const footerRow = totalColumnIndex >= 0
+    ? new Array(headRow.length).fill('')
+    : null;
+  if (footerRow) {
+    footerRow[totalColumnIndex] = formatCurrency(totalEstoque);
+    if (totalColumnIndex > 0) footerRow[totalColumnIndex - 1] = tr.footerGrandTotal;
+  }
+
+  const totalColumnWeight = columns.reduce((sum, column) => sum + column.excelWidth, 0);
+  const columnStyles = Object.fromEntries(
+    columns.map((column, index) => [
+      index,
+      {
+        cellWidth: Math.max(12, (contentWidth * column.excelWidth) / totalColumnWeight),
+        halign: column.align,
+      },
+    ]),
+  );
 
   autoTable(doc, {
     startY: y,
     margin: { left: MARGIN, right: MARGIN, bottom: 18 },
     head: [headRow],
     body: body.length > 0 ? (body as Parameters<typeof autoTable>[1]['body']) : [emptyRow],
-    foot: body.length > 0
-      ? [new Array(footCols).fill('').concat([tr.footerGrandTotal, formatCurrency(totalEstoque)])]
-      : undefined,
+    foot: body.length > 0 && footerRow ? [footerRow] : undefined,
     theme: 'striped',
     styles: { fontSize: 8, cellPadding: 2, valign: 'middle', overflow: 'linebreak' },
     headStyles: { fillColor: [31, 41, 55], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
     footStyles: { fillColor: [240, 240, 240], textColor: [17, 24, 39], fontStyle: 'bold', fontSize: 8 },
     alternateRowStyles: { fillColor: [250, 250, 250] },
-    columnStyles: hasMinQty ? {
-      0: { cellWidth: 'auto' },
-      1: { cellWidth: 20 },
-      2: { cellWidth: 20 },
-      3: { cellWidth: 14, halign: 'right' },
-      4: { cellWidth: 10, halign: 'center' },
-      5: { cellWidth: 14, halign: 'right' },
-      6: { cellWidth: 20, halign: 'right' },
-      7: { cellWidth: 20, halign: 'right' },
-      8: { cellWidth: 22, halign: 'right' },
-    } : {
-      0: { cellWidth: 'auto' },
-      1: { cellWidth: 24 },
-      2: { cellWidth: 24 },
-      3: { cellWidth: 16, halign: 'right' },
-      4: { cellWidth: 12, halign: 'center' },
-      5: { cellWidth: 24, halign: 'right' },
-      6: { cellWidth: 24, halign: 'right' },
-      7: { cellWidth: 26, halign: 'right' },
-    },
+    columnStyles,
   });
 
   // ===== Rodapé Dominex (some no white-label) — em todas as páginas =====
@@ -361,3 +348,6 @@ export async function generateInventoryReportPdf(data: InventoryPdfData): Promis
   const blob = doc.output('blob');
   openPdfInTab(blob, filename, targetWindow);
 }
+
+// Re-export para manter compatibilidade com os chamadores existentes.
+export type { InventoryReportRow };

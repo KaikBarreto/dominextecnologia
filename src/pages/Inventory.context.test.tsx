@@ -100,13 +100,29 @@ describe('Inventory compartilhado no contexto da loja',()=>{
   state.canManage=true; state.items[0].archived_at='2026-11-27';
   app.rerender(<App context='general' entry='/estoque'/>);
   fireEvent.click(screen.getByRole('button',{name:'Filtros'}));
-  fireEvent.click(screen.getByRole('checkbox',{name:'Mostrar arquivados'}));
+  fireEvent.click(screen.getByRole('checkbox',{name:'Mostrar materiais excluídos'}));
   fireEvent.keyDown(screen.getByRole('dialog'),{key:'Escape'});
   const row=screen.getByRole('row',{name:/Material da loja/});
   const trigger=within(row).getByRole('button',{name:'Ações'});
   trigger.focus(); fireEvent.keyDown(trigger,{key:'Enter'});
   expect(screen.queryByRole('menuitem',{name:'Editar'})).not.toBeInTheDocument();
-  expect(screen.getByRole('menuitem',{name:'Desarquivar'})).toBeInTheDocument();
+  expect(screen.getByRole('menuitem',{name:'Restaurar material'})).toBeInTheDocument();
+ });
+ it('oferece Excluir material na visão geral',()=>{
+  render(<App context='general' entry='/estoque'/>);
+  const row=screen.getByRole('row',{name:/Material da loja/});
+  const trigger=within(row).getByRole('button',{name:'Ações'});
+  trigger.focus(); fireEvent.keyDown(trigger,{key:'Enter'});
+  expect(screen.getByRole('menuitem',{name:'Excluir material'})).toBeInTheDocument();
+  expect(screen.queryByRole('menuitem',{name:'Remover deste local'})).not.toBeInTheDocument();
+ });
+ it('oferece Remover deste local e Excluir material em um estoque específico',()=>{
+  render(<App context='general' entry='/estoque?local=loja'/>);
+  const row=screen.getByRole('row',{name:/Material da loja/});
+  const trigger=within(row).getByRole('button',{name:'Ações'});
+  trigger.focus(); fireEvent.keyDown(trigger,{key:'Enter'});
+  expect(screen.getByRole('menuitem',{name:'Remover deste local'})).toBeInTheDocument();
+  expect(screen.getByRole('menuitem',{name:'Excluir material'})).toBeInTheDocument();
  });
  it('mascara conteúdo e cadastros ao perder o último local autorizado',()=>{
   const app=render(<App entry='/pdv/estoque?local=loja'/>);expect(screen.getByText('Material da loja')).toBeInTheDocument();

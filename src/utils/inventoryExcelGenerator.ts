@@ -1,8 +1,14 @@
-import type { InventoryReportRow } from '@/utils/inventoryPdfGenerator';
 import type { LocaleCode } from '@/lib/i18n/locales';
 import { MESSAGES } from '@/lib/i18n/messages';
 import { formatMoney } from '@/lib/format';
 import { todayInTz } from '@/lib/timezone';
+import {
+  DEFAULT_INVENTORY_EXPORT_COLUMNS,
+  getInventoryExportColumnDefinitions,
+  getInventoryExportRawValue,
+  type InventoryExportColumnId,
+  type InventoryReportRow,
+} from '@/utils/inventoryExportColumns';
 
 /**
  * Gera um `.xlsx` do Estoque com as mesmas colunas do PDF.
@@ -14,6 +20,8 @@ import { todayInTz } from '@/lib/timezone';
 interface GenerateInventoryExcelParams {
   title: string;
   rows: InventoryReportRow[];
+  /** Colunas do relatório, na ordem canônica definida para Estoque. */
+  selectedColumns?: readonly InventoryExportColumnId[];
   /** Locale do usuário (de useAppLocaleContext). */
   locale: LocaleCode;
   /** Código ISO 4217 da moeda da empresa (ex.: 'BRL', 'USD'). */
@@ -31,6 +39,7 @@ interface GenerateInventoryExcelParams {
 export async function generateInventoryExcel({
   title,
   rows,
+  selectedColumns = DEFAULT_INVENTORY_EXPORT_COLUMNS,
   locale,
   currency,
   stockName,
@@ -38,6 +47,9 @@ export async function generateInventoryExcel({
 }: GenerateInventoryExcelParams): Promise<void> {
   const XLSX = await import('xlsx');
   const tr = MESSAGES[locale].app.inventory.report;
+  const columns = getInventoryExportColumnDefinitions(tr, selectedColumns);
+
+  if (columns.length === 0) return;
 
   const fmtCurrency = (v: number) => formatMoney(v, currency, locale);
 
@@ -45,8 +57,6 @@ export async function generateInventoryExcel({
   for (const r of rows) {
     totalEstoque += (r.quantity || 0) * (r.cost_price || 0);
   }
-
-  const hasMinQty = rows.some((r) => r.min_quantity != null);
 
   const aoa: (string | number | null)[][] = [];
 
@@ -59,17 +69,7 @@ export async function generateInventoryExcel({
   aoa.push([]);
 
   // Cabeçalho da tabela
-  const headerRow: string[] = [
-    tr.colName,
-    tr.colSku,
-    tr.colCategory,
-    tr.colQty,
-    tr.colUnit,
-    ...(hasMinQty ? [tr.colMinQty ?? 'Mín.'] : []),
-    tr.colCostUnit,
-    tr.colSaleUnit,
-    tr.colTotal,
-  ];
+  const headerRow = columns.map((column) => column.label);
   aoa.push(headerRow);
 
   // Índice da linha de dados (para colorir depois)
@@ -80,28 +80,19 @@ export async function generateInventoryExcel({
   for (const r of rows) {
     const qty = r.quantity || 0;
     const isBelowMin = r.min_quantity != null && qty < r.min_quantity;
-    const dataRow: (string | number | null)[] = [
-      r.name || '',
-      r.sku || '',
-      r.category || '',
-      qty,
-      r.unit || '',
-      ...(hasMinQty ? [r.min_quantity ?? null] : []),
-      r.cost_price ?? 0,
-      r.sale_price ?? 0,
-      qty * (r.cost_price || 0),
-    ];
+    const dataRow = columns.map((column) => getInventoryExportRawValue(r, column.id));
     if (isBelowMin) belowMinRows.push(aoa.length);
     aoa.push(dataRow);
   }
 
-  // Linha de TOTAL geral
-  aoa.push([]);
-  // headerRow.length colunas: penúltima = label "Total geral", última = valor.
-  const footerRow: (string | number)[] = new Array(headerRow.length).fill('');
-  footerRow[footerRow.length - 2] = tr.footerGrandTotal;
-  footerRow[footerRow.length - 1] = totalEstoque;
-  aoa.push(footerRow);
+  const totalColumnIndex = columns.findIndex((column) => column.id === 'total');
+  if (totalColumnIndex >= 0) {
+    aoa.push([]);
+    const footerRow: (string | number)[] = new Array(headerRow.length).fill('');
+    footerRow[totalColumnIndex] = totalEstoque;
+    if (totalColumnIndex > 0) footerRow[totalColumnIndex - 1] = tr.footerGrandTotal;
+    aoa.push(footerRow);
+  }
 
   const ws = XLSX.utils.aoa_to_sheet(aoa);
 
@@ -119,18 +110,7 @@ export async function generateInventoryExcel({
   }
 
   // Larguras de coluna
-  const colWidths = [
-    { wch: 32 }, // Nome
-    { wch: 16 }, // SKU
-    { wch: 20 }, // Categoria
-    { wch: 12 }, // Quantidade
-    { wch: 10 }, // Unidade
-    ...(hasMinQty ? [{ wch: 12 }] : []), // Mínimo
-    { wch: 14 }, // Custo unit.
-    { wch: 14 }, // Venda unit.
-    { wch: 16 }, // Valor total
-  ];
-  ws['!cols'] = colWidths;
+  ws['!cols'] = columns.map((column) => ({ wch: column.excelWidth }));
 
   // Merge do título
   const titleMergeEnd = headerRow.length - 1;

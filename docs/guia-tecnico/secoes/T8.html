@@ -45,6 +45,18 @@
     <li><span class="ui">Configurações</span>: abre <span class="ui">Configurações do Estoque</span>, com as abas <span class="ui">Grupos de material</span> e <span class="ui">Locais de estoque</span>.</li>
   </ul>
 
+  <h3>Exportar materiais em PDF ou Excel</h3>
+  <p>Os botões <span class="ui">Exportar PDF</span> e <span class="ui">Exportar Excel</span> abrem uma janela de configuração antes de gerar o arquivo. Nela você escolhe <b>quais materiais</b> entram na exportação e marca apenas as <b>colunas</b> que precisa.</p>
+  <ol>
+    <li>Abra a aba <span class="ui">Estoque Atual</span> e clique em <span class="ui">Exportar PDF</span> ou <span class="ui">Exportar Excel</span>.</li>
+    <li>Em <span class="ui">Colunas do arquivo</span>, marque as informações desejadas: Nome, Descrição, SKU, NCM, Categoria, Quantidade, Unidade, Estoque mínimo, Custo unitário, Venda unitária e Total.</li>
+    <li>Em <span class="ui">Materiais</span>, use a busca e marque os itens que devem aparecer. Os atalhos <span class="ui">Selecionar todos</span> e <span class="ui">Desmarcar todos</span> agilizam listas grandes.</li>
+    <li>Confirme no botão preto <span class="ui">Exportar PDF</span> ou <span class="ui">Exportar Excel</span> para baixar o arquivo.</li>
+  </ol>
+  <p>A exportação respeita o local de estoque selecionado. O PDF é indicado para impressão e envio; o Excel mantém números próprios para soma, filtro e conferência.</p>
+
+  <!-- PRINT FALTANDO: t8-exportar-estoque — janela de exportação aberta, mostrando seleção de colunas (inclusive NCM) e materiais fictícios marcados. -->
+
   <h2>2. Cadastrar material: categoria/grupo, unidade, estoque mínimo e custo</h2>
 
   <p>O botão <span class="ui">Cadastrar Material</span> (no celular, o botão flutuante "Material") abre a janela <span class="ui">Novo Item de Estoque</span>. Ao editar, o título vira <span class="ui">Editar Item</span>.</p>
@@ -58,6 +70,7 @@
       <tr><td><span class="ui">Grupo</span></td><td>Não</td><td>Diferente da categoria: o grupo é <b>criado por você</b>, tem uma cor própria e serve para organizar do seu jeito. O botão <span class="ui">+</span> ao lado do campo abre uma janela rápida só com <span class="ui">Nome do grupo</span> e <span class="ui">Cor</span>, sem precisar sair do cadastro do material.</td></tr>
       <tr><td><span class="ui">Fornecedor</span></td><td>Não</td><td>Não é mais texto livre: é um campo de busca ligado ao <b>cadastro de fornecedores</b>, com o botão <span class="ui">+</span> para cadastrar um novo sem sair da janela. Material cadastrado antes dessa mudança, sem fornecedor vinculado, mostra abaixo do campo o nome antigo digitado, só como referência.</td></tr>
       <tr><td><span class="ui">Descrição</span></td><td>Não</td><td>"Descrição detalhada do item..."</td></tr>
+      <tr><td><span class="ui">NCM</span></td><td>Não</td><td>Código fiscal do material. Quando preenchido, pode ser incluído nas exportações em PDF e Excel.</td></tr>
       <tr><td><span class="ui">Quantidade</span></td><td>Não</td><td>Quantidade inicial. Ao cadastrar com quantidade maior que zero, o sistema registra uma <b>entrada</b> no local ativo, com a observação "Cadastro inicial", e o movimento aparece no Kardex.</td></tr>
       <tr><td><span class="ui">Unidade</span></td><td>Não</td><td>Unidade de medida (un, m, kg, L). Aparece nas listas e no relatório.</td></tr>
       <tr><td><span class="ui">Preço de Custo (R$)</span></td><td>Não</td><td>Quanto você paga. Alimenta o <span class="ui">Valor investido</span> e o custo em orçamento. A nota da tela é "Valor por unidade."</td></tr>
@@ -514,8 +527,8 @@
       </tr>
       <tr>
         <td>"Excluí um material sem querer"</td>
-        <td>Exclusão remove o histórico dele</td>
-        <td>Excluir material remove também as movimentações dele e desvincula das listas de orçamento e de serviço. Não tem como desfazer. Para tirar de circulação sem perder histórico, zere o saldo e deixe o cadastro parado.</td>
+        <td>O material foi arquivado e pode ser restaurado</td>
+        <td>Abra <span class="ui">Mostrar materiais excluídos</span>, localize o item e use <span class="ui">Restaurar material</span>. A ação <span class="ui">Excluir material</span> tira o item das operações e de todos os locais, mas preserva o cadastro e o histórico. Dentro de um local específico, <span class="ui">Remover deste local</span> continua servindo para retirar o item apenas daquele estoque.</td>
       </tr>
     </tbody>
   </table>
