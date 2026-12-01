@@ -512,11 +512,13 @@ export const finance = {
       },
       sidebar: {
         overviewTab: 'Visão Geral',
+        groupCash: 'Dinheiro em espécie / Cofre',
         groupAccounts: 'Contas Bancárias',
         groupCards: 'Cartões',
         newAccount: 'Nova conta bancária',
         newCard: 'Novo cartão de crédito',
         addMenuNewAccount: 'Nova conta bancária',
+        addMenuNewCash: 'Novo caixa de dinheiro em espécie',
         addMenuNewCard: 'Novo cartão de crédito',
       },
       cardPurchases: {
@@ -1051,7 +1053,7 @@ export const finance = {
       namePlaceholder: 'Ex: Nubank Crédito',
       typeLabel: 'Tipo',
       types: {
-        caixa: 'Caixa',
+        caixa: 'Dinheiro em espécie / Cofre',
         banco: 'Conta Bancária',
         cartao: 'Cartão de Crédito',
       },
@@ -2588,11 +2590,13 @@ export const finance = {
       },
       sidebar: {
         overviewTab: 'Overview',
+        groupCash: 'Cash / Vault',
         groupAccounts: 'Bank Accounts',
         groupCards: 'Cards',
         newAccount: 'New bank account',
         newCard: 'New credit card',
         addMenuNewAccount: 'New bank account',
+        addMenuNewCash: 'New cash account',
         addMenuNewCard: 'New credit card',
       },
       cardPurchases: {
@@ -3085,7 +3089,7 @@ export const finance = {
       namePlaceholder: 'e.g. Visa Credit',
       typeLabel: 'Type',
       types: {
-        caixa: 'Cash Register',
+        caixa: 'Cash / Vault',
         banco: 'Bank Account',
         cartao: 'Credit Card',
       },
@@ -4587,11 +4591,13 @@ export const finance = {
       },
       sidebar: {
         overviewTab: 'Resumen',
+        groupCash: 'Efectivo / Caja fuerte',
         groupAccounts: 'Cuentas Bancarias',
         groupCards: 'Tarjetas',
         newAccount: 'Nueva cuenta bancaria',
         newCard: 'Nueva tarjeta de crédito',
         addMenuNewAccount: 'Nueva cuenta bancaria',
+        addMenuNewCash: 'Nueva cuenta de efectivo',
         addMenuNewCard: 'Nueva tarjeta de crédito',
       },
       cardPurchases: {
@@ -5084,7 +5090,7 @@ export const finance = {
       namePlaceholder: 'Ej.: Visa Crédito',
       typeLabel: 'Tipo',
       types: {
-        caixa: 'Caja',
+        caixa: 'Efectivo / Caja fuerte',
         banco: 'Cuenta Bancaria',
         cartao: 'Tarjeta de Crédito',
       },
@@ -6586,11 +6592,13 @@ export const finance = {
       },
       sidebar: {
         overviewTab: 'Vue d\'ensemble',
+        groupCash: 'Espèces / Coffre',
         groupAccounts: 'Comptes Bancaires',
         groupCards: 'Cartes',
         newAccount: 'Nouveau compte bancaire',
         newCard: 'Nouvelle carte de crédit',
         addMenuNewAccount: 'Nouveau compte bancaire',
+        addMenuNewCash: 'Nouveau compte d\'espèces',
         addMenuNewCard: 'Nouvelle carte de crédit',
       },
       cardPurchases: {
@@ -7083,7 +7091,7 @@ export const finance = {
       namePlaceholder: 'Ex. : Visa Crédit',
       typeLabel: 'Type',
       types: {
-        caixa: 'Caisse',
+        caixa: 'Espèces / Coffre',
         banco: 'Compte Bancaire',
         cartao: 'Carte de Crédit',
       },

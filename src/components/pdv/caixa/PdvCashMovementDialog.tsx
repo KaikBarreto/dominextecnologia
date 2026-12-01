@@ -29,7 +29,7 @@ interface PdvCashMovementDialogProps {
   kind: 'sangria' | 'suprimento';
   texts: MovementTexts;
   /** Contas elegíveis (banco e dinheiro, sem cartão e sem a própria conta do cofre). */
-  accounts: Array<{ id: string; name: string }>;
+  accounts: Array<{ id: string; name: string; type: string }>;
   /** Esperado na gaveta agora, pra o operador não pedir sangria maior que o que tem. */
   drawerAmount: number;
   /** Só quem tem permissão financeira escolhe conta (a perna gera lançamento). */
@@ -147,7 +147,7 @@ export function PdvCashMovementDialog({
                 <SelectItem value={NO_ACCOUNT}>{texts.accountNone}</SelectItem>
                 {accounts.map((acc) => (
                   <SelectItem key={acc.id} value={acc.id}>
-                    {acc.name}
+                    {acc.type === 'caixa' ? 'Dinheiro em espécie / Cofre' : 'Conta bancária'} · {acc.name}
                   </SelectItem>
                 ))}
               </SelectContent>

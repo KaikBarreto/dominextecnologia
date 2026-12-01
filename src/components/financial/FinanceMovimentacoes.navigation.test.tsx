@@ -84,26 +84,37 @@ describe('FinanceMovimentacoes — ações de contas e conciliação', () => {
     mocks.isMobile = false;
   });
 
-  it('abre o cadastro de uma nova conta bancária pela toolbar da lista', () => {
+  it('separa as ações de novo caixa, conta bancária e cartão', () => {
     renderMovements();
 
-    const action = screen.getByRole('button', { name: 'Nova conta bancária' });
-    expect(action).toHaveClass('grid-cols-[1rem_0fr]');
-    expect(screen.getByLabelText('0 contas')).toBeInTheDocument();
-    fireEvent.click(action);
+    expect(screen.getByLabelText('0 contas de dinheiro em espécie')).toBeInTheDocument();
+    expect(screen.getByLabelText('0 contas bancárias')).toBeInTheDocument();
+    expect(screen.getByLabelText('0 cartões')).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole('button', { name: 'Novo caixa de dinheiro em espécie' }));
+    expect(screen.getByRole('dialog', { name: 'Cadastro de conta' })).toHaveTextContent('caixa');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nova conta bancária' }));
     expect(screen.getByRole('dialog', { name: 'Cadastro de conta' })).toHaveTextContent('banco');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Novo cartão de crédito' }));
+    expect(screen.getByRole('dialog', { name: 'Cadastro de cartão' })).toHaveTextContent('cartao');
   });
 
-  it('abre o cadastro de um novo cartão de crédito pela toolbar da lista', () => {
+  it('mantém dinheiro físico, contas bancárias e cartões em grupos distintos', () => {
+    mocks.accounts = [
+      { id: 'cash-1', name: 'Cofre da loja', type: 'caixa', is_active: true, initial_balance: 0 },
+      { id: 'bank-1', name: 'Itaú', type: 'banco', is_active: true, initial_balance: 0 },
+      { id: 'card-1', name: 'Visa', type: 'cartao', is_active: true, initial_balance: 0 },
+    ];
     renderMovements();
 
-    const action = screen.getByRole('button', { name: 'Novo cartão de crédito' });
-    expect(action).toHaveClass('grid-cols-[1rem_0fr]');
-    expect(screen.getByLabelText('0 cartões')).toBeInTheDocument();
-    fireEvent.click(action);
-
-    expect(screen.getByRole('dialog', { name: 'Cadastro de cartão' })).toHaveTextContent('cartao');
+    expect(screen.getByText('Dinheiro em espécie / Cofre')).toBeInTheDocument();
+    expect(screen.getByText('Contas Bancárias')).toBeInTheDocument();
+    expect(screen.getByText('Cartões')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Cofre da loja Saldo/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Itaú Saldo/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Visa Fatura/ })).toBeInTheDocument();
   });
 
   it('abre a conciliação por ação principal e retorna à visão geral', () => {

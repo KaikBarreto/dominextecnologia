@@ -31,7 +31,7 @@ interface AdjustBalanceDialogProps {
  * é receita/despesa real). Cartão não tem ajuste — só contas/caixa.
  */
 export function AdjustBalanceDialog({ open, onOpenChange, account }: AdjustBalanceDialogProps) {
-  const { balances } = useFinancialAccounts();
+  const { balances, refetchBalances } = useFinancialAccounts();
   const { createTransaction } = useFinancial();
   const { toast } = useToast();
   const { locale, timezone, money, number } = useLocaleFormatters();
@@ -83,15 +83,24 @@ export function AdjustBalanceDialog({ open, onOpenChange, account }: AdjustBalan
     // Trava síncrona — cobre duplo-clique e qualquer redisparo antes do estado atualizar.
     if (submitGuard.current) return;
 
-    if (isNeutral) {
-      toast({ title: t.toastNeutral, description: t.toastNeutralDesc });
-      onOpenChange(false);
-      return;
-    }
-
     submitGuard.current = true;
     setSubmitting(true);
     try {
+      // A conta pode ter sido movimentada por outra tela ou usuário enquanto o
+      // modal estava aberto. Releia a fonte canônica antes de calcular a
+      // diferença para não lançar um ajuste em cima de saldo antigo.
+      const fresh = await refetchBalances();
+      const freshBalance = fresh?.balances[account.id]
+        ?? balances[account.id]
+        ?? Number(account.initial_balance ?? 0);
+      const freshDelta = targetBalance - freshBalance;
+
+      if (Math.abs(freshDelta) < 0.005) {
+        toast({ title: t.toastNeutral, description: t.toastNeutralDesc });
+        onOpenChange(false);
+        return;
+      }
+
       // Hoje no fuso DA EMPRESA, nunca em Brasília chumbado nem no fuso do
       // aparelho: `transaction_date`/`paid_date` decidem o mês do ajuste no
       // regime de Caixa. Empresa em Cuiabá (UTC-4) ajustando às 23h15 do dia 30
@@ -99,8 +108,8 @@ export function AdjustBalanceDialog({ open, onOpenChange, account }: AdjustBalan
       // seguinte.
       const today = todayInTz(timezone);
       await createTransaction.mutateAsync({
-        transaction_type: delta > 0 ? 'entrada' : 'saida',
-        amount: Math.abs(delta),
+        transaction_type: freshDelta > 0 ? 'entrada' : 'saida',
+        amount: Math.abs(freshDelta),
         account_id: account.id,
         category: ADJUSTMENT_CATEGORY,
         description: ADJUSTMENT_CATEGORY,
@@ -108,6 +117,11 @@ export function AdjustBalanceDialog({ open, onOpenChange, account }: AdjustBalan
         paid_date: today,
         is_paid: true,
       });
+      // O createTransaction não bloqueia o modal esperando relatórios
+      // secundários. Aqui o saldo é o dado essencial: confirme a leitura
+      // canônica antes de encerrar para a tela não reaparecer com snapshot
+      // anterior e induzir um segundo ajuste.
+      await refetchBalances();
       toast({
         title: t.toastSuccess,
         description: t.toastSuccessDesc.replace('{amount}', money(targetBalance)),
@@ -126,7 +140,7 @@ export function AdjustBalanceDialog({ open, onOpenChange, account }: AdjustBalan
       <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
         {t.cancelLabel}
       </Button>
-      <Button type="button" onClick={handleConfirm} disabled={submitting || isNeutral}>
+      <Button type="button" onClick={handleConfirm} disabled={submitting}>
         {submitting ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />

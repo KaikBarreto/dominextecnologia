@@ -1,9 +1,40 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import source from './useDirectMaterialPurchase.ts?raw';
-import { getDirectMaterialPurchaseErrorMessage } from './useDirectMaterialPurchase';
+
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: { rpc: vi.fn(), from: vi.fn() },
+}));
+
+import {
+  assertDirectPurchaseCashContext,
+  getDirectMaterialPurchaseErrorMessage,
+  type DirectMaterialPurchaseInput,
+} from './useDirectMaterialPurchase';
 import { pdvAuthorizedQueryScope } from './pdvReportCache';
 
 describe('cache autorizado do contexto de compra no caixa', () => {
+  it('bloqueia pagamento em dinheiro sem um caixa aberto', () => {
+    const input = {
+      clientRequestId: 'request-1',
+      stockId: 'stock-1',
+      supplierId: 'supplier-1',
+      items: [],
+      purchaseDate: '2026-12-01',
+      accountId: 'cash-1',
+      categoryId: 'category-1',
+      isPaid: true,
+      paymentMethod: 'dinheiro',
+    } satisfies DirectMaterialPurchaseInput;
+
+    expect(() => assertDirectPurchaseCashContext(input)).toThrow(
+      'Para registrar pagamento em dinheiro, abra o caixa antes de salvar a pesagem avulsa.',
+    );
+    expect(() => assertDirectPurchaseCashContext({
+      ...input,
+      cashContext: { sessionId: 'session-1', terminalId: 'terminal-1', stockId: 'stock-1' },
+    })).not.toThrow();
+  });
+
   it('não reaproveita contexto confirmado depois de trocar usuário ou permissão', () => {
     const first = pdvAuthorizedQueryScope({
       companyId: 'company-a', userId: 'operator-a', permissions: ['screen:pdv'], hasPermissionRecord: true,

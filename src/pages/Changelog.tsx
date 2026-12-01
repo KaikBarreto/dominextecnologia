@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.43.1',
+    date: '1 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Dinheiro em espécie separado das contas bancárias',
+        category: 'melhoria',
+        description: 'O financeiro e o PDV agora identificam separadamente o dinheiro físico guardado no caixa ou cofre, as contas bancárias e os cartões. O cadastro de contas também conclui mais rapidamente e a tela de contas permanece estável durante o carregamento.',
+      },
+    ],
+  },
+  {
     version: '1.43.0',
     date: '1 de dezembro de 2026',
     type: 'minor',

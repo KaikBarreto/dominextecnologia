@@ -184,8 +184,14 @@ export function FinanceContas({
 }: FinanceContasProps) {
   // Conta de lançamento cancelado (venda do PDV cancelada, por exemplo) não é
   // dívida: sai da lista, dos totais, da busca e do calendário desta tela.
-  const transactions = useMemo(() => withoutCancelledAccounts(periodTransactions), [periodTransactions]);
-  const allTransactions = useMemo(() => withoutCancelledAccounts(everyTransaction), [everyTransaction]);
+  const transactions = useMemo(
+    () => withoutCancelledAccounts(periodTransactions ?? []),
+    [periodTransactions],
+  );
+  const allTransactions = useMemo(
+    () => withoutCancelledAccounts(everyTransaction ?? periodTransactions ?? []),
+    [everyTransaction, periodTransactions],
+  );
   const [subTab, setSubTab] = useState<FinanceAccountsSubTab>(DEFAULT_FINANCE_ACCOUNTS_SUBTAB);
   const [filter, setFilter] = useState<FilterStatus>('todas');
   const [view, setView] = useState<AccountsView>('list');

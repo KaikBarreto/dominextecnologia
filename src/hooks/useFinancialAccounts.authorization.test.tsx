@@ -6,10 +6,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({
   scope: { ready: true, key: ['scope', 'company-1', 'user-1', 'explicit', 'fn:manage_bank_accounts', 'operator'] },
   bank: { canUseBankAccounts: true, canManageBankAccounts: true },
+  profile: { company_id: 'company-1', is_active: true },
   account: { id: 'account-1', initial_balance: 100, type: 'banco', name: 'Banco 1' },
-  from: vi.fn(), rpc: vi.fn(), transactions: vi.fn(),
+  from: vi.fn(), insert: vi.fn(), rpc: vi.fn(), transactions: vi.fn(),
 }));
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'user-1' } }) }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 'user-1' }, profile: state.profile }),
+}));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/hooks/useBankPermissions', () => ({ useBankPermissions: () => state.bank }));
 vi.mock('@/hooks/pdvReportCache', () => ({ usePdvAuthorizedQueryScope: () => state.scope }));
@@ -27,8 +30,20 @@ describe('isolamento de contas e saldos financeiros', () => {
     vi.clearAllMocks();
     state.scope = { ready: true, key: ['scope', 'company-1', 'user-1', 'explicit', 'fn:manage_bank_accounts', 'operator'] };
     state.bank = { canUseBankAccounts: true, canManageBankAccounts: true };
+    state.profile = { company_id: 'company-1', is_active: true };
     state.account = { id: 'account-1', initial_balance: 100, type: 'banco', name: 'Banco 1' };
-    const chain = { select: vi.fn(), order: vi.fn(), then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: [state.account], error: null }).then(resolve) };
+    const mutationChain = {
+      select: vi.fn(),
+      single: vi.fn().mockResolvedValue({ data: { id: 'created-1' }, error: null }),
+    };
+    mutationChain.select.mockReturnValue(mutationChain);
+    const chain = {
+      select: vi.fn(),
+      order: vi.fn(),
+      insert: state.insert,
+      then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: [state.account], error: null }).then(resolve),
+    };
+    state.insert.mockReturnValue(mutationChain);
     chain.select.mockReturnValue(chain); chain.order.mockReturnValue(chain); state.from.mockReturnValue(chain);
     state.rpc.mockResolvedValue({ data: [{ id: 'usable-1', name: 'Conta operacional', type: 'banco' }], error: null });
     state.transactions.mockResolvedValue([{ account_id: 'account-1', transaction_type: 'entrada', amount: 30, is_paid: true, credit_card_bill_date: null, cancelled_at: null }]);
@@ -78,5 +93,38 @@ describe('isolamento de contas e saldos financeiros', () => {
     expect(result.current.balances).toEqual({});
     expect(state.from).not.toHaveBeenCalled();
     expect(state.transactions).not.toHaveBeenCalled();
+  });
+
+  it('cria a conta com a empresa do perfil sem consultar profiles', async () => {
+    const { client, wrapper } = context();
+    const { result } = renderHook(() => useFinancialAccounts(), { wrapper });
+    await waitFor(() => expect(result.current.accounts).toHaveLength(1));
+
+    // Uma recarga lenta não pode manter o modal preso em "Criando..." depois
+    // que o INSERT já retornou sucesso.
+    vi.spyOn(client, 'invalidateQueries').mockReturnValue(new Promise(() => {}));
+
+    const outcome = await Promise.race([
+      result.current.createAccount.mutateAsync({
+        name: 'Dinheiro em espécie',
+        type: 'caixa',
+        initial_balance: 0,
+      }).then(() => 'resolved'),
+      new Promise<string>((resolve) => setTimeout(() => resolve('timeout'), 100)),
+    ]);
+
+    expect(outcome).toBe('resolved');
+    expect(client.getQueryData([
+      'financial-accounts',
+      ...state.scope.key,
+      'ready',
+      'manage',
+    ])).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'created-1' })]));
+    expect(state.insert).toHaveBeenCalledWith(expect.objectContaining({
+      company_id: 'company-1',
+      name: 'Dinheiro em espécie',
+      type: 'caixa',
+    }));
+    expect(state.from).not.toHaveBeenCalledWith('profiles');
   });
 });

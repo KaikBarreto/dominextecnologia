@@ -74,23 +74,29 @@ export interface TransferInput {
 
 export function useFinancialAccounts() {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { canUseBankAccounts, canManageBankAccounts } = useBankPermissions();
   const queryClient = useQueryClient();
   const scope = usePdvAuthorizedQueryScope();
   const authorizationState = scope.ready ? 'ready' : 'pending';
+  const accountsQueryKey = [
+    'financial-accounts',
+    ...scope.key,
+    authorizationState,
+    canManageBankAccounts ? 'manage' : 'use',
+  ] as const;
 
   const invalidateAll = () => {
-    queryClient.invalidateQueries({ queryKey: ['financial-accounts'] });
-    queryClient.invalidateQueries({ queryKey: ['financial-transactions'] });
-    queryClient.invalidateQueries({ queryKey: ['financial-summary'] });
-    queryClient.invalidateQueries({ queryKey: ['account-balances'] });
-    queryClient.invalidateQueries({ queryKey: ['pdv-cofre-balance'] });
-    queryClient.invalidateQueries({ queryKey: ['pdv-cash-session-detail'] });
+    void queryClient.invalidateQueries({ queryKey: ['financial-accounts'] });
+    void queryClient.invalidateQueries({ queryKey: ['financial-transactions'] });
+    void queryClient.invalidateQueries({ queryKey: ['financial-summary'] });
+    void queryClient.invalidateQueries({ queryKey: ['account-balances'] });
+    void queryClient.invalidateQueries({ queryKey: ['pdv-cofre-balance'] });
+    void queryClient.invalidateQueries({ queryKey: ['pdv-cash-session-detail'] });
   };
 
   const accountsQuery = useQuery({
-    queryKey: ['financial-accounts', ...scope.key, authorizationState, canManageBankAccounts ? 'manage' : 'use'],
+    queryKey: accountsQueryKey,
     enabled: scope.ready && canUseBankAccounts,
     gcTime: 0,
     queryFn: async () => {
@@ -179,30 +185,35 @@ export function useFinancialAccounts() {
     },
   });
 
-  const getCompanyId = async () => {
-    if (!user) throw new Error('Usuário não autenticado');
-    const { data } = await supabase
-      .from('profiles')
-      .select('company_id')
-      .eq('user_id', user.id)
-      .single();
-    return data?.company_id;
-  };
-
   const createAccount = useMutation({
     mutationFn: async (input: AccountInput) => {
       if (!canManageBankAccounts) throw new Error('Sem permissão para gerenciar contas bancárias.');
-      const companyId = await getCompanyId();
-      if (!companyId) throw new Error('Empresa não encontrada');
+      if (!user) throw new Error('Usuário não autenticado');
+      if (!profile) throw new Error('Aguarde o carregamento do perfil antes de criar a conta.');
+      if (profile.is_active === false) throw new Error('Perfil inativo.');
+      if (!profile.company_id) throw new Error('Empresa não encontrada');
       const { data, error } = await supabase
         .from('financial_accounts')
-        .insert({ ...input, company_id: companyId })
+        .insert({ ...input, company_id: profile.company_id })
         .select()
         .single();
       if (error) throw error;
       return data;
     },
-    onSuccess: () => { invalidateAll(); toast({ title: 'Conta criada com sucesso!' }); },
+    onSuccess: (createdAccount) => {
+      // O INSERT já é o sucesso canônico. Atualize a lista visível imediatamente
+      // e deixe relatórios/refetches secundários em segundo plano; assim o modal
+      // não permanece em "Criando..." por causa da latência de uma nova leitura.
+      queryClient.setQueryData<FinancialAccount[]>(accountsQueryKey, (current) => {
+        const next = (current ?? []).filter((account) => account.id !== createdAccount.id);
+        return [...next, createdAccount as FinancialAccount].sort(
+          (a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0)
+            || String(a.name ?? '').localeCompare(String(b.name ?? '')),
+        );
+      });
+      invalidateAll();
+      toast({ title: 'Conta criada com sucesso!' });
+    },
     onError: (e: Error) => { toast({ variant: 'destructive', title: 'Erro ao criar conta', description: getErrorMessage(e) }); },
   });
 
@@ -308,6 +319,11 @@ export function useFinancialAccounts() {
     refetch: () => {
       if (scope.ready && canUseBankAccounts) void accountsQuery.refetch();
       if (scope.ready && canManageBankAccounts) void balancesQuery.refetch();
+    },
+    refetchBalances: async () => {
+      if (!scope.ready || !canManageBankAccounts) return null;
+      const result = await balancesQuery.refetch();
+      return result.data ?? null;
     },
     canUseBankAccounts,
     canManageBankAccounts,

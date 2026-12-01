@@ -419,7 +419,9 @@ export function FinanceMovimentacoes({
     const term = accountSearch.trim().toLocaleLowerCase(locale);
     return accounts
       .filter((account) => accountTypeFilter.length === 0
-        || accountTypeFilter.includes(account.type === 'cartao' ? 'card' : 'account'))
+        || accountTypeFilter.includes(
+          account.type === 'cartao' ? 'card' : account.type === 'caixa' ? 'cash' : 'account',
+        ))
       .filter((account) => !term
         || `${account.name} ${account.institution_name ?? ''} ${account.bank_name ?? ''}`
           .toLocaleLowerCase(locale)
@@ -437,27 +439,35 @@ export function FinanceMovimentacoes({
       });
   }, [accounts, accountSearch, accountTypeFilter, accountSort, locale, balances, cardBillTotals]);
 
-  const filteredCashBankAccounts = filteredAccounts.filter((account) => account.type !== 'cartao');
+  const filteredCashAccounts = filteredAccounts.filter((account) => account.type === 'caixa');
+  const filteredBankAccounts = filteredAccounts.filter((account) => account.type === 'banco');
   const filteredCardAccounts = filteredAccounts.filter((account) => account.type === 'cartao');
-  const hasBothAccountGroups = filteredCashBankAccounts.length > 0 && filteredCardAccounts.length > 0;
-  // Quando os dois grupos existem, reserva espaço para cartões na primeira
-  // página; eles não ficam escondidos depois de uma lista longa de contas.
-  const cashPageSize = hasBothAccountGroups ? 5 : 10;
-  const cardPageSize = hasBothAccountGroups ? 2 : 10;
+  const visibleGroupCount = [filteredCashAccounts, filteredBankAccounts, filteredCardAccounts]
+    .filter((group) => group.length > 0).length;
+  // Reserva espaço para cada natureza financeira na primeira página. Assim
+  // dinheiro físico nunca volta a aparecer misturado entre contas bancárias.
+  const cashPageSize = visibleGroupCount === 3 ? 3 : visibleGroupCount === 2 ? 5 : 10;
+  const bankPageSize = visibleGroupCount === 3 ? 4 : visibleGroupCount === 2 ? 5 : 10;
+  const cardPageSize = visibleGroupCount === 3 ? 2 : visibleGroupCount === 2 ? 2 : 10;
   const accountTotalPages = Math.max(
     1,
-    Math.ceil(filteredCashBankAccounts.length / cashPageSize),
+    Math.ceil(filteredCashAccounts.length / cashPageSize),
+    Math.ceil(filteredBankAccounts.length / bankPageSize),
     Math.ceil(filteredCardAccounts.length / cardPageSize),
   );
-  const pagedCashBankAccounts = filteredCashBankAccounts.slice(
+  const pagedCashAccounts = filteredCashAccounts.slice(
     (accountPage - 1) * cashPageSize,
     accountPage * cashPageSize,
+  );
+  const pagedBankAccounts = filteredBankAccounts.slice(
+    (accountPage - 1) * bankPageSize,
+    accountPage * bankPageSize,
   );
   const pagedCardAccounts = filteredCardAccounts.slice(
     (accountPage - 1) * cardPageSize,
     accountPage * cardPageSize,
   );
-  const pagedAccounts = [...pagedCashBankAccounts, ...pagedCardAccounts];
+  const pagedAccounts = [...pagedCashAccounts, ...pagedBankAccounts, ...pagedCardAccounts];
 
   useEffect(() => {
     setAccountPage(1);
@@ -684,7 +694,8 @@ export function FinanceMovimentacoes({
                     onChange={setAccountTypeFilter}
                     emptyLabel="Todos os tipos"
                     options={[
-                      { value: 'account', label: 'Contas bancárias e caixa' },
+                      { value: 'cash', label: fin.movements.sidebar.groupCash },
+                      { value: 'account', label: fin.movements.sidebar.groupAccounts },
                       { value: 'card', label: 'Cartões' },
                     ]}
                   />
@@ -730,12 +741,41 @@ export function FinanceMovimentacoes({
         ) : pagedAccounts.length === 0 ? (
           <p className="px-3 py-8 text-center text-sm text-muted-foreground">Nenhuma conta encontrada.</p>
         ) : null}
-        {!accountsLoading && (canManageBankAccounts || pagedCashBankAccounts.length > 0) && (
+        {!accountsLoading && (canManageBankAccounts || pagedCashAccounts.length > 0) && (
           <div className="flex items-center justify-between border-b border-border/60 px-2 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            <span>Contas</span>
+            <span>{fin.movements.sidebar.groupCash}</span>
             <span className="flex items-center gap-2">
-              <span className="tabular-nums" aria-label={`${filteredCashBankAccounts.length} contas`}>
-                {filteredCashBankAccounts.length}
+              <span className="tabular-nums" aria-label={`${filteredCashAccounts.length} contas de dinheiro em espécie`}>
+                {filteredCashAccounts.length}
+              </span>
+              {canManageBankAccounts && (
+                <ExpandableSectionAction
+                  label={fin.movements.sidebar.addMenuNewCash}
+                  visibleLabel={fin.movements.sidebar.addMenuNewCash}
+                  onClick={() => openNewAccount('caixa')}
+                />
+              )}
+            </span>
+          </div>
+        )}
+        {!accountsLoading && pagedCashAccounts.map((account) => {
+          const value = balances[account.id] ?? Number(account.initial_balance ?? 0);
+          return renderNavigatorItem({
+            value: account.id,
+            label: account.name,
+            sublabel: !canManageBankAccounts ? undefined : `Saldo ${fmt(value)}`,
+            icon: getTypeIcon(account.type),
+            color: account.color,
+            iconColor: account.type === 'caixa' ? '#b45309' : '#0369a1',
+            account,
+          });
+        })}
+        {!accountsLoading && (canManageBankAccounts || pagedBankAccounts.length > 0) && (
+          <div className="flex items-center justify-between border-b border-border/60 px-2 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <span>{fin.movements.sidebar.groupAccounts}</span>
+            <span className="flex items-center gap-2">
+              <span className="tabular-nums" aria-label={`${filteredBankAccounts.length} contas bancárias`}>
+                {filteredBankAccounts.length}
               </span>
               {canManageBankAccounts && (
                 <ExpandableSectionAction
@@ -747,7 +787,7 @@ export function FinanceMovimentacoes({
             </span>
           </div>
         )}
-        {!accountsLoading && pagedCashBankAccounts.map((account) => {
+        {!accountsLoading && pagedBankAccounts.map((account) => {
           const value = balances[account.id] ?? Number(account.initial_balance ?? 0);
           return renderNavigatorItem({
             value: account.id,
@@ -755,7 +795,7 @@ export function FinanceMovimentacoes({
             sublabel: !canManageBankAccounts ? undefined : `Saldo ${fmt(value)}`,
             icon: getTypeIcon(account.type),
             color: account.color,
-            iconColor: account.type === 'caixa' ? '#b45309' : '#0369a1',
+            iconColor: '#0369a1',
             account,
           });
         })}

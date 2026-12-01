@@ -93,6 +93,12 @@ export interface DirectMaterialPurchaseInput {
   financialTotal?: number | null;
 }
 
+export function assertDirectPurchaseCashContext(input: DirectMaterialPurchaseInput): void {
+  if (input.isPaid && input.paymentMethod === 'dinheiro' && !input.cashContext) {
+    throw new Error('Para registrar pagamento em dinheiro, abra o caixa antes de salvar a pesagem avulsa.');
+  }
+}
+
 type GenericRpcResult = { data: unknown; error: unknown | null };
 type GenericRpc = (name: string, args: Record<string, unknown>) => Promise<GenericRpcResult>;
 const callRpc = supabase.rpc.bind(supabase) as unknown as GenericRpc;
@@ -161,6 +167,7 @@ export function useDirectMaterialPurchase() {
 
   const registerPurchase = useMutation({
     mutationFn: async (input: DirectMaterialPurchaseInput) => {
+      assertDirectPurchaseCashContext(input);
       const credit = input.supplierCreditAmount ?? 0;
       if (!Number.isFinite(credit) || credit < 0 || (credit > 0 && !input.isPaid)) {
         throw new Error('Revise o saldo aplicado e o pagamento desta compra.');
