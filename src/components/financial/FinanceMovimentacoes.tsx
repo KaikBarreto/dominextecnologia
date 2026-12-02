@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import './financialMovementLayout.css';
 import { TransactionListPanel } from './TransactionListPanel';
 import { AccountFormDialog } from './AccountFormDialog';
@@ -7,6 +7,7 @@ import { CreditCardBillPanel } from './CreditCardBillPanel';
 import { TransferFormDialog } from './TransferFormDialog';
 import { ImportSpreadsheetDialog } from './ImportSpreadsheetDialog';
 import { BankLogo } from './BankInstitutionCombobox';
+import { PdvAnimatedMoney } from '@/components/pdv/caixa/PdvAnimatedMoney';
 import { ReconciliationTab } from '@/components/reconciliation/ReconciliationTab';
 import { useFinancialAccounts, type FinancialAccount } from '@/hooks/useFinancialAccounts';
 import { useCanManageFinanceTransactions } from '@/hooks/useCanManageFinanceTransactions';
@@ -163,6 +164,12 @@ export function FinanceMovimentacoes({
     ? 'Novo cartão'
     : fin.movements.sidebar.addMenuNewCard;
   const fmt = (v: number) => formatMoney(v, currency, locale);
+  // Saldos contam até o valor (mesma animação do caixa do PDV): ao abrir a
+  // tela, o número parte do saldo inicial e sobe até o saldo real em vez de
+  // trocar de uma vez.
+  const animatedMoney = (value: number, key?: string) => (
+    <PdvAnimatedMoney key={key} value={value} visible money={fmt} />
+  );
   const {
     accounts, balances, cardBillTotals,
     deleteAccount, transfer, canManageBankAccounts, isLoading: accountsLoading,
@@ -580,7 +587,7 @@ export function FinanceMovimentacoes({
               <p className="font-medium text-sm truncate opacity-90">{a.name}</p>
               {!isMobile && (
                 <p className="text-3xl sm:text-4xl font-bold tabular-nums leading-tight">
-                  {balanceLabel}
+                  {animatedMoney(balance, a.id)}
                 </p>
               )}
             </div>
@@ -609,7 +616,7 @@ export function FinanceMovimentacoes({
               balanceLabel.length > 16 ? 'text-2xl' : 'text-3xl',
             )}
           >
-            {balanceLabel}
+            {animatedMoney(balance, a.id)}
           </p>
         )}
       </div>
@@ -648,7 +655,7 @@ export function FinanceMovimentacoes({
   }: {
     value: string;
     label: string;
-    sublabel?: string;
+    sublabel?: ReactNode;
     icon: typeof LayoutDashboard;
     color?: string | null;
     iconColor?: string;
@@ -748,7 +755,7 @@ export function FinanceMovimentacoes({
         {renderNavigatorItem({
           value: ALL_TAB,
           label: 'Geral (Todos)',
-          sublabel: canManageBankAccounts ? fmt(totalBalance) : undefined,
+          sublabel: canManageBankAccounts ? animatedMoney(totalBalance) : undefined,
           icon: LayoutDashboard,
           iconColor: '#047857',
         })}
@@ -781,7 +788,7 @@ export function FinanceMovimentacoes({
           return renderNavigatorItem({
             value: account.id,
             label: account.name,
-            sublabel: !canManageBankAccounts ? undefined : `Saldo ${fmt(value)}`,
+            sublabel: !canManageBankAccounts ? undefined : <>Saldo {animatedMoney(value)}</>,
             icon: getTypeIcon(account.type),
             color: account.color,
             iconColor: account.type === 'caixa' ? '#b45309' : '#0369a1',
@@ -810,7 +817,7 @@ export function FinanceMovimentacoes({
           return renderNavigatorItem({
             value: account.id,
             label: account.name,
-            sublabel: !canManageBankAccounts ? undefined : `Saldo ${fmt(value)}`,
+            sublabel: !canManageBankAccounts ? undefined : <>Saldo {animatedMoney(value)}</>,
             icon: getTypeIcon(account.type),
             color: account.color,
             iconColor: '#0369a1',
@@ -841,7 +848,7 @@ export function FinanceMovimentacoes({
             label: account.name,
             sublabel: !canManageBankAccounts
               ? undefined
-              : `${fin.movements.hero.openInvoice} ${fmt(value)}`,
+              : <>{fin.movements.hero.openInvoice} {animatedMoney(value)}</>,
             icon: getTypeIcon(account.type),
             color: account.color,
             iconColor: '#7c3aed',
@@ -931,7 +938,7 @@ export function FinanceMovimentacoes({
                       </div>
 
                       <p className="financial-summary-total mt-4 break-words text-2xl font-bold leading-tight tabular-nums sm:text-3xl">
-                        {fmt(totalBalance)}
+                        {animatedMoney(totalBalance)}
                       </p>
 
                       <div className="mt-4 grid grid-cols-2 gap-4 border-t pt-3 text-xs">
@@ -945,7 +952,7 @@ export function FinanceMovimentacoes({
                             'mt-0.5 break-words font-semibold tabular-nums',
                             totalOpenCardBills > 0 && 'text-destructive',
                           )} title={fmt(totalOpenCardBills)}>
-                            {fmt(totalOpenCardBills)}
+                            {animatedMoney(totalOpenCardBills)}
                           </p>
                         </div>
                       </div>
@@ -1354,7 +1361,7 @@ export function FinanceMovimentacoes({
             {fin.movements.hero.openInvoice}
           </p>
           <p className="text-3xl sm:text-4xl font-bold tabular-nums leading-tight mt-0.5">
-            {fmt(billTotal)}
+            {animatedMoney(billTotal, a.id)}
           </p>
         </div>
 

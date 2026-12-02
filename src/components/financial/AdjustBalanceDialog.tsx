@@ -36,6 +36,9 @@ export function AdjustBalanceDialog({ open, onOpenChange, account }: AdjustBalan
   const { toast } = useToast();
   const { locale, timezone, money, number } = useLocaleFormatters();
   const t = MESSAGES[locale].app.finance.adjustBalance;
+  // Dinheiro físico não é "conta": o diálogo fala de dinheiro contado, não de
+  // saldo em conta, para não ser confundido com conta bancária.
+  const isCash = account?.type === 'caixa';
 
   // Saldo atual derivado das transações (fallback no saldo inicial).
   const currentBalance = account
@@ -124,7 +127,7 @@ export function AdjustBalanceDialog({ open, onOpenChange, account }: AdjustBalan
       await refetchBalances();
       toast({
         title: t.toastSuccess,
-        description: t.toastSuccessDesc.replace('{amount}', money(targetBalance)),
+        description: (isCash ? t.toastSuccessDescCash : t.toastSuccessDesc).replace('{amount}', money(targetBalance)),
       });
       onOpenChange(false);
     } catch {
@@ -165,7 +168,7 @@ export function AdjustBalanceDialog({ open, onOpenChange, account }: AdjustBalan
         <div className="space-y-4">
           {/* Saldo atual da conta */}
           <div className="rounded-lg border bg-muted/30 px-4 py-3 flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">{t.currentBalanceLabel}</span>
+            <span className="text-sm text-muted-foreground">{isCash ? t.currentBalanceLabelCash : t.currentBalanceLabel}</span>
             <span className={cn('text-base font-bold tabular-nums', currentBalance >= 0 ? 'text-success' : 'text-destructive')}>
               {money(currentBalance)}
             </span>
@@ -173,7 +176,7 @@ export function AdjustBalanceDialog({ open, onOpenChange, account }: AdjustBalan
 
           {/* Novo saldo desejado */}
           <div className="space-y-1.5">
-            <Label>{t.targetBalanceLabel}</Label>
+            <Label>{isCash ? t.targetBalanceLabelCash : t.targetBalanceLabel}</Label>
             <Input
               placeholder={t.targetBalancePlaceholder}
               value={targetDisplay}
@@ -183,7 +186,7 @@ export function AdjustBalanceDialog({ open, onOpenChange, account }: AdjustBalan
               autoFocus
             />
             <p className="text-xs text-muted-foreground">
-              {t.targetBalanceHint}
+              {isCash ? t.targetBalanceHintCash : t.targetBalanceHint}
             </p>
           </div>
 
