@@ -448,10 +448,19 @@ export function useInventory() {
   });
 
   const setArchived = useMutation({
-    mutationFn: async ({ id, archived }: { id: string; archived: boolean }) => {
-      const { error } = await inventorySecurityRpc('inventory_set_archived_v3', {
+    mutationFn: async ({
+      id,
+      archived,
+      allowNonzeroBalance = false,
+    }: {
+      id: string;
+      archived: boolean;
+      allowNonzeroBalance?: boolean;
+    }) => {
+      const { error } = await inventorySecurityRpc('inventory_set_archived_v4', {
         p_inventory_id: id,
         p_archived: archived,
+        p_allow_nonzero_balance: allowNonzeroBalance,
       });
       if (error) throw error;
       return archived;

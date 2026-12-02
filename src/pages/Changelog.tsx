@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.43.2',
+    date: '2 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Exclusão de material com saldo mediante confirmação',
+        category: 'melhoria',
+        description: 'Ao excluir um material que ainda possui saldo, o estoque agora mostra a quantidade consolidada e permite continuar com uma confirmação explícita. O cadastro, o histórico e as quantidades registradas continuam preservados para consulta ou restauração.',
+      },
+    ],
+  },
+  {
     version: '1.43.1',
     date: '1 de dezembro de 2026',
     type: 'patch',

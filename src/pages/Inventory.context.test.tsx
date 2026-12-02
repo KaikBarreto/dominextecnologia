@@ -6,9 +6,9 @@ import type { InventoryItem, InventoryStockLevel } from '@/hooks/useInventory';
 import type { Stock } from '@/hooks/useStocks';
 import Inventory from './Inventory';
 
-const state=vi.hoisted(()=>({stocks:[] as Stock[],items:[] as InventoryItem[],levels:[] as InventoryStockLevel[],canManage:true,scope:'empresa-a:usuario-a',loading:false,error:null as Error|null,archived:vi.fn()}));
+const state=vi.hoisted(()=>({stocks:[] as Stock[],items:[] as InventoryItem[],levels:[] as InventoryStockLevel[],canManage:true,scope:'empresa-a:usuario-a',loading:false,error:null as Error|null,archived:vi.fn(),archivePending:false}));
 vi.mock('@/hooks/useStocks',()=>({useStockManagement:()=>({ready:true,canManage:state.canManage,scopeKey:state.scope}),useStocks:()=>({stocks:state.stocks,isLoading:false,error:null,refetch:vi.fn()})}));
-vi.mock('@/hooks/useInventory',()=>({useInventory:()=>({items:state.items,stockLevels:state.levels,stockLevelsLoaded:!state.loading,stockLevelsError:null,error:state.error,isLoading:state.loading,removeFromStock:{isPending:false,mutateAsync:vi.fn()},setArchived:{mutate:state.archived,mutateAsync:state.archived},getQuantityForStock:(id:string,stockId:string)=>state.levels.find(l=>l.inventory_id===id&&l.stock_id===stockId)?.quantity??0,getMinQuantityForStock:()=>null,getPresenceForStock:(id:string,stockId:string)=>state.levels.some(l=>l.inventory_id===id&&l.stock_id===stockId&&l.is_present!==false)})}));
+vi.mock('@/hooks/useInventory',()=>({useInventory:()=>({items:state.items,stockLevels:state.levels,stockLevelsLoaded:!state.loading,stockLevelsError:null,error:state.error,isLoading:state.loading,removeFromStock:{isPending:false,mutateAsync:vi.fn()},setArchived:{isPending:state.archivePending,mutate:state.archived,mutateAsync:state.archived},getQuantityForStock:(id:string,stockId:string)=>state.levels.find(l=>l.inventory_id===id&&l.stock_id===stockId)?.quantity??0,getMinQuantityForStock:()=>null,getPresenceForStock:(id:string,stockId:string)=>state.levels.some(l=>l.inventory_id===id&&l.stock_id===stockId&&l.is_present!==false)})}));
 vi.mock('@/hooks/useAccessibleInventoryIds',()=>({useAccessibleInventoryIds:()=>({accessibleIds:new Set(state.items.map(item=>item.id)),isLoading:false,error:null})}));
 vi.mock('@/hooks/useMaterialGroups',()=>({useMaterialGroups:()=>({groups:[]})}));
 vi.mock('@/hooks/useCompanySettings',()=>({useCompanySettings:()=>({settings:{}})}));
@@ -40,7 +40,7 @@ function material(id:string,name:string,cost:number):InventoryItem{return {id,na
 function level(inventoryId:string,stockId:string,quantity:number):InventoryStockLevel{return {id:`${inventoryId}:${stockId}`,inventory_id:inventoryId,stock_id:stockId,company_id:'empresa-a',quantity,is_present:true,min_quantity:null} as InventoryStockLevel;}
 function Address(){const location=useLocation();return <output aria-label="Endereço">{location.pathname+location.search}</output>;}
 function App({entry='/pdv/estoque',context='store'}:{entry?:string;context?:'general'|'store'}){return <MemoryRouter initialEntries={[entry]} future={{v7_startTransition:true,v7_relativeSplatPath:true}}><Address/><Inventory context={context}/></MemoryRouter>;}
-beforeEach(()=>{vi.clearAllMocks();localStorage.clear();sessionStorage.clear();state.stocks=[stock('loja','pdv'),stock('oficina','operacional')];state.items=[material('A','Material da loja',10),material('B','Material exclusivo oficina',50)];state.levels=[level('A','loja',2),level('A','oficina',100),level('B','oficina',8)];state.canManage=true;state.scope='empresa-a:usuario-a';state.loading=false;state.error=null;});
+beforeEach(()=>{vi.clearAllMocks();state.archived.mockResolvedValue(undefined);localStorage.clear();sessionStorage.clear();state.stocks=[stock('loja','pdv'),stock('oficina','operacional')];state.items=[material('A','Material da loja',10),material('B','Material exclusivo oficina',50)];state.levels=[level('A','loja',2),level('A','oficina',100),level('B','oficina',8)];state.canManage=true;state.scope='empresa-a:usuario-a';state.loading=false;state.error=null;state.archivePending=false;});
 
 describe('Inventory compartilhado no contexto da loja',()=>{
  it('filtra locais, catálogo e totais sem somar estoque operacional ou espelho legado',()=>{
@@ -84,6 +84,15 @@ describe('Inventory compartilhado no contexto da loja',()=>{
   fireEvent.click(screen.getByRole('menuitem',{name:'Editar'}));
   expect(screen.getByRole('region',{name:'Cadastro de material'})).toHaveTextContent('Material da loja · geral');
  });
+ it('abre a edição com o local selecionado na tela',()=>{
+  render(<App context='general' entry='/estoque?local=loja'/>);
+  const row=screen.getByRole('row',{name:/Material da loja/});
+  const trigger=within(row).getByRole('button',{name:'Ações'});
+  trigger.focus();
+  fireEvent.keyDown(trigger,{key:'Enter'});
+  fireEvent.click(screen.getByRole('menuitem',{name:'Editar'}));
+  expect(screen.getByRole('region',{name:'Cadastro de material'})).toHaveTextContent('Material da loja · loja');
+ });
  it('mantém Editar somente no menu de três pontos da linha',()=>{
   render(<App context='general' entry='/estoque'/>);
   const row=screen.getByRole('row',{name:/Material da loja/});
@@ -123,6 +132,34 @@ describe('Inventory compartilhado no contexto da loja',()=>{
   trigger.focus(); fireEvent.keyDown(trigger,{key:'Enter'});
   expect(screen.getByRole('menuitem',{name:'Remover deste local'})).toBeInTheDocument();
   expect(screen.getByRole('menuitem',{name:'Excluir material'})).toBeInTheDocument();
+ });
+ it('avisa sobre saldo consolidado e permite excluir mesmo assim',async()=>{
+  state.levels=[level('A','loja',-4),level('A','oficina',0),level('B','oficina',8)];
+  render(<App context='general' entry='/estoque'/>);
+  const row=screen.getByRole('row',{name:/Material da loja/});
+  const trigger=within(row).getByRole('button',{name:'Ações'});
+  trigger.focus(); fireEvent.keyDown(trigger,{key:'Enter'});
+  fireEvent.click(screen.getByRole('menuitem',{name:'Excluir material'}));
+  const dialog=screen.getByRole('alertdialog');
+  expect(within(dialog).getByText(/saldo consolidado de -4 un/i)).toBeInTheDocument();
+  fireEvent.click(within(dialog).getByRole('button',{name:'Excluir mesmo assim'}));
+  expect(state.archived).toHaveBeenCalledWith({
+    id:'A',archived:true,allowNonzeroBalance:true,
+  });
+ });
+ it('não envia override quando o saldo consolidado está zerado',()=>{
+  state.levels=[level('A','loja',0),level('A','oficina',0),level('B','oficina',8)];
+  render(<App context='general' entry='/estoque'/>);
+  const row=screen.getByRole('row',{name:/Material da loja/});
+  const trigger=within(row).getByRole('button',{name:'Ações'});
+  trigger.focus(); fireEvent.keyDown(trigger,{key:'Enter'});
+  fireEvent.click(screen.getByRole('menuitem',{name:'Excluir material'}));
+  const dialog=screen.getByRole('alertdialog');
+  expect(within(dialog).queryByText(/saldo consolidado/i)).not.toBeInTheDocument();
+  fireEvent.click(within(dialog).getByRole('button',{name:'Excluir material'}));
+  expect(state.archived).toHaveBeenCalledWith({
+    id:'A',archived:true,allowNonzeroBalance:false,
+  });
  });
  it('mascara conteúdo e cadastros ao perder o último local autorizado',()=>{
   const app=render(<App entry='/pdv/estoque?local=loja'/>);expect(screen.getByText('Material da loja')).toBeInTheDocument();

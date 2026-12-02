@@ -48,7 +48,7 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialog, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import {
@@ -148,10 +148,10 @@ const GENERAL_STOCK_UI = {
 } as const;
 
 const ARCHIVE_UI = {
-  'pt-br': { archive: 'Excluir material', restore: 'Restaurar material', archived: 'Excluído', show: 'Mostrar materiais excluídos', title: 'Excluir material', description: 'Excluir "{name}"? O material deixa de aparecer nas operações de todos os locais, mas o cadastro e o histórico ficam guardados e podem ser restaurados.', cancel: 'Cancelar', confirm: 'Excluir material' },
-  en: { archive: 'Delete material', restore: 'Restore material', archived: 'Deleted', show: 'Show deleted materials', title: 'Delete material', description: 'Delete "{name}"? The material will no longer appear in operations at any location, but its record and history will remain saved and can be restored.', cancel: 'Cancel', confirm: 'Delete material' },
-  es: { archive: 'Eliminar material', restore: 'Restaurar material', archived: 'Eliminado', show: 'Mostrar materiales eliminados', title: 'Eliminar material', description: '¿Eliminar "{name}"? El material dejará de aparecer en las operaciones de todas las ubicaciones, pero su registro e historial se conservarán y podrán restaurarse.', cancel: 'Cancelar', confirm: 'Eliminar material' },
-  fr: { archive: 'Supprimer le matériau', restore: 'Restaurer le matériau', archived: 'Supprimé', show: 'Afficher les matériaux supprimés', title: 'Supprimer le matériau', description: 'Supprimer « {name} » ? Le matériau ne figurera plus dans les opérations, quel que soit l’emplacement, mais sa fiche et son historique seront conservés et pourront être restaurés.', cancel: 'Annuler', confirm: 'Supprimer le matériau' },
+  'pt-br': { archive: 'Excluir material', restore: 'Restaurar material', archived: 'Excluído', show: 'Mostrar materiais excluídos', title: 'Excluir material', description: 'Excluir "{name}"? O material deixa de aparecer nas operações de todos os locais, mas o cadastro e o histórico ficam guardados e podem ser restaurados.', balanceWarning: 'Atenção: este material possui saldo consolidado de {balance}. A exclusão não zera nem movimenta esse saldo.', cancel: 'Cancelar', confirm: 'Excluir material', confirmWithBalance: 'Excluir mesmo assim', confirming: 'Excluindo…' },
+  en: { archive: 'Delete material', restore: 'Restore material', archived: 'Deleted', show: 'Show deleted materials', title: 'Delete material', description: 'Delete "{name}"? The material will no longer appear in operations at any location, but its record and history will remain saved and can be restored.', balanceWarning: 'Warning: this material has a consolidated balance of {balance}. Deleting it will not zero out or move that balance.', cancel: 'Cancel', confirm: 'Delete material', confirmWithBalance: 'Delete anyway', confirming: 'Deleting…' },
+  es: { archive: 'Eliminar material', restore: 'Restaurar material', archived: 'Eliminado', show: 'Mostrar materiales eliminados', title: 'Eliminar material', description: '¿Eliminar "{name}"? El material dejará de aparecer en las operaciones de todas las ubicaciones, pero su registro e historial se conservarán y podrán restaurarse.', balanceWarning: 'Atención: este material tiene un saldo consolidado de {balance}. La eliminación no pondrá en cero ni moverá ese saldo.', cancel: 'Cancelar', confirm: 'Eliminar material', confirmWithBalance: 'Eliminar de todos modos', confirming: 'Eliminando…' },
+  fr: { archive: 'Supprimer le matériau', restore: 'Restaurer le matériau', archived: 'Supprimé', show: 'Afficher les matériaux supprimés', title: 'Supprimer le matériau', description: 'Supprimer « {name} » ? Le matériau ne figurera plus dans les opérations, quel que soit l’emplacement, mais sa fiche et son historique seront conservés et pourront être restaurés.', balanceWarning: 'Attention : ce matériau présente un solde consolidé de {balance}. La suppression ne remettra pas ce solde à zéro et ne le déplacera pas.', cancel: 'Annuler', confirm: 'Supprimer le matériau', confirmWithBalance: 'Supprimer quand même', confirming: 'Suppression…' },
 } as const;
 
 export interface InventoryProps { context?: 'general' | 'store' }
@@ -432,9 +432,18 @@ function InventoryContent({ context }: { context: 'general' | 'store' }) {
 
   const handleConfirmArchive = async () => {
     if (canWrite && itemToArchive) {
-      await setArchived.mutateAsync({ id: itemToArchive.id, archived: true });
-      setItemToArchive(null);
-      setArchiveDialogOpen(false);
+      const allowNonzeroBalance = getGeneralQuantity(itemToArchive.id) !== 0;
+      try {
+        await setArchived.mutateAsync({
+          id: itemToArchive.id,
+          archived: true,
+          allowNonzeroBalance,
+        });
+        setItemToArchive(null);
+        setArchiveDialogOpen(false);
+      } catch {
+        // A mutation apresenta a trava operacional; o diálogo fica aberto.
+      }
     }
   };
 
@@ -1379,22 +1388,47 @@ function InventoryContent({ context }: { context: 'general' | 'store' }) {
       </AlertDialog>
 
       {/* Arquivamento preserva Kardex, compras, reservas e relatórios. */}
-      <AlertDialog open={archiveDialogOpen && canWrite} onOpenChange={setArchiveDialogOpen}>
+      <AlertDialog
+        open={archiveDialogOpen && canWrite}
+        onOpenChange={(open) => {
+          if (!setArchived.isPending) setArchiveDialogOpen(open);
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{archiveUi.title}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {archiveUi.description.replace('{name}', itemToArchive?.name ?? '')}
+            <AlertDialogDescription asChild>
+              <div className="space-y-3">
+                <p>
+                  {archiveUi.description.replace('{name}', itemToArchive?.name ?? '')}
+                </p>
+                {itemToArchive && getGeneralQuantity(itemToArchive.id) !== 0 && (
+                  <div className="flex gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-foreground">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+                    <p>
+                      {archiveUi.balanceWarning.replace(
+                        '{balance}',
+                        formatQuantity(getGeneralQuantity(itemToArchive.id), itemToArchive.unit),
+                      )}
+                    </p>
+                  </div>
+                )}
+              </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{archiveUi.cancel}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmArchive}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            <AlertDialogCancel disabled={setArchived.isPending}>{archiveUi.cancel}</AlertDialogCancel>
+            <Button
+              variant="destructive"
+              disabled={setArchived.isPending || !itemToArchive}
+              onClick={() => void handleConfirmArchive()}
             >
-              {archiveUi.confirm}
-            </AlertDialogAction>
+              {setArchived.isPending
+                ? archiveUi.confirming
+                : itemToArchive && getGeneralQuantity(itemToArchive.id) !== 0
+                  ? archiveUi.confirmWithBalance
+                  : archiveUi.confirm}
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

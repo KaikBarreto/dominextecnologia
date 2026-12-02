@@ -171,8 +171,19 @@ describe('useInventory — chamadas de estoque com o cliente real do SDK', () =>
   it.each([true, false])('envia arquivamento %s pela função protegida', async (archived) => {
     await expect(runMutation(useInventory().setArchived, { id: 'material-1', archived }))
       .resolves.toBe(archived);
-    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('inventory_set_archived_v3', {
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('inventory_set_archived_v4', {
       p_inventory_id: 'material-1', p_archived: archived,
+      p_allow_nonzero_balance: false,
+    });
+  });
+
+  it('envia confirmação explícita para arquivar material com saldo', async () => {
+    await expect(runMutation(useInventory().setArchived, {
+      id: 'material-1', archived: true, allowNonzeroBalance: true,
+    })).resolves.toBe(true);
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('inventory_set_archived_v4', {
+      p_inventory_id: 'material-1', p_archived: true,
+      p_allow_nonzero_balance: true,
     });
   });
 

@@ -129,6 +129,22 @@ const FINANCIAL_ERROR_MESSAGES: Record<string, string> = {
 };
 
 /**
+ * Travas de arquivamento do estoque. O banco usa o mesmo SQLSTATE 23514 para
+ * todas elas, então o código de domínio precisa orientar a ação antes do
+ * fallback genérico de constraint.
+ */
+const INVENTORY_ERROR_MESSAGES: Record<string, string> = {
+  inventory_archive_has_balance:
+    'Este material possui saldo em estoque. Reabra a exclusão, confira o aviso e confirme “Excluir mesmo assim” para continuar.',
+  inventory_archive_has_reservation:
+    'Este material possui uma reserva ativa. Conclua ou cancele a reserva antes de excluir o material.',
+  inventory_archive_has_preorder:
+    'Este material está em uma pré-venda ou orçamento ativo. Conclua ou cancele esse processo antes de excluir o material.',
+  inventory_archive_has_purchase:
+    'Este material possui uma compra com recebimento pendente. Conclua ou cancele a compra antes de excluir o material.',
+};
+
+/**
  * Regras internas do escopo da OS. A mensagem do banco é útil para proteger a
  * integridade, mas não deve expor SQLSTATE nem pedir que o operador entenda as
  * junctions de serviço/equipamento.
@@ -514,7 +530,27 @@ export function getErrorMessage(error: unknown, fallback = DEFAULT_MESSAGE) {
     if (financialCode) return FINANCIAL_ERROR_MESSAGES[financialCode];
   }
 
-  // 3) Regra de domínio do escopo da OS: precisa ser resolvida antes do código
+  // 3) Trava operacional do estoque: precisa vencer o SQLSTATE 23514.
+  if (error) {
+    const inventoryHaystack = error instanceof Error
+      ? error.message
+      : typeof error === 'string'
+        ? error
+        : typeof error === 'object'
+          ? [
+              (error as ErrorLike).message,
+              (error as ErrorLike).details,
+              (error as ErrorLike).hint,
+              (error as ErrorLike).code,
+            ].filter((value): value is string => typeof value === 'string').join(' | ')
+          : '';
+    const normalized = inventoryHaystack.toLowerCase();
+    const inventoryCode = Object.keys(INVENTORY_ERROR_MESSAGES)
+      .find((code) => normalized.includes(code));
+    if (inventoryCode) return INVENTORY_ERROR_MESSAGES[inventoryCode];
+  }
+
+  // 4) Regra de domínio do escopo da OS: precisa ser resolvida antes do código
   // P0001 e nunca pode expor detalhes da estrutura interna ao usuário.
   if (error) {
     const scopeHaystack = error instanceof Error
@@ -535,7 +571,7 @@ export function getErrorMessage(error: unknown, fallback = DEFAULT_MESSAGE) {
     if (scopeCode) return SERVICE_ORDER_SCOPE_ERROR_MESSAGES[scopeCode];
   }
 
-  // 4) Requisitos de saída do CRM: a mensagem já é uma orientação em PT-BR,
+  // 5) Requisitos de saída do CRM: a mensagem já é uma orientação em PT-BR,
   // mas hint e SQLSTATE são diagnóstico interno e não podem aparecer no toast.
   if (error && typeof error === 'object') {
     const crmError = error as ErrorLike;
@@ -544,7 +580,7 @@ export function getErrorMessage(error: unknown, fallback = DEFAULT_MESSAGE) {
     }
   }
 
-  // 5) SQLSTATE / PostgREST code — mais confiável que substring genérica.
+  // 6) SQLSTATE / PostgREST code — mais confiável que substring genérica.
   //    Erros do Supabase tipicamente vêm como { code, message, details, hint }.
   if (error && typeof error === 'object') {
     const code = (error as ErrorLike).code;

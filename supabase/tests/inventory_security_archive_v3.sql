@@ -11,7 +11,8 @@ BEGIN
   END IF;
   IF NOT has_function_privilege('authenticated','public.inventory_register_manual_movement_v3(uuid,text,numeric,uuid,numeric,text,uuid,uuid,uuid)','EXECUTE')
      OR NOT has_function_privilege('authenticated','public.inventory_receive_purchase_order_v3(uuid,jsonb)','EXECUTE')
-     OR NOT has_function_privilege('authenticated','public.inventory_set_archived_v3(uuid,boolean)','EXECUTE') THEN
+     OR NOT has_function_privilege('authenticated','public.inventory_set_archived_v3(uuid,boolean)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.inventory_set_archived_v4(uuid,boolean,boolean)','EXECUTE') THEN
     RAISE EXCEPTION 'RPC protegida sem grant autenticado';
   END IF;
   IF has_table_privilege('authenticated','public.inventory_movements','INSERT')
@@ -86,6 +87,25 @@ BEGIN
   IF error_state IS DISTINCT FROM '23514' OR error_detail IS DISTINCT FROM 'code=inventory_archive_has_balance' THEN
     RAISE EXCEPTION 'arquivamento com saldo nao falhou fechado: %, %',error_state,error_detail;
   END IF;
+
+  -- A RPC nova tambem falha fechada sem confirmacao explicita.
+  error_state:=NULL; error_detail:=NULL;
+  BEGIN
+    PERFORM public.inventory_set_archived_v4(item_a,true,false);
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS error_state=RETURNED_SQLSTATE,error_detail=PG_EXCEPTION_DETAIL;
+  END;
+  IF error_state IS DISTINCT FROM '23514' OR error_detail IS DISTINCT FROM 'code=inventory_archive_has_balance' THEN
+    RAISE EXCEPTION 'arquivamento v4 sem confirmacao nao falhou fechado: %, %',error_state,error_detail;
+  END IF;
+
+  -- Com confirmacao, o cadastro e o saldo historico sao preservados.
+  PERFORM public.inventory_set_archived_v4(item_a,true,true);
+  IF (SELECT archived_at FROM public.inventory WHERE id=item_a) IS NULL
+     OR (SELECT quantity FROM public.inventory_stock_levels WHERE inventory_id=item_a AND stock_id=stock_a)<>1 THEN
+    RAISE EXCEPTION 'override de saldo nao preservou material e quantidade';
+  END IF;
+  PERFORM public.inventory_set_archived_v4(item_a,false,false);
 
   -- Outro tenant nao movimenta por ID adivinhado.
   error_state:=NULL; error_detail:=NULL;

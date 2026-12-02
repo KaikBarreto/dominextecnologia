@@ -21773,6 +21773,14 @@ export type Database = {
         Args: { p_inventory_id: string; p_stock_id: string }
         Returns: undefined
       }
+      inventory_set_archived_v4: {
+        Args: {
+          p_allow_nonzero_balance?: boolean
+          p_archived: boolean
+          p_inventory_id: string
+        }
+        Returns: string
+      }
       pdv_can_initialize_treasury_v2: {
         Args: { p_cash_account_id: string }
         Returns: boolean
