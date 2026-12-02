@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.43.3',
+    date: '2 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Financeiro mais rápido com muitos lançamentos',
+        category: 'melhoria',
+        description: 'Em empresas com milhares de lançamentos, salvar uma conta, dar baixa e abrir as telas do financeiro ficou muito mais rápido. Antes, cada gravação podia deixar a tela aguardando por vários segundos.',
+      },
+    ],
+  },
+  {
     version: '1.43.2',
     date: '2 de dezembro de 2026',
     type: 'patch',

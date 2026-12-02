@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.43.2";
+export const APP_VERSION = "1.43.3";
 
 export const VERSION_NOTES =
-  "Ao excluir um material com saldo, o estoque agora mostra um aviso claro e permite continuar com uma confirmação explícita, preservando o histórico e as quantidades registradas.";
+  "O financeiro ficou muito mais rápido em empresas com milhares de lançamentos: salvar, dar baixa e abrir as telas não deixa mais a tela aguardando por vários segundos.";
