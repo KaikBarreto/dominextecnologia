@@ -48,7 +48,11 @@ vi.mock('./AccountFormDialog', () => ({
     </div>
   ) : null,
 }));
-vi.mock('./AdjustBalanceDialog', () => ({ AdjustBalanceDialog: () => null }));
+vi.mock('./AdjustBalanceDialog', () => ({
+  AdjustBalanceDialog: ({ open, account }: { open: boolean; account?: { name?: string } | null }) => open ? (
+    <div role="dialog" aria-label={`Ajustar saldo de ${account?.name ?? 'conta'}`} />
+  ) : null,
+}));
 vi.mock('./CreditCardBillPanel', () => ({ CreditCardBillPanel: () => null }));
 vi.mock('./TransferFormDialog', () => ({ TransferFormDialog: () => null }));
 vi.mock('./ImportSpreadsheetDialog', () => ({ ImportSpreadsheetDialog: () => null }));
@@ -99,7 +103,7 @@ describe('FinanceMovimentacoes — ações de contas e conciliação', () => {
     expect(screen.getByRole('dialog', { name: 'Cadastro de cartão' })).toHaveTextContent('cartao');
   });
 
-  it('mantém dinheiro físico, contas bancárias e cartões em grupos distintos', () => {
+  it('mantém dinheiro físico, contas bancárias e cartões em grupos distintos', async () => {
     mocks.accounts = [
       { id: 'cash-1', name: 'Cofre da loja', type: 'caixa', is_active: true, initial_balance: 0 },
       { id: 'bank-1', name: 'Itaú', type: 'banco', is_active: true, initial_balance: 0 },
@@ -113,9 +117,20 @@ describe('FinanceMovimentacoes — ações de contas e conciliação', () => {
     expect(screen.getByRole('button', { name: /Cofre da loja Saldo/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Itaú Saldo/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Visa Fatura/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Ações de Cofre da loja' })).not.toBeInTheDocument();
+    const cashActions = screen.getByRole('button', { name: 'Ações de Cofre da loja' });
+    expect(cashActions).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ações de Itaú' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ações de Visa' })).toBeInTheDocument();
+
+    cashActions.focus();
+    fireEvent.keyDown(cashActions, { key: 'Enter' });
+    expect(await screen.findByRole('menuitem', { name: 'Ajustar saldo' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Transferir' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Editar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Excluir' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Ajustar saldo' }));
+    expect(screen.getByRole('dialog', { name: 'Ajustar saldo de Cofre da loja' })).toBeInTheDocument();
   });
 
   it('abre a conciliação por ação principal e retorna à visão geral', () => {

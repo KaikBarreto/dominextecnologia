@@ -343,11 +343,12 @@ export function FinanceMovimentacoes({
 
   // Menu de 3 pontinhos (desktop) de cada conta/cartão.
   const renderRightMenu = (a: FinancialAccount) => {
-    // A conta de dinheiro físico é sistêmica e única por empresa. Ela pode ser
-    // selecionada para consultar o extrato, mas não expõe CRUD nem um menu de
-    // ações que sugira que o cadastro possa ser administrado manualmente.
-    if (!canManageBankAccounts || a.type === 'caixa') return null;
+    // A conta de dinheiro físico é sistêmica e única por empresa: não expõe
+    // CRUD nem transferência manual, mas mantém o ajuste de saldo que registra
+    // a diferença como movimentação e preserva o histórico do caixa.
+    if (!canManageBankAccounts || (a.type === 'caixa' && !canManageFinanceTransactions)) return null;
     const isCard = a.type === 'cartao';
+    const isSystemCash = a.type === 'caixa';
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -371,7 +372,7 @@ export function FinanceMovimentacoes({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" side="bottom" sideOffset={4} onClick={(e) => e.stopPropagation()}>
-          {!isCard && canManageFinanceTransactions && (
+          {!isCard && !isSystemCash && canManageFinanceTransactions && (
             <DropdownMenuItem
               className="gap-2 cursor-pointer"
               disabled={cashBankAccounts.length < 2}
@@ -381,13 +382,15 @@ export function FinanceMovimentacoes({
               {fin.movements.accountMenu.transfer}
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem
-            className="gap-2 cursor-pointer focus:bg-warning focus:text-white hover:bg-warning hover:text-white data-[highlighted]:bg-warning data-[highlighted]:text-white"
-            onClick={() => openEditAccount(a)}
-          >
-            <Pencil className="h-4 w-4" />
-            {fin.movements.accountMenu.edit}
-          </DropdownMenuItem>
+          {!isSystemCash && (
+            <DropdownMenuItem
+              className="gap-2 cursor-pointer focus:bg-warning focus:text-white hover:bg-warning hover:text-white data-[highlighted]:bg-warning data-[highlighted]:text-white"
+              onClick={() => openEditAccount(a)}
+            >
+              <Pencil className="h-4 w-4" />
+              {fin.movements.accountMenu.edit}
+            </DropdownMenuItem>
+          )}
           {!isCard && canManageFinanceTransactions && (
             <DropdownMenuItem
               className="gap-2 cursor-pointer focus:bg-success focus:text-white hover:bg-success hover:text-white data-[highlighted]:bg-success data-[highlighted]:text-white"
@@ -406,13 +409,15 @@ export function FinanceMovimentacoes({
               {fin.movements.accountMenu.recalculateBills}
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem
-            className="gap-2 cursor-pointer focus:bg-destructive focus:text-white hover:bg-destructive hover:text-white data-[highlighted]:bg-destructive data-[highlighted]:text-white"
-            onClick={() => setDeletingAccount(a)}
-          >
-            <Trash2 className="h-4 w-4" />
-            {fin.movements.accountMenu.delete}
-          </DropdownMenuItem>
+          {!isSystemCash && (
+            <DropdownMenuItem
+              className="gap-2 cursor-pointer focus:bg-destructive focus:text-white hover:bg-destructive hover:text-white data-[highlighted]:bg-destructive data-[highlighted]:text-white"
+              onClick={() => setDeletingAccount(a)}
+            >
+              <Trash2 className="h-4 w-4" />
+              {fin.movements.accountMenu.delete}
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     );
@@ -578,7 +583,7 @@ export function FinanceMovimentacoes({
 
         {/* Mobile concentra tudo no "Ações". Desktop: ações no menu de 3 pontinhos
             do sidebar — o card fica limpo. */}
-        {isMobile && (
+        {isMobile && (a.type !== 'caixa' || canManageFinanceTransactions) && (
           <Button
             size="sm"
             className="gap-2 shrink-0 bg-white/20 text-current border-0 hover:bg-white/30"
@@ -1137,7 +1142,7 @@ export function FinanceMovimentacoes({
       >
         {mobileActionsAccount && (
           <div className="space-y-2">
-            {mobileActionsAccount.type !== 'cartao' && canManageFinanceTransactions && (
+            {mobileActionsAccount.type !== 'cartao' && mobileActionsAccount.type !== 'caixa' && canManageFinanceTransactions && (
               <Button
                 variant="outline"
                 className="w-full justify-start gap-2"
