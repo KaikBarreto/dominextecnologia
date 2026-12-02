@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.43.3";
+export const APP_VERSION = "1.43.4";
 
 export const VERSION_NOTES =
-  "O financeiro ficou muito mais rápido em empresas com milhares de lançamentos: salvar, dar baixa e abrir as telas não deixa mais a tela aguardando por vários segundos.";
+  "Estoque, ordens de serviço e orçamentos carregam mais rápido, principalmente em empresas com muitos registros. O financeiro também passa a carregar os lançamentos de forma mais eficiente conforme o volume cresce.";

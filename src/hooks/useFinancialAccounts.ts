@@ -74,8 +74,14 @@ export interface TransferInput {
 
 export function useFinancialAccounts() {
   const { toast } = useToast();
-  const { user, profile } = useAuth();
+  const { user, profile, roles } = useAuth();
   const { canUseBankAccounts, canManageBankAccounts } = useBankPermissions();
+  // Mesma leitura por cursor do useFinancial: filtro explícito de empresa para
+  // o banco usar o índice (empresa, data, id). A RLS continua autorizando;
+  // super admin mantém a leitura sem filtro.
+  const keysetCompanyId = profile?.user_id === user?.id && !(roles ?? []).includes('super_admin')
+    ? profile?.company_id ?? null
+    : null;
   const queryClient = useQueryClient();
   const scope = usePdvAuthorizedQueryScope();
   const authorizationState = scope.ready ? 'ready' : 'pending';
@@ -136,10 +142,16 @@ export function useFinancialAccounts() {
       if (accErr) throw accErr;
 
       const txns = await fetchAllPaginated<{ account_id: string | null; transaction_type: string; amount: number; is_paid: boolean; credit_card_bill_date: string | null; cancelled_at: string | null }>(
-        () => supabase
-          .from('financial_transactions')
-          .select('account_id, transaction_type, amount, is_paid, credit_card_bill_date, cancelled_at')
-          .not('account_id', 'is', null)
+        () => {
+          const query = supabase
+            .from('financial_transactions')
+            // `id` e `transaction_date` são o cursor da paginação.
+            .select('id, transaction_date, account_id, transaction_type, amount, is_paid, credit_card_bill_date, cancelled_at')
+            .not('account_id', 'is', null);
+          return keysetCompanyId ? query.eq('company_id', keysetCompanyId) : query;
+        },
+        1000,
+        keysetCompanyId ? { keysetDateColumn: 'transaction_date' } : undefined,
       );
 
       const accountTypeMap: Record<string, string> = {};

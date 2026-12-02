@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.43.4',
+    date: '2 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Estoque e ordens de serviço mais rápidos',
+        category: 'melhoria',
+        description: 'As telas de estoque, ordens de serviço e orçamentos carregam mais rápido, principalmente em empresas com muitos registros. O financeiro também passa a carregar os lançamentos de forma mais eficiente conforme o volume cresce.',
+      },
+    ],
+  },
+  {
     version: '1.43.3',
     date: '2 de dezembro de 2026',
     type: 'patch',

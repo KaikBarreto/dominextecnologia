@@ -315,8 +315,22 @@ interface UseFinancialOptions {
 
 export function useFinancial({ loadData = true }: UseFinancialOptions = {}) {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, profile, roles } = useAuth();
   const scope = usePdvAuthorizedQueryScope();
+  // Lista e resumo carregam todos os lançamentos da empresa. O filtro explícito
+  // de empresa deixa o banco ler por índice (empresa, data, id) e paginar por
+  // cursor: o custo de cada página deixa de crescer com o total. A autorização
+  // continua sendo a RLS; o filtro só repete o que ela já garante. Super admin
+  // enxerga mais de uma empresa pela RLS e mantém a leitura sem filtro.
+  const keysetCompanyId = profile?.user_id === user?.id && !(roles ?? []).includes('super_admin')
+    ? profile?.company_id ?? null
+    : null;
+  const financeReadOptions = keysetCompanyId ? { keysetDateColumn: 'transaction_date' } : undefined;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- builder encadeável do PostgREST
+  const scopeFinanceRead = (query: any, legacyDateOrder = false) => {
+    if (keysetCompanyId) return query.eq('company_id', keysetCompanyId);
+    return legacyDateOrder ? query.order('transaction_date', { ascending: false }) : query;
+  };
   const readIdentity = JSON.stringify([scope.key, loadData]);
   const currentRead = useRef(readIdentity);
   currentRead.current = readIdentity;
@@ -364,7 +378,7 @@ export function useFinancial({ loadData = true }: UseFinancialOptions = {}) {
     queryFn: async ({ signal }) => {
       if (!canRead) throw new Error('Aguarde a confirmação do acesso ao financeiro.');
       const data = await fetchAllPaginated<FinancialTransaction & { customer: any; supplier: any; account: any; employee: any }>(
-        () => supabase
+        () => scopeFinanceRead(supabase
           .from('financial_transactions')
           // 🚨 O embed de `employees` só pode pedir colunas não sensíveis
           // (ver EMPLOYEE_PUBLIC_COLUMNS em useEmployees). Uma coluna de RH
@@ -386,7 +400,9 @@ export function useFinancial({ loadData = true }: UseFinancialOptions = {}) {
           // de maquininha. Quem precisa só das raízes usa `transactions`
           // (filtrado logo abaixo); quem precisa do resultado contábil completo
           // usa `transactionsWithChildren`.
-          .order('transaction_date', { ascending: false })
+          , true),
+        1000,
+        financeReadOptions,
       );
 
       if (signal.aborted || currentRead.current !== readIdentity) throw new Error('Consulta encerrada.');
@@ -436,11 +452,14 @@ export function useFinancial({ loadData = true }: UseFinancialOptions = {}) {
     queryFn: async ({ signal }) => {
       if (!canRead) throw new Error('Aguarde a confirmação do acesso ao financeiro.');
       const data = await fetchAllPaginated<FinancialSummaryTransaction>(
-        () => supabase
+        () => scopeFinanceRead(supabase
           .from('financial_transactions')
           // `transfer_pair_id` é obrigatório no select: sem ele o filtro de
-          // movimento interno abaixo vira no-op silencioso.
-          .select('transaction_type, amount, is_paid, transfer_pair_id, pdv_financial_role, amount_received, parent_transaction_id, category, cancelled_at')
+          // movimento interno abaixo vira no-op silencioso. `id` e
+          // `transaction_date` são o cursor da paginação.
+          .select('id, transaction_date, transaction_type, amount, is_paid, transfer_pair_id, pdv_financial_role, amount_received, parent_transaction_id, category, cancelled_at')),
+        1000,
+        financeReadOptions,
       );
       if (signal.aborted || currentRead.current !== readIdentity) throw new Error('Consulta encerrada.');
       

@@ -23,7 +23,7 @@ const setup = () => {
 };
 beforeEach(() => {
   state.rows.mockReset().mockResolvedValue([row()]);
-  const builder = { select: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis() };
+  const builder = { select: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis() };
   state.from.mockReset().mockReturnValue(builder);
   Object.assign(state.auth, { user: { id: 'user-a' }, profile: { company_id: 'company-a', user_id: 'user-a', is_active: true },
     permissions: ['screen:finance'], roles: ['comercial'], hasPermissionRecord: true, profileLoading: false, loading: false });
@@ -36,6 +36,9 @@ describe('isolamento do financeiro geral (Serviços e Loja)', () => {
     await waitFor(() => expect(result.current.transactions).toHaveLength(1));
     expect(result.current.summary.totalEntradas).toBe(10);
     expect(state.from).toHaveBeenCalledTimes(2);
+    // Lista e resumo pedem só a empresa ativa: é o filtro que deixa o banco
+    // ler por índice, sem substituir a RLS.
+    expect(state.from.mock.results[0].value.eq).toHaveBeenCalledWith('company_id', 'company-a');
     expect(state.auth.permissions).toEqual(['screen:finance']);
     unmount(); client.clear();
   });
