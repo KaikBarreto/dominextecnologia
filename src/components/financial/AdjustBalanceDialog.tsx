@@ -167,9 +167,9 @@ export function AdjustBalanceDialog({ open, onOpenChange, account }: AdjustBalan
       {account && (
         <div className="space-y-4">
           {/* Saldo atual da conta */}
-          <div className="rounded-lg border bg-muted/30 px-4 py-3 flex items-center justify-between">
+          <div className="rounded-lg border bg-muted/30 px-4 py-3 flex items-center justify-between gap-3">
             <span className="text-sm text-muted-foreground">{isCash ? t.currentBalanceLabelCash : t.currentBalanceLabel}</span>
-            <span className={cn('text-base font-bold tabular-nums', currentBalance >= 0 ? 'text-success' : 'text-destructive')}>
+            <span className={cn('shrink-0 text-base font-bold tabular-nums', currentBalance >= 0 ? 'text-success' : 'text-destructive')}>
               {money(currentBalance)}
             </span>
           </div>
