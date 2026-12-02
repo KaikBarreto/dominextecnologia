@@ -560,38 +560,57 @@ export function FinanceMovimentacoes({
       // Saldo positivo sem cor da conta: degradê escuro neutro.
       : 'bg-gradient-to-r from-gray-900 to-gray-700 shadow-lg';
 
+    const balanceLabel = fmt(balance);
+
     return (
       <div
-        className={cn('rounded-2xl p-5 sm:p-6 flex items-start justify-between gap-3', heroClass)}
+        className={cn('rounded-2xl p-5 sm:p-6', heroClass)}
         style={{ backgroundColor: useAccountColor ? a.color : undefined, color: fg }}
       >
-        <div className="flex items-center gap-3 min-w-0">
-          {hasInst ? (
-            <BankLogo plated code={a.institution_code} name={a.institution_name || a.bank_name} size={36} />
-          ) : (
-            <div className="rounded-full p-2.5 shrink-0 bg-white/20">
-              <Icon className="h-5 w-5" />
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            {hasInst ? (
+              <BankLogo plated code={a.institution_code} name={a.institution_name || a.bank_name} size={36} />
+            ) : (
+              <div className="rounded-full p-2.5 shrink-0 bg-white/20">
+                <Icon className="h-5 w-5" />
+              </div>
+            )}
+            <div className="min-w-0">
+              <p className="font-medium text-sm truncate opacity-90">{a.name}</p>
+              {!isMobile && (
+                <p className="text-3xl sm:text-4xl font-bold tabular-nums leading-tight">
+                  {balanceLabel}
+                </p>
+              )}
             </div>
-          )}
-          <div className="min-w-0">
-            <p className="font-medium text-sm truncate opacity-90">{a.name}</p>
-            <p className="text-3xl sm:text-4xl font-bold tabular-nums leading-tight">
-              {fmt(balance)}
-            </p>
           </div>
+
+          {/* Mobile concentra tudo no "Ações". Desktop: ações no menu de 3 pontinhos
+              do sidebar — o card fica limpo. */}
+          {isMobile && (a.type !== 'caixa' || canManageFinanceTransactions) && (
+            <Button
+              size="sm"
+              className="gap-2 shrink-0 bg-white/20 text-current border-0 hover:bg-white/30"
+              onClick={() => setMobileActionsAccount(a)}
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              {fin.movements.hero.actionsButton}
+            </Button>
+          )}
         </div>
 
-        {/* Mobile concentra tudo no "Ações". Desktop: ações no menu de 3 pontinhos
-            do sidebar — o card fica limpo. */}
-        {isMobile && (a.type !== 'caixa' || canManageFinanceTransactions) && (
-          <Button
-            size="sm"
-            className="gap-2 shrink-0 bg-white/20 text-current border-0 hover:bg-white/30"
-            onClick={() => setMobileActionsAccount(a)}
+        {/* No mobile o saldo ocupa a linha inteira, abaixo do nome e do botão:
+            lado a lado, valores de seis dígitos ficavam sob o "Ações". */}
+        {isMobile && (
+          <p
+            className={cn(
+              'mt-3 font-bold tabular-nums leading-tight',
+              balanceLabel.length > 16 ? 'text-2xl' : 'text-3xl',
+            )}
           >
-            <SlidersHorizontal className="h-4 w-4" />
-            {fin.movements.hero.actionsButton}
-          </Button>
+            {balanceLabel}
+          </p>
         )}
       </div>
     );
