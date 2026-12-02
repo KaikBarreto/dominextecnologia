@@ -1482,7 +1482,7 @@ export function TransactionFormDialog({
   const accountOptions = useMemo(
     () => filterAccountsForReceivable(accounts, { includeCard: !isEntrada }).map((a) => ({
       value: a.id,
-      label: a.type === 'caixa' ? `${a.name} ${tf.cashSuffix}` : a.name,
+      label: a.name,
       icon: (
         <span className="flex items-center gap-1.5">
           <BankLogo code={a.institution_code} name={a.institution_name || a.bank_name} size={18} />
@@ -1492,11 +1492,11 @@ export function TransactionFormDialog({
     })),
     // `isEntrada` faltava aqui: o dialog é reaberto trocando só o `defaultType`
     // (mesma instância, sem desmontar — ver o `form.reset` no `useEffect` de
-    // `open`), então `accounts` e `tf.cashSuffix` continuavam os MESMOS entre
+    // `open`), então `accounts` continuavam os MESMOS entre
     // "Nova Receita" e "Nova Despesa". O `useMemo` não recomputava e a lista
     // ficava presa no filtro da primeira vez que o formulário abriu na sessão
     // — se abriu como receita primeiro, despesa nunca mostrava o cartão depois.
-    [accounts, tf.cashSuffix, isEntrada],
+    [accounts, isEntrada],
   );
 
   // Os dois vínculos continuam montados e ligados ao mesmo estado do form;

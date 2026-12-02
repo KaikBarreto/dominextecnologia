@@ -127,9 +127,9 @@ export function BatchPayModal({
   const accountOptions = useMemo(
     () => buildAccountOptions(
       accounts.filter((a) => a.is_active && a.type !== 'cartao'),
-      { cashSuffix: fin.transactionList.cashSuffix, includeCard: false },
+      { includeCard: false },
     ),
-    [accounts, fin.transactionList.cashSuffix],
+    [accounts],
   );
 
   // Reabrir o modal sempre parte de "hoje" no fuso DA EMPRESA. `toISOString()`

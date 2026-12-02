@@ -1,7 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { usePdvAuthorizedQueryScope } from '@/hooks/pdvReportCache';
 import { supabase } from '@/integrations/supabase/client';
-import { PDV_CASH_V2_QUERY_ROOT } from '@/hooks/usePdvCashSessionsV2';
 
 type RpcResult = { data: unknown; error: { code?: string; details?: string; message?: string } | null };
 type RpcCaller = (name: string, args?: Record<string, unknown>) => Promise<RpcResult>;
@@ -61,16 +60,14 @@ export function projectPdvCashAccountSettings(value: unknown): PdvCashAccountSet
 
 function safeCashAccountError(error: RpcResult['error']): Error {
   const detail = `${error?.details ?? ''}`.toLowerCase();
-  if (detail.includes('pdv_cash_account_required')) return new Error('Escolha a conta que representa o dinheiro em espécie da loja.');
-  if (detail.includes('pdv_cash_account_unavailable')) return new Error('A conta selecionada não está mais disponível. Escolha outra conta do tipo Caixa.');
-  if (detail.includes('pdv_cash_account_open_session')) return new Error('Feche todos os caixas antes de trocar a conta de dinheiro.');
-  if (detail.includes('pdv_counter_action_denied') || error?.code === '42501') return new Error('Seu perfil não tem permissão para alterar a conta de dinheiro do PDV.');
-  return new Error('Não foi possível salvar a conta de dinheiro do PDV. Tente novamente.');
+  if (detail.includes('pdv_cash_account_required') || detail.includes('pdv_cash_account_unavailable')) {
+    return new Error('A conta sistêmica de dinheiro físico não está disponível. Tente novamente ou fale com o suporte.');
+  }
+  return new Error('Não foi possível carregar a conta de dinheiro físico. Tente novamente.');
 }
 
 export function usePdvCashAccountSettings(enabled = true) {
   const scope = usePdvAuthorizedQueryScope();
-  const queryClient = useQueryClient();
   const queryKey = [...ROOT, ...scope.key] as const;
   const query = useQuery({
     queryKey,
@@ -82,24 +79,6 @@ export function usePdvCashAccountSettings(enabled = true) {
     },
   });
 
-  const save = useMutation({
-    mutationFn: async (cashAccountId: string) => {
-      const { data, error } = await rpc('pdv_save_cash_account_setting_v2', {
-        p_cash_account_id: cashAccountId,
-      });
-      if (error) throw safeCashAccountError(error);
-      return projectAccount(data);
-    },
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ROOT }),
-        queryClient.invalidateQueries({ queryKey: ['company-settings'] }),
-        queryClient.invalidateQueries({ queryKey: [...PDV_CASH_V2_QUERY_ROOT] }),
-        queryClient.invalidateQueries({ queryKey: ['pdv-direct-sale-v2'] }),
-      ]);
-    },
-  });
-
   return {
     selectedAccount: query.data?.selectedAccount ?? null,
     accounts: query.data?.accounts ?? [],
@@ -108,6 +87,5 @@ export function usePdvCashAccountSettings(enabled = true) {
     isError: query.isError,
     error: query.error ?? null,
     refetch: query.refetch,
-    save,
   };
 }

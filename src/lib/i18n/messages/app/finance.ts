@@ -518,7 +518,6 @@ export const finance = {
         newAccount: 'Nova conta bancária',
         newCard: 'Novo cartão de crédito',
         addMenuNewAccount: 'Nova conta bancária',
-        addMenuNewCash: 'Novo caixa de dinheiro em espécie',
         addMenuNewCard: 'Novo cartão de crédito',
       },
       cardPurchases: {
@@ -2596,7 +2595,6 @@ export const finance = {
         newAccount: 'New bank account',
         newCard: 'New credit card',
         addMenuNewAccount: 'New bank account',
-        addMenuNewCash: 'New cash account',
         addMenuNewCard: 'New credit card',
       },
       cardPurchases: {
@@ -4597,7 +4595,6 @@ export const finance = {
         newAccount: 'Nueva cuenta bancaria',
         newCard: 'Nueva tarjeta de crédito',
         addMenuNewAccount: 'Nueva cuenta bancaria',
-        addMenuNewCash: 'Nueva cuenta de efectivo',
         addMenuNewCard: 'Nueva tarjeta de crédito',
       },
       cardPurchases: {
@@ -6598,7 +6595,6 @@ export const finance = {
         newAccount: 'Nouveau compte bancaire',
         newCard: 'Nouvelle carte de crédit',
         addMenuNewAccount: 'Nouveau compte bancaire',
-        addMenuNewCash: 'Nouveau compte d\'espèces',
         addMenuNewCard: 'Nouvelle carte de crédit',
       },
       cardPurchases: {

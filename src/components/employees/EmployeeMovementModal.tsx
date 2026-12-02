@@ -252,7 +252,7 @@ export function EmployeeMovementModal({
                 <SelectContent>
                   {cashBankAccounts.map((acc) => (
                     <SelectItem key={acc.id} value={acc.id}>
-                      {acc.type === 'caixa' ? `${acc.name} ${t.advance.cashSuffix}` : acc.name}
+                      {acc.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

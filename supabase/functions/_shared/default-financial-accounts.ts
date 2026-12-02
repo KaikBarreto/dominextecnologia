@@ -31,7 +31,7 @@ type FinancialAccountsClient = {
 
 const DEFAULT_FINANCIAL_ACCOUNTS = [
   {
-    name: 'Caixa',
+    name: 'Dinheiro em espécie / Cofre',
     type: 'caixa',
     color: '#10b981',
     icon: 'Wallet',

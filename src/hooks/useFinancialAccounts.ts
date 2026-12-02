@@ -192,6 +192,9 @@ export function useFinancialAccounts() {
       if (!profile) throw new Error('Aguarde o carregamento do perfil antes de criar a conta.');
       if (profile.is_active === false) throw new Error('Perfil inativo.');
       if (!profile.company_id) throw new Error('Empresa não encontrada');
+      if (input.type === 'caixa') {
+        throw new Error('O dinheiro em espécie é uma conta sistêmica única e não pode ser criado manualmente.');
+      }
       const { data, error } = await supabase
         .from('financial_accounts')
         .insert({ ...input, company_id: profile.company_id })
@@ -220,10 +223,30 @@ export function useFinancialAccounts() {
   const updateAccount = useMutation({
     mutationFn: async ({ id, ...input }: AccountInput & { id: string }) => {
       if (!canManageBankAccounts) throw new Error('Sem permissão para gerenciar contas bancárias.');
+      if (!user) throw new Error('Usuário não autenticado');
+      if (!profile) throw new Error('Aguarde o carregamento do perfil antes de atualizar a conta.');
+      if (profile.is_active === false) throw new Error('Perfil inativo.');
+      if (!profile.company_id) throw new Error('Empresa não encontrada');
+      if (input.type === 'caixa') {
+        throw new Error('A conta de dinheiro em espécie é sistêmica e não pode ser criada ou alterada manualmente.');
+      }
+
+      const { data: existingAccount, error: lookupError } = await supabase
+        .from('financial_accounts')
+        .select('id, type')
+        .eq('id', id)
+        .eq('company_id', profile.company_id)
+        .single();
+      if (lookupError) throw lookupError;
+      if (existingAccount?.type === 'caixa') {
+        throw new Error('A conta de dinheiro em espécie é sistêmica e não pode ser editada.');
+      }
+
       const { data, error } = await supabase
         .from('financial_accounts')
         .update(input)
         .eq('id', id)
+        .eq('company_id', profile.company_id)
         .select()
         .single();
       if (error) throw error;
@@ -236,12 +259,29 @@ export function useFinancialAccounts() {
   const deleteAccount = useMutation({
     mutationFn: async (id: string) => {
       if (!canManageBankAccounts) throw new Error('Sem permissão para gerenciar contas bancárias.');
+      if (!user) throw new Error('Usuário não autenticado');
+      if (!profile) throw new Error('Aguarde o carregamento do perfil antes de excluir a conta.');
+      if (profile.is_active === false) throw new Error('Perfil inativo.');
+      if (!profile.company_id) throw new Error('Empresa não encontrada');
+
+      const { data: existingAccount, error: lookupError } = await supabase
+        .from('financial_accounts')
+        .select('id, type')
+        .eq('id', id)
+        .eq('company_id', profile.company_id)
+        .single();
+      if (lookupError) throw lookupError;
+      if (existingAccount?.type === 'caixa') {
+        throw new Error('A conta de dinheiro em espécie é sistêmica e não pode ser excluída.');
+      }
+
       // RLS barrando o delete não dá erro, só apaga zero linhas: conferir.
       assertRowsAffected(
         await supabase
           .from('financial_accounts')
           .delete({ count: 'exact' })
-          .eq('id', id),
+          .eq('id', id)
+          .eq('company_id', profile.company_id),
         'delete',
       );
     },

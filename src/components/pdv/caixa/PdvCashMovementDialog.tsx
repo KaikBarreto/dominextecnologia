@@ -147,7 +147,7 @@ export function PdvCashMovementDialog({
                 <SelectItem value={NO_ACCOUNT}>{texts.accountNone}</SelectItem>
                 {accounts.map((acc) => (
                   <SelectItem key={acc.id} value={acc.id}>
-                    {acc.type === 'caixa' ? 'Dinheiro em espécie / Cofre' : 'Conta bancária'} · {acc.name}
+                    {acc.type === 'caixa' ? acc.name : `Conta bancária · ${acc.name}`}
                   </SelectItem>
                 ))}
               </SelectContent>

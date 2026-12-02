@@ -126,7 +126,7 @@ export default function PdvSettings() {
 
           <PdvStoreStockSettings canManage={canManageWorkflow} />
 </section>}
-        {tab === 'cash' && <section className="max-w-5xl space-y-7 rounded-lg border border-border bg-card p-5 sm:p-7" aria-label="Caixas e dinheiro"><PdvCashAccountSettings canManage={canManageWorkflow} /><PdvTerminalSettings canManage={canManageWorkflow} /></section>}
+        {tab === 'cash' && <section className="max-w-5xl space-y-7 rounded-lg border border-border bg-card p-5 sm:p-7" aria-label="Caixas e dinheiro"><PdvCashAccountSettings /><PdvTerminalSettings canManage={canManageWorkflow} /></section>}
         {tab === 'receipts' && <div className="grid items-start gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(300px,440px)]">
           <section className="min-w-0 space-y-6 rounded-lg border border-border bg-card p-5 sm:p-7" aria-label="Comprovantes por etapa">
             <div className="flex items-start gap-3"><FileText className="mt-1 h-5 w-5 shrink-0" /><div><h2 className="text-lg font-semibold">Comprovantes por etapa</h2><p className="mt-1 text-sm text-muted-foreground">Escolha quando abrir cada documento, o formato e o número de vias. Você também pode abrir manualmente depois.</p></div></div>

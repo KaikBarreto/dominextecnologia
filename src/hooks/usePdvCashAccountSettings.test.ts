@@ -1,20 +1,27 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: { rpc: vi.fn() },
+}));
+
+vi.mock('@/hooks/pdvReportCache', () => ({
+  usePdvAuthorizedQueryScope: () => ({ ready: false, key: ['pending'] }),
+}));
+
 import { projectPdvCashAccountSettings } from './usePdvCashAccountSettings';
 
 describe('projectPdvCashAccountSettings', () => {
-  it('projeta a conta escolhida, as opções e os caixas abertos', () => {
+  it('projeta a única conta sistêmica e os caixas abertos', () => {
     expect(projectPdvCashAccountSettings({
-      selected_account: { id: 'cash-1', name: 'Caixa Geral' },
+      selected_account: { id: 'cash-1', name: 'Dinheiro em espécie / Cofre' },
       accounts: [
-        { id: 'cash-1', name: 'Caixa Geral' },
-        { id: 'cash-2', name: 'Dinheiro da Loja' },
+        { id: 'cash-1', name: 'Dinheiro em espécie / Cofre' },
       ],
       open_sessions: 2,
     })).toEqual({
-      selectedAccount: { id: 'cash-1', name: 'Caixa Geral' },
+      selectedAccount: { id: 'cash-1', name: 'Dinheiro em espécie / Cofre' },
       accounts: [
-        { id: 'cash-1', name: 'Caixa Geral' },
-        { id: 'cash-2', name: 'Dinheiro da Loja' },
+        { id: 'cash-1', name: 'Dinheiro em espécie / Cofre' },
       ],
       openSessions: 2,
     });

@@ -84,15 +84,13 @@ describe('FinanceMovimentacoes — ações de contas e conciliação', () => {
     mocks.isMobile = false;
   });
 
-  it('separa as ações de novo caixa, conta bancária e cartão', () => {
+  it('mantém a conta sistêmica sem criação manual e permite cadastrar banco e cartão', () => {
     renderMovements();
 
     expect(screen.getByLabelText('0 contas de dinheiro em espécie')).toBeInTheDocument();
     expect(screen.getByLabelText('0 contas bancárias')).toBeInTheDocument();
     expect(screen.getByLabelText('0 cartões')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Novo caixa de dinheiro em espécie' }));
-    expect(screen.getByRole('dialog', { name: 'Cadastro de conta' })).toHaveTextContent('caixa');
+    expect(screen.queryByRole('button', { name: 'Novo caixa de dinheiro em espécie' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Nova conta bancária' }));
     expect(screen.getByRole('dialog', { name: 'Cadastro de conta' })).toHaveTextContent('banco');

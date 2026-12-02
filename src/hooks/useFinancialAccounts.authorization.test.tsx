@@ -95,7 +95,7 @@ describe('isolamento de contas e saldos financeiros', () => {
     expect(state.transactions).not.toHaveBeenCalled();
   });
 
-  it('cria a conta com a empresa do perfil sem consultar profiles', async () => {
+  it('cria conta bancária com a empresa do perfil sem consultar profiles', async () => {
     const { client, wrapper } = context();
     const { result } = renderHook(() => useFinancialAccounts(), { wrapper });
     await waitFor(() => expect(result.current.accounts).toHaveLength(1));
@@ -106,8 +106,8 @@ describe('isolamento de contas e saldos financeiros', () => {
 
     const outcome = await Promise.race([
       result.current.createAccount.mutateAsync({
-        name: 'Dinheiro em espécie',
-        type: 'caixa',
+        name: 'Banco operacional',
+        type: 'banco',
         initial_balance: 0,
       }).then(() => 'resolved'),
       new Promise<string>((resolve) => setTimeout(() => resolve('timeout'), 100)),
@@ -122,9 +122,23 @@ describe('isolamento de contas e saldos financeiros', () => {
     ])).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'created-1' })]));
     expect(state.insert).toHaveBeenCalledWith(expect.objectContaining({
       company_id: 'company-1',
-      name: 'Dinheiro em espécie',
-      type: 'caixa',
+      name: 'Banco operacional',
+      type: 'banco',
     }));
     expect(state.from).not.toHaveBeenCalledWith('profiles');
+  });
+
+  it('rejeita a criação manual da conta sistêmica de dinheiro em espécie', async () => {
+    const { wrapper } = context();
+    const { result } = renderHook(() => useFinancialAccounts(), { wrapper });
+    await waitFor(() => expect(result.current.accounts).toHaveLength(1));
+
+    await expect(result.current.createAccount.mutateAsync({
+      name: 'Outro caixa',
+      type: 'caixa',
+      initial_balance: 0,
+    })).rejects.toThrow('conta sistêmica única');
+
+    expect(state.insert).not.toHaveBeenCalled();
   });
 });

@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
-import { Landmark, Wallet, CreditCard } from 'lucide-react';
+import { Landmark, CreditCard } from 'lucide-react';
 import { useFinancialAccounts, type FinancialAccount, type AccountInput } from '@/hooks/useFinancialAccounts';
 import { BankInstitutionCombobox, BankLogo } from './BankInstitutionCombobox';
 import { cn } from '@/lib/utils';
@@ -27,14 +27,19 @@ const ACCOUNT_COLORS = [
 const CLOSING_DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 const DUE_DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 
-const ACCOUNT_TYPE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  caixa: Wallet,
+const ACCOUNT_TYPE_ICONS: Record<'banco' | 'cartao', React.ComponentType<{ className?: string }>> = {
   banco: Landmark,
   cartao: CreditCard,
 };
 
+type EditableAccountType = keyof typeof ACCOUNT_TYPE_ICONS;
+
+function isEditableAccountType(type: string): type is EditableAccountType {
+  return type === 'banco' || type === 'cartao';
+}
+
 function getTypeIcon(type: string) {
-  return ACCOUNT_TYPE_ICONS[type] || Landmark;
+  return isEditableAccountType(type) ? ACCOUNT_TYPE_ICONS[type] : Landmark;
 }
 
 interface AccountFormDialogProps {
@@ -42,8 +47,8 @@ interface AccountFormDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Conta sendo editada — null/undefined = criação. */
   editing?: FinancialAccount | null;
-  /** Tipo inicial na criação ('banco' | 'cartao' | 'caixa'). */
-  defaultType?: string;
+  /** Tipo inicial na criação. O caixa físico é sistêmico e não pode ser criado manualmente. */
+  defaultType?: 'banco' | 'cartao';
   /** Nome pré-preenchido ao criar (ex.: texto digitado no SearchableSelect). Só vale na criação. */
   initialName?: string;
   /** Callback com a conta recém-criada (usado pelo quick-create pra auto-selecionar). */
@@ -60,13 +65,12 @@ export function AccountFormDialog({ open, onOpenChange, editing, defaultType = '
   const { locale } = useAppLocaleContext();
   const t = MESSAGES[locale].app.finance.accountForm;
   const accountTypes = [
-    { value: 'caixa', label: t.types.caixa, icon: Wallet },
     { value: 'banco', label: t.types.banco, icon: Landmark },
     { value: 'cartao', label: t.types.cartao, icon: CreditCard },
   ];
 
   const [name, setName] = useState('');
-  const [type, setType] = useState('banco');
+  const [type, setType] = useState<'banco' | 'cartao'>('banco');
   const [institution, setInstitution] = useState<{ code: number | null; name: string; ispb?: string | null } | null>(null);
   const [initialBalance, setInitialBalance] = useState(0);
   const [isCashAccount, setIsCashAccount] = useState(true);
@@ -78,9 +82,14 @@ export function AccountFormDialog({ open, onOpenChange, editing, defaultType = '
   // Sincroniza os campos quando o dialog abre (criar zera, editar preenche).
   useEffect(() => {
     if (!open) return;
-    if (editing) {
+    const editingType = editing?.type;
+    if (editing && !isEditableAccountType(editingType)) {
+      onOpenChange(false);
+      return;
+    }
+    if (editing && isEditableAccountType(editingType)) {
       setName(editing.name);
-      setType(editing.type);
+      setType(editingType);
       setInstitution(editing.institution_name
         ? { code: editing.institution_code ?? null, name: editing.institution_name, ispb: editing.institution_ispb }
         : (editing.bank_name ? { code: null, name: editing.bank_name } : null));
@@ -184,7 +193,9 @@ export function AccountFormDialog({ open, onOpenChange, editing, defaultType = '
 
         <div className="space-y-1.5">
           <Label>{t.typeLabel}</Label>
-          <Select value={type} onValueChange={setType}>
+          <Select value={type} onValueChange={(value) => {
+            if (isEditableAccountType(value)) setType(value);
+          }}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               {accountTypes.map(at => <SelectItem key={at.value} value={at.value}>{at.label}</SelectItem>)}

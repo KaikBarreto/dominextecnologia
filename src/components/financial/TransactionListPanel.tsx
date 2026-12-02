@@ -906,7 +906,7 @@ export function TransactionListPanel({
         emptyLabel={fin.transactionList.filters.accountAll}
         options={Array.from(accountNames.entries()).map(([id, acc]) => ({
           value: id,
-          label: acc.type === 'caixa' ? `${acc.name} ${fin.transactionList.filters.cash}` : acc.name,
+          label: acc.name,
           color: acc.color,
         }))}
       />
@@ -1383,7 +1383,7 @@ export function TransactionListPanel({
                       {!hideAccountColumn && (t as any).account && (
                         <span className="inline-flex items-center gap-1 whitespace-nowrap">
                           <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: (t as any).account.color }} />
-                          {(t as any).account.type === 'caixa' ? `${(t as any).account.name} ${fin.transactionList.cashSuffix}` : (t as any).account.name}
+                          {(t as any).account.name}
                         </span>
                       )}
                       {!group && t.category && (
@@ -1655,9 +1655,7 @@ export function TransactionListPanel({
                                 >
                                   <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: (t as any).account.color }} />
                                   <span className="break-words [overflow-wrap:anywhere]">
-                                    {(t as any).account.type === 'caixa'
-                                      ? `${(t as any).account.name} ${fin.transactionList.cashSuffix}`
-                                      : (t as any).account.name}
+                                    {(t as any).account.name}
                                   </span>
                                 </span>
                               )}
@@ -1683,7 +1681,7 @@ export function TransactionListPanel({
                             >
                               <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: (t as any).account.color }} />
                               <span className="min-w-0 break-words [overflow-wrap:anywhere]">
-                                {(t as any).account.type === 'caixa' ? `${(t as any).account.name} ${fin.transactionList.cashSuffix}` : (t as any).account.name}
+                                {(t as any).account.name}
                               </span>
                             </span>
                           )}

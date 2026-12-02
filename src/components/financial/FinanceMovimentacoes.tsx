@@ -225,7 +225,7 @@ export function FinanceMovimentacoes({
   // Form de conta/cartão (criar/editar) — reusa AccountFormDialog.
   const [formOpen, setFormOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState<FinancialAccount | null>(null);
-  const [formDefaultType, setFormDefaultType] = useState('banco');
+  const [formDefaultType, setFormDefaultType] = useState<'banco' | 'cartao'>('banco');
   // Importação financeira por planilha (.xlsx) — upload/conferência/gravação vivem no próprio dialog.
   const [importSpreadsheetOpen, setImportSpreadsheetOpen] = useState(false);
 
@@ -291,7 +291,7 @@ export function FinanceMovimentacoes({
     ];
   }, [pieData]);
 
-  const openNewAccount = (initialType: string) => {
+  const openNewAccount = (initialType: 'banco' | 'cartao') => {
     if (!canManageBankAccounts) return;
     setEditingAccount(null);
     setFormDefaultType(initialType);
@@ -299,7 +299,7 @@ export function FinanceMovimentacoes({
   };
 
   const openEditAccount = (a: FinancialAccount) => {
-    if (!canManageBankAccounts) return;
+    if (!canManageBankAccounts || a.type === 'caixa') return;
     setEditingAccount(a);
     setFormOpen(true);
   };
@@ -334,7 +334,7 @@ export function FinanceMovimentacoes({
   };
 
   const handleConfirmDelete = async () => {
-    if (!canManageBankAccounts || !deletingAccount) return;
+    if (!canManageBankAccounts || !deletingAccount || deletingAccount.type === 'caixa') return;
     const wasActive = activeTab === deletingAccount.id;
     await deleteAccount.mutateAsync(deletingAccount.id);
     setDeletingAccount(null);
@@ -345,6 +345,7 @@ export function FinanceMovimentacoes({
   const renderRightMenu = (a: FinancialAccount) => {
     if (!canManageBankAccounts) return null;
     const isCard = a.type === 'cartao';
+    const isSystemCashAccount = a.type === 'caixa';
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -378,13 +379,15 @@ export function FinanceMovimentacoes({
               {fin.movements.accountMenu.transfer}
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem
-            className="gap-2 cursor-pointer focus:bg-warning focus:text-white hover:bg-warning hover:text-white data-[highlighted]:bg-warning data-[highlighted]:text-white"
-            onClick={() => openEditAccount(a)}
-          >
-            <Pencil className="h-4 w-4" />
-            {fin.movements.accountMenu.edit}
-          </DropdownMenuItem>
+          {!isSystemCashAccount && (
+            <DropdownMenuItem
+              className="gap-2 cursor-pointer focus:bg-warning focus:text-white hover:bg-warning hover:text-white data-[highlighted]:bg-warning data-[highlighted]:text-white"
+              onClick={() => openEditAccount(a)}
+            >
+              <Pencil className="h-4 w-4" />
+              {fin.movements.accountMenu.edit}
+            </DropdownMenuItem>
+          )}
           {!isCard && canManageFinanceTransactions && (
             <DropdownMenuItem
               className="gap-2 cursor-pointer focus:bg-success focus:text-white hover:bg-success hover:text-white data-[highlighted]:bg-success data-[highlighted]:text-white"
@@ -403,13 +406,15 @@ export function FinanceMovimentacoes({
               {fin.movements.accountMenu.recalculateBills}
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem
-            className="gap-2 cursor-pointer focus:bg-destructive focus:text-white hover:bg-destructive hover:text-white data-[highlighted]:bg-destructive data-[highlighted]:text-white"
-            onClick={() => setDeletingAccount(a)}
-          >
-            <Trash2 className="h-4 w-4" />
-            {fin.movements.accountMenu.delete}
-          </DropdownMenuItem>
+          {!isSystemCashAccount && (
+            <DropdownMenuItem
+              className="gap-2 cursor-pointer focus:bg-destructive focus:text-white hover:bg-destructive hover:text-white data-[highlighted]:bg-destructive data-[highlighted]:text-white"
+              onClick={() => setDeletingAccount(a)}
+            >
+              <Trash2 className="h-4 w-4" />
+              {fin.movements.accountMenu.delete}
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     );
@@ -744,17 +749,8 @@ export function FinanceMovimentacoes({
         {!accountsLoading && (canManageBankAccounts || pagedCashAccounts.length > 0) && (
           <div className="flex items-center justify-between border-b border-border/60 px-2 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             <span>{fin.movements.sidebar.groupCash}</span>
-            <span className="flex items-center gap-2">
-              <span className="tabular-nums" aria-label={`${filteredCashAccounts.length} contas de dinheiro em espécie`}>
-                {filteredCashAccounts.length}
-              </span>
-              {canManageBankAccounts && (
-                <ExpandableSectionAction
-                  label={fin.movements.sidebar.addMenuNewCash}
-                  visibleLabel={fin.movements.sidebar.addMenuNewCash}
-                  onClick={() => openNewAccount('caixa')}
-                />
-              )}
+            <span className="tabular-nums" aria-label={`${filteredCashAccounts.length} contas de dinheiro em espécie`}>
+              {filteredCashAccounts.length}
             </span>
           </div>
         )}
@@ -1154,14 +1150,16 @@ export function FinanceMovimentacoes({
                 {fin.movements.accountMenu.transfer}
               </Button>
             )}
-            <Button
-              variant="outline"
-              className="w-full justify-start gap-2 hover:bg-warning hover:text-white hover:border-warning"
-              onClick={() => { const a = mobileActionsAccount; setMobileActionsAccount(null); openEditAccount(a); }}
-            >
-              <Pencil className="h-4 w-4" />
-              {fin.movements.accountMenu.edit}
-            </Button>
+            {mobileActionsAccount.type !== 'caixa' && (
+              <Button
+                variant="outline"
+                className="w-full justify-start gap-2 hover:bg-warning hover:text-white hover:border-warning"
+                onClick={() => { const a = mobileActionsAccount; setMobileActionsAccount(null); openEditAccount(a); }}
+              >
+                <Pencil className="h-4 w-4" />
+                {fin.movements.accountMenu.edit}
+              </Button>
+            )}
             {mobileActionsAccount.type !== 'cartao' && canManageFinanceTransactions && (
               <Button
                 variant="outline"
@@ -1182,14 +1180,16 @@ export function FinanceMovimentacoes({
                 {fin.movements.accountMenu.recalculateBills}
               </Button>
             )}
-            <Button
-              variant="outline"
-              className="w-full justify-start gap-2 text-destructive hover:bg-destructive hover:text-white hover:border-destructive"
-              onClick={() => { const a = mobileActionsAccount; setMobileActionsAccount(null); setDeletingAccount(a); }}
-            >
-              <Trash2 className="h-4 w-4" />
-              {fin.movements.accountMenu.delete}
-            </Button>
+            {mobileActionsAccount.type !== 'caixa' && (
+              <Button
+                variant="outline"
+                className="w-full justify-start gap-2 text-destructive hover:bg-destructive hover:text-white hover:border-destructive"
+                onClick={() => { const a = mobileActionsAccount; setMobileActionsAccount(null); setDeletingAccount(a); }}
+              >
+                <Trash2 className="h-4 w-4" />
+                {fin.movements.accountMenu.delete}
+              </Button>
+            )}
           </div>
         )}
       </ResponsiveModal>

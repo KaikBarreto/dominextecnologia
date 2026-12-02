@@ -92,7 +92,7 @@ describe('provisionamento das contas financeiras iniciais', () => {
 
     expect(result).toEqual({ inserted: 2, error: null });
     expect(inserted).toEqual([
-      expect.objectContaining({ company_id: 'company-a', name: 'Caixa', type: 'caixa' }),
+      expect.objectContaining({ company_id: 'company-a', name: 'Dinheiro em espécie / Cofre', type: 'caixa' }),
       expect.objectContaining({ company_id: 'company-a', name: 'Conta Principal', type: 'banco' }),
     ]);
   });

@@ -44,13 +44,12 @@ export function AccountOptionIcon({ account }: { account: AccountOptionSource })
  * visual padrão. Régua única: todo select de conta do sistema passa por aqui,
  * pra nenhum deles voltar a ser uma lista de texto puro.
  *
- * `cashSuffix` é o rótulo de conta tipo caixa (vem do i18n do chamador).
  */
 export function buildAccountOptions(
   accounts: AccountOptionSource[] | null | undefined,
-  opts: { cashSuffix?: string; includeCard?: boolean } = {},
+  opts: { includeCard?: boolean } = {},
 ): SearchableSelectOption[] {
-  const { cashSuffix, includeCard = false } = opts;
+  const { includeCard = false } = opts;
   const visible = filterAccountsForReceivable(
     (accounts ?? []).map((account) => ({ ...account, type: account.type ?? '' })),
     { includeCard },
@@ -58,7 +57,7 @@ export function buildAccountOptions(
   return visible.map(
     (a) => ({
       value: a.id,
-      label: a.type === 'caixa' && cashSuffix ? `${a.name} ${cashSuffix}` : a.name,
+      label: a.name,
       icon: <AccountOptionIcon account={a} />,
       // Nome da instituição entra como termo de busca: quem procura "itau"
       // acha a conta mesmo que ela tenha sido cadastrada como "Conta principal".

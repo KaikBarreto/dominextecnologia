@@ -7,16 +7,20 @@ const source = readFileSync(
 );
 
 describe('configuração da conta de dinheiro do PDV', () => {
-  it('explica abertura e fechamento em linguagem direta', () => {
-    expect(source).toContain('Conta do dinheiro');
+  it('apresenta a conta sistêmica única e explica abertura e fechamento', () => {
+    expect(source).toContain('Dinheiro físico da empresa');
+    expect(source).toContain('Uma conta única reúne todo o dinheiro em espécie');
+    expect(source).toContain('Conta sistêmica');
+    expect(source).toContain('Fixa para toda a empresa e protegida contra alteração ou exclusão.');
     expect(source).toContain('O saldo total fica nesta conta.');
     expect(source).toContain('Ao abrir, uma parte fica separada no caixa.');
     expect(source).toContain('Ao fechar, volta a ficar livre.');
   });
 
-  it('bloqueia visualmente a troca com caixa aberto', () => {
-    expect(source).toContain('disabled={!canManage || hasOpenCash}');
-    expect(source).toContain('Feche todos os caixas antes de trocar esta conta.');
+  it('não oferece seletor nem ação para trocar a conta do PDV', () => {
+    expect(source).not.toContain('<Select');
+    expect(source).not.toContain('saveAccount');
+    expect(source).not.toContain('trocar esta conta');
   });
 
   it('usa superfície neutra e ícone saturado, sem card pastel', () => {
