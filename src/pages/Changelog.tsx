@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.43.5',
+    date: '2 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Venda do PDV abre mais rápido',
+        category: 'melhoria',
+        description: 'Em lojas com muitos produtos, a tela de venda do PDV carrega o catálogo em uma fração do tempo anterior. As telas de estoque e de ordens de serviço também ficaram mais rápidas.',
+      },
+    ],
+  },
+  {
     version: '1.43.4',
     date: '2 de dezembro de 2026',
     type: 'patch',
