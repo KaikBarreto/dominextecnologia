@@ -113,6 +113,9 @@ describe('FinanceMovimentacoes — ações de contas e conciliação', () => {
     expect(screen.getByRole('button', { name: /Cofre da loja Saldo/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Itaú Saldo/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Visa Fatura/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ações de Cofre da loja' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ações de Itaú' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ações de Visa' })).toBeInTheDocument();
   });
 
   it('abre a conciliação por ação principal e retorna à visão geral', () => {

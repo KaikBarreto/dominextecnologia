@@ -343,9 +343,11 @@ export function FinanceMovimentacoes({
 
   // Menu de 3 pontinhos (desktop) de cada conta/cartão.
   const renderRightMenu = (a: FinancialAccount) => {
-    if (!canManageBankAccounts) return null;
+    // A conta de dinheiro físico é sistêmica e única por empresa. Ela pode ser
+    // selecionada para consultar o extrato, mas não expõe CRUD nem um menu de
+    // ações que sugira que o cadastro possa ser administrado manualmente.
+    if (!canManageBankAccounts || a.type === 'caixa') return null;
     const isCard = a.type === 'cartao';
-    const isSystemCashAccount = a.type === 'caixa';
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -379,15 +381,13 @@ export function FinanceMovimentacoes({
               {fin.movements.accountMenu.transfer}
             </DropdownMenuItem>
           )}
-          {!isSystemCashAccount && (
-            <DropdownMenuItem
-              className="gap-2 cursor-pointer focus:bg-warning focus:text-white hover:bg-warning hover:text-white data-[highlighted]:bg-warning data-[highlighted]:text-white"
-              onClick={() => openEditAccount(a)}
-            >
-              <Pencil className="h-4 w-4" />
-              {fin.movements.accountMenu.edit}
-            </DropdownMenuItem>
-          )}
+          <DropdownMenuItem
+            className="gap-2 cursor-pointer focus:bg-warning focus:text-white hover:bg-warning hover:text-white data-[highlighted]:bg-warning data-[highlighted]:text-white"
+            onClick={() => openEditAccount(a)}
+          >
+            <Pencil className="h-4 w-4" />
+            {fin.movements.accountMenu.edit}
+          </DropdownMenuItem>
           {!isCard && canManageFinanceTransactions && (
             <DropdownMenuItem
               className="gap-2 cursor-pointer focus:bg-success focus:text-white hover:bg-success hover:text-white data-[highlighted]:bg-success data-[highlighted]:text-white"
@@ -406,15 +406,13 @@ export function FinanceMovimentacoes({
               {fin.movements.accountMenu.recalculateBills}
             </DropdownMenuItem>
           )}
-          {!isSystemCashAccount && (
-            <DropdownMenuItem
-              className="gap-2 cursor-pointer focus:bg-destructive focus:text-white hover:bg-destructive hover:text-white data-[highlighted]:bg-destructive data-[highlighted]:text-white"
-              onClick={() => setDeletingAccount(a)}
-            >
-              <Trash2 className="h-4 w-4" />
-              {fin.movements.accountMenu.delete}
-            </DropdownMenuItem>
-          )}
+          <DropdownMenuItem
+            className="gap-2 cursor-pointer focus:bg-destructive focus:text-white hover:bg-destructive hover:text-white data-[highlighted]:bg-destructive data-[highlighted]:text-white"
+            onClick={() => setDeletingAccount(a)}
+          >
+            <Trash2 className="h-4 w-4" />
+            {fin.movements.accountMenu.delete}
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     );
