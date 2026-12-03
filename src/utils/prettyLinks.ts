@@ -113,3 +113,8 @@ export function buildSlugSegment(
       .join("-") || fallback;
   return `${slug}-${shortCode}`;
 }
+
+/** Link público de formulário; o título é cosmético e o código permanece estável. */
+export function buildPublicFormPath(title: string, shortCode: string): string {
+  return `/formularios/${trimSlug(title, 40) || 'formulario'}-${shortCode}`;
+}

@@ -598,6 +598,17 @@ export const customers = {
 
     // ── Construtor de formulários (captação + perguntas personalizadas) ──
     leadFormBuilder: {
+      savedSuccess: 'Formulário salvo',
+      tabForms: 'Formulários',
+      targetedDescription: 'Formulários vinculados a {name}.',
+      targetNote: 'Este link associa as respostas ao cadastro. Quem receber o link poderá preencher; ele não comprova a identidade do respondente.',
+      linkedForm: 'Vinculado a cadastro',
+      statusLimit: 'Limite atingido',
+      managerLoadError: 'Não foi possível carregar os formulários.',
+      discardTitle: 'Descartar alterações?',
+      discardDescription: 'Suas alterações ainda não foram salvas.',
+      keepEditing: 'Continuar editando',
+      discardConfirm: 'Descartar alterações',
       managerTitle: 'Formulários',
       managerDesc: 'Crie formulários para cadastros, pesquisas, checklists e outras coletas de informações.',
       manageTab: 'Gerenciar',
@@ -1344,6 +1355,17 @@ export const customers = {
 
     // ── Construtor de formulários (captação + perguntas personalizadas) ──
     leadFormBuilder: {
+      savedSuccess: 'Form saved',
+      tabForms: 'Forms',
+      targetedDescription: 'Forms linked to {name}.',
+      targetNote: 'This link associates answers with this record. Anyone with the link can fill it in; it does not verify their identity.',
+      linkedForm: 'Linked to a record',
+      statusLimit: 'Response limit reached',
+      managerLoadError: 'Could not load forms.',
+      discardTitle: 'Discard changes?',
+      discardDescription: 'Your changes have not been saved.',
+      keepEditing: 'Keep editing',
+      discardConfirm: 'Discard changes',
       managerTitle: 'Forms',
       managerDesc: 'Create forms for sign-ups, surveys, checklists, and other information collection.',
       manageTab: 'Manage',
@@ -2090,6 +2112,17 @@ export const customers = {
 
     // ── Construtor de formulários (captação + perguntas personalizadas) ──
     leadFormBuilder: {
+      savedSuccess: 'Formulario guardado',
+      tabForms: 'Formularios',
+      targetedDescription: 'Formularios vinculados a {name}.',
+      targetNote: 'Este enlace asocia las respuestas al registro. Cualquier persona con el enlace puede completarlo; no verifica su identidad.',
+      linkedForm: 'Vinculado a un registro',
+      statusLimit: 'Límite de respuestas alcanzado',
+      managerLoadError: 'No se pudieron cargar los formularios.',
+      discardTitle: '¿Descartar cambios?',
+      discardDescription: 'Tus cambios todavía no se han guardado.',
+      keepEditing: 'Seguir editando',
+      discardConfirm: 'Descartar cambios',
       managerTitle: 'Formularios',
       managerDesc: 'Crea formularios para registros, encuestas, listas de verificación y otras recopilaciones de información.',
       manageTab: 'Gestionar',
@@ -2836,6 +2869,17 @@ export const customers = {
 
     // ── Construtor de formulários (captação + perguntas personalizadas) ──
     leadFormBuilder: {
+      savedSuccess: 'Formulaire enregistré',
+      tabForms: 'Formulaires',
+      targetedDescription: 'Formulaires liés à {name}.',
+      targetNote: 'Ce lien associe les réponses à cette fiche. Toute personne ayant le lien peut répondre ; il ne vérifie pas son identité.',
+      linkedForm: 'Lié à une fiche',
+      statusLimit: 'Limite de réponses atteinte',
+      managerLoadError: 'Impossible de charger les formulaires.',
+      discardTitle: 'Abandonner les modifications ?',
+      discardDescription: 'Vos modifications ne sont pas encore enregistrées.',
+      keepEditing: 'Continuer à modifier',
+      discardConfirm: 'Abandonner les modifications',
       managerTitle: 'Formulaires',
       managerDesc: 'Créez des formulaires pour les inscriptions, enquêtes, listes de contrôle et autres collectes d’informations.',
       manageTab: 'Gérer',

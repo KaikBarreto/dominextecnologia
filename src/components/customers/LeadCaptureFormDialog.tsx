@@ -1,7 +1,10 @@
+import '@/components/forms/partner-forms.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Check, ChevronLeft, ChevronRight, ClipboardList, Link2, Loader2, UserPlus } from 'lucide-react';
 import { FullscreenWizard, FullscreenWizardAction } from '@/components/ui/FullscreenWizard';
+import { MobilePillTabs } from '@/components/mobile/MobilePillTabs';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { FormWizardStepper } from '@/components/ui/FormWizardStepper';
 import { WizardMobileSummary } from '@/components/ui/WizardReviewChecklist';
 import { Badge } from '@/components/ui/badge';
@@ -16,13 +19,14 @@ import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { useAppLocaleContext } from '@/contexts/AppLocaleContext';
 import { MESSAGES } from '@/lib/i18n/messages';
-import { buildSlugSegment } from '@/utils/prettyLinks';
+import { buildPublicFormPath } from '@/utils/prettyLinks';
 import {
   LEAD_CAPTURE_FIELDS,
   type LeadCaptureFieldConfig,
   type LeadCaptureFieldKey,
   type LeadCaptureForm,
   type LeadCaptureFormInput,
+  type FormTarget,
 } from '@/hooks/useLeadCaptureForms';
 import {
   toQuestionDraft,
@@ -38,6 +42,7 @@ const LAST_STEP = STEP_KEYS.length - 1;
 type FormPurpose = 'lead' | 'generic';
 
 interface LeadCaptureFormDialogProps {
+  target?: FormTarget;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   form: LeadCaptureForm | null;
@@ -47,7 +52,7 @@ interface LeadCaptureFormDialogProps {
    * anterior), `null` quando ainda precisa criar. Assim um "Salvar" que falha
    * nas perguntas e é repetido não cria o formulário em duplicata.
    */
-  onSubmit: (data: LeadCaptureFormInput, formId: string | null) => Promise<LeadCaptureForm>;
+  onSubmit: (data: LeadCaptureFormInput, formId: string | null, questions: PublicFormQuestionDraft[]) => Promise<LeadCaptureForm>;
   isLoading?: boolean;
 }
 
@@ -83,11 +88,16 @@ export function LeadCaptureFormDialog({
   form,
   onSubmit,
   isLoading,
+  target,
 }: LeadCaptureFormDialogProps) {
   const { toast } = useToast();
   const { locale } = useAppLocaleContext();
   const t = MESSAGES[locale].app.customers.leadFormBuilder;
 
+  const targeted = !!target || !!form?.customer_id || !!form?.supplier_id;
+  const [discard, setDiscard] = useState(false);
+  const dirty = useRef(false);
+  const close = (next: boolean) => { if (next) return onOpenChange(true); if (saving) return; if (dirty.current) setDiscard(true); else onOpenChange(false); };
   const [step, setStep] = useState(0);
   const [maxStepReached, setMaxStepReached] = useState(0);
   // A mensagem de validação só aparece depois de uma tentativa de avançar.
@@ -118,7 +128,6 @@ export function LeadCaptureFormDialog({
     isFetching: questionsFetching,
     isError: questionsError,
     refetch: refetchQuestions,
-    saveQuestions,
   } = usePublicFormQuestions(open ? savedFormId : null);
 
   useEffect(() => {
@@ -128,19 +137,20 @@ export function LeadCaptureFormDialog({
     setShowStepError(false);
     setTitle(form?.title ?? '');
     setDescription(form?.description ?? '');
-    setPurpose(form?.purpose === 'generic' ? 'generic' : 'lead');
-    setShowInPortal(form?.show_in_customer_portal ?? false);
+    setPurpose(targeted || form?.purpose === 'generic' ? 'generic' : 'lead');
+    setShowInPortal(!targeted && (form?.show_in_customer_portal ?? false));
     setIsActive(form?.is_active ?? true);
     setExpiresAt(isoToLocalInput(form?.expires_at));
     setMaxSubmissions(form?.max_submissions ? String(form.max_submissions) : '');
     setRequireConsent(form?.require_consent ?? true);
     setConsentText(form?.consent_text ?? '');
     setSuccessMessage(form?.success_message ?? '');
-    setFieldConfig(buildInitialConfig(form));
+    setFieldConfig(targeted && !form ? {} : buildInitialConfig(form));
     setDrafts([]);
     setDraftsReady(!form);
-    createdFormIdRef.current = null;
-  }, [open, form]);
+    createdFormIdRef.current = form?.id ?? crypto.randomUUID();
+    dirty.current = false;
+  }, [open, form, targeted]);
 
   // Edição: carrega as perguntas gravadas UMA vez por abertura (esperando o
   // refetch terminar pra não partir de cache velho).
@@ -171,8 +181,7 @@ export function LeadCaptureFormDialog({
       });
       return;
     }
-    const segment = buildSlugSegment([form.title], form.short_code, 'cadastro');
-    const url = `${window.location.origin}/cadastro/${segment}`;
+    const url = `${window.location.origin}${buildPublicFormPath(form.title, form.short_code)}`;
     navigator.clipboard?.writeText(url).then(
       () => toast({ title: t.linkCopied }),
       () => toast({ title: t.linkGenerated, description: url }),
@@ -215,6 +224,7 @@ export function LeadCaptureFormDialog({
   };
 
   const handleSave = async () => {
+    if (saving) return;
     for (let i = 0; i <= LAST_STEP; i += 1) {
       if (stepError(i) !== null) {
         setStep(i);
@@ -243,15 +253,15 @@ export function LeadCaptureFormDialog({
           require_consent: requireConsent,
           consent_text: requireConsent ? consentText.trim() || null : null,
           max_submissions: Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : null,
-          purpose,
-          show_in_customer_portal: showInPortal,
+          purpose: targeted ? 'generic' : purpose,
+          show_in_customer_portal: !targeted && showInPortal,
           success_message: successMessage.trim() || null,
         },
         savedFormId ?? createdFormIdRef.current,
+        drafts,
       );
       if (!savedFormId) createdFormIdRef.current = saved.id;
 
-      await saveQuestions.mutateAsync({ formId: saved.id, questions: drafts });
       onOpenChange(false);
     } catch {
       // Os toasts de erro já saem nos hooks; o diálogo fica aberto pra tentar de novo.
@@ -260,7 +270,7 @@ export function LeadCaptureFormDialog({
     }
   };
 
-  const busy = saving || !!isLoading || saveQuestions.isPending;
+  const busy = saving || !!isLoading;
 
   const steps = [
     { key: 'form', label: t.stepForm },
@@ -388,13 +398,13 @@ export function LeadCaptureFormDialog({
         <FullscreenWizardAction
           variant="cancel"
           className="h-[3.25rem] px-3 text-base font-bold sm:h-14 sm:min-w-36 sm:px-7"
-          onClick={() => (step === 0 ? onOpenChange(false) : goToStep(step - 1))}
+          onClick={() => (step === 0 || form ? close(false) : goToStep(step - 1))}
           disabled={busy}
         >
           {step === 0 ? t.wizardCancel : <><ChevronLeft className="mr-1 h-4 w-4" /> {t.wizardBack}</>}
         </FullscreenWizardAction>
 
-        {step < LAST_STEP ? (
+        {step < LAST_STEP && !form ? (
           <FullscreenWizardAction
             onClick={() => goToStep(step + 1)}
             aria-disabled={!canNext}
@@ -438,18 +448,21 @@ export function LeadCaptureFormDialog({
   );
 
   return (
+    <>
     <FullscreenWizard
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={close}
       title={form ? t.dialogTitleEdit : t.dialogTitleNew}
       description={t.dialogDesc}
       exitLabel={t.exitLabel}
       footer={wizardFooter}
       lockBackdrop
+      className="partner-forms-surface" drawerClassName="partner-forms-surface"
       overlayId="lead-capture-form-modal"
     >
-      <div className="flex min-h-full flex-col">
-        <FormWizardStepper
+      <div className="flex min-h-full flex-col" onChangeCapture={() => { dirty.current = true; }} onClickCapture={e => { if ((e.target as HTMLElement).closest('[role="switch"],[role="radio"]')) dirty.current = true; }}>
+        {targeted && <p className="mx-auto max-w-3xl pt-4 text-sm text-muted-foreground">{t.targetNote}</p>}
+        {form ? <MobilePillTabs tabs={steps.map(s => ({ value: s.key, label: s.label }))} activeTab={STEP_KEYS[step]} onTabChange={key => { setStep(STEP_KEYS.indexOf(key as typeof STEP_KEYS[number])); setShowStepError(false); }} /> : <FormWizardStepper
           steps={steps}
           currentIndex={step}
           maxReachedIndex={Math.min(LAST_STEP, Math.max(maxStepReached, canNext ? step + 1 : step))}
@@ -457,7 +470,7 @@ export function LeadCaptureFormDialog({
           ariaLabel={t.stepperAria}
           tone="contrast"
           className="sticky top-0 z-20 -mx-4 border-b bg-background px-4 pb-4 pt-4 sm:-mx-10 sm:px-10 sm:pt-6"
-        />
+        />}
 
         <div
           className={cn(
@@ -502,7 +515,7 @@ export function LeadCaptureFormDialog({
                   aria-labelledby="lcf-purpose-label"
                   className="grid gap-4 sm:grid-cols-2 sm:gap-6"
                 >
-                  {purposeOptions.map((option) => {
+                  {purposeOptions.filter(option => !targeted || option.value === 'generic').map((option) => {
                     const selected = purpose === option.value;
                     return (
                       <button
@@ -513,21 +526,21 @@ export function LeadCaptureFormDialog({
                         onClick={() => setPurpose(option.value)}
                         className={cn(
                           'flex min-w-0 items-start gap-4 rounded-2xl border bg-card p-5 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:p-6',
-                          selected && 'border-primary ring-1 ring-inset ring-primary',
+                          selected && 'bg-primary text-primary-foreground hover:bg-primary/90 ring-1 ring-inset ring-primary',
                         )}
                       >
                         <span
                           aria-hidden="true"
                           className={cn(
                             'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl [&_svg]:h-6 [&_svg]:w-6',
-                            selected ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
+                            selected ? 'text-primary-foreground' : 'bg-muted text-muted-foreground',
                           )}
                         >
                           {option.icon}
                         </span>
                         <span className="min-w-0">
                           <span className="block text-lg font-semibold leading-snug sm:text-xl">{option.title}</span>
-                          <span className="mt-1.5 block text-base leading-snug text-muted-foreground">{option.description}</span>
+                          <span className={cn("mt-1.5 block text-base leading-snug", selected ? "text-primary-foreground/80" : "text-muted-foreground")}>{option.description}</span>
                         </span>
                       </button>
                     );
@@ -596,7 +609,7 @@ export function LeadCaptureFormDialog({
                   <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                 </div>
               ) : (
-                <PublicFormQuestionsEditor questions={drafts} onChange={setDrafts} />
+                <PublicFormQuestionsEditor questions={drafts} onChange={next => { dirty.current = true; setDrafts(next); }} />
               )}
             </section>
           )}
@@ -609,7 +622,7 @@ export function LeadCaptureFormDialog({
                 <div className="space-y-4">
                   <h3 className={blockTitle}>{t.groupWhereTitle}</h3>
                   {optionRow(t.activeTitle, t.activeDesc, isActive, setIsActive)}
-                  {optionRow(t.portalTitle, t.portalDesc, showInPortal, setShowInPortal)}
+                  {!targeted && optionRow(t.portalTitle, t.portalDesc, showInPortal, setShowInPortal)}
                   {form?.short_code && (
                     <Button type="button" variant="outline" onClick={handleCopyLink} className="h-12 gap-2 text-base">
                       <Link2 className="h-4 w-4" />
@@ -684,5 +697,7 @@ export function LeadCaptureFormDialog({
         </div>
       </div>
     </FullscreenWizard>
+    <AlertDialog open={discard} onOpenChange={setDiscard}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{t.discardTitle}</AlertDialogTitle><AlertDialogDescription>{t.discardDescription}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{t.keepEditing}</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground" onClick={() => { setDiscard(false); onOpenChange(false); }}>{t.discardConfirm}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+    </>
   );
 }

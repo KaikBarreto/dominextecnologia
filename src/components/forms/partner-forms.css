@@ -1,0 +1,8 @@
+/* Acento de formulários solicitado pelo usuário; preserva as cores de status. */
+.partner-forms-surface {
+  --primary: 0 0% 0%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 0 0% 0%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 0 0% 0%;
+}

@@ -1,7 +1,9 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Phone, Mail, FileText, User, Wallet, MapPin } from 'lucide-react';
+import { LeadCaptureManagerDialog } from './LeadCaptureManagerDialog';
+import { MobilePillTabs } from '@/components/mobile/MobilePillTabs';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -45,6 +47,7 @@ interface SupplierDetailDialogProps {
 
 export function SupplierDetailContent({ supplier }: { supplier: Supplier }) {
   const { locale, currency } = useAppLocaleContext();
+  const [activeTab, setActiveTab] = useState("geral");
   const formatCurrency = (value: number) => formatMoney(value, currency, locale);
   const t = MESSAGES[locale].app.customers.suppliers.detail;
   const { transactions, isLoading } = useFinancial();
@@ -79,6 +82,9 @@ export function SupplierDetailContent({ supplier }: { supplier: Supplier }) {
 
   return (
       <div className="space-y-6">
+        <MobilePillTabs tabs={[{ value: 'geral', label: MESSAGES[locale].app.customers.detail.tabGeneral }, { value: 'formularios', label: MESSAGES[locale].app.customers.leadFormBuilder.tabForms }]} activeTab={activeTab} onTabChange={setActiveTab} />
+        {activeTab === 'formularios' ? <LeadCaptureManagerDialog key={supplier.id} inline open onOpenChange={() => {}} target={{ type: 'supplier', id: supplier.id, name: supplier.name }} /> : <>
+
         <div className="space-y-3">
           <h3 className="text-xs font-bold uppercase tracking-widest text-foreground/70">{t.infoHeading}</h3>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -206,6 +212,7 @@ export function SupplierDetailContent({ supplier }: { supplier: Supplier }) {
         </div>
 
         <SupplierFiscalNotes supplierId={supplier.id} />
+        </>}
       </div>
   );
 }

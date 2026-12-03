@@ -1,9 +1,11 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { getErrorMessage } from '@/utils/errorMessages';
 import { useAuth } from '@/contexts/AuthContext';
-import type { Database } from '@/integrations/supabase/types';
+import { useUserCompany } from '@/hooks/useUserCompany';
+import type { PublicFormQuestionDraft } from '@/hooks/usePublicFormQuestions';
+import type { Database, Json } from '@/integrations/supabase/types';
 import { assertRowsAffected } from '@/lib/supabaseMutation';
 
 /**
@@ -16,7 +18,8 @@ import { assertRowsAffected } from '@/lib/supabaseMutation';
  *  - submissão pública vai por edge (`lead-capture-submit`), NÃO por este hook.
  */
 
-export type LeadCaptureForm = Database['public']['Tables']['lead_capture_forms']['Row'];
+export type LeadCaptureForm = Database['public']['Tables']['lead_capture_forms']['Row'] & { customer_id?: string | null; supplier_id?: string | null };
+export interface FormTarget { type: 'customer' | 'supplier'; id: string; name?: string }
 
 /** Whitelist FIXA de campos do formulário (bate com o backend). */
 export const LEAD_CAPTURE_FIELDS = [
@@ -41,14 +44,16 @@ export const LEAD_CAPTURE_FIELDS = [
 
 export type LeadCaptureFieldKey = (typeof LEAD_CAPTURE_FIELDS)[number];
 
-export interface LeadCaptureFieldSetting {
+export type LeadCaptureFieldSetting = {
   enabled: boolean;
   required: boolean;
-}
+};
 
 export type LeadCaptureFieldConfig = Partial<Record<LeadCaptureFieldKey, LeadCaptureFieldSetting>>;
 
 export interface LeadCaptureFormInput {
+  customer_id?: string | null;
+  supplier_id?: string | null;
   title: string;
   description?: string | null;
   field_config: LeadCaptureFieldConfig;
@@ -74,23 +79,57 @@ export interface DuplicatedLeadCaptureForm {
   title: string;
 }
 
-export function useLeadCaptureForms() {
+export function useLeadCaptureForms(target?: FormTarget, enabled = true, requestedFormId?: string | null) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { user, loading } = useAuth();
 
-  const formsQuery = useQuery({
-    queryKey: ['lead-capture-forms', user?.id ?? 'anon'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('lead_capture_forms')
-        .select('*')
-        .order('created_at', { ascending: false });
+  const { companyId } = useUserCompany();
+
+  const formsQuery = useInfiniteQuery({
+    queryKey: ['lead-capture-forms', companyId, user?.id, target?.type, target?.id],
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      let request = supabase.from('lead_capture_forms').select('*', { count: 'exact' })
+        .eq('company_id', companyId!).order('created_at', { ascending: false }).order('id')
+        .range(pageParam * 30, pageParam * 30 + 29);
+      if (target) request = request.filter(target.type === 'customer' ? 'customer_id' : 'supplier_id', 'eq', target.id);
+      const { data, error, count } = await request;
       if (error) throw error;
-      return (data ?? []) as LeadCaptureForm[];
+      return { forms: (data ?? []) as LeadCaptureForm[], total: count ?? 0, page: pageParam };
     },
-    enabled: !loading && !!user,
+    getNextPageParam: last => (last.page + 1) * 30 < last.total ? last.page + 1 : undefined,
+    enabled: enabled && !loading && !!user && !!companyId,
     retry: 2,
+  });
+
+  const requestedQuery = useQuery({
+    queryKey: ['lead-capture-forms', companyId, user?.id, 'detail', requestedFormId, target?.type, target?.id],
+    enabled: enabled && !loading && !!user && !!companyId && !!requestedFormId,
+    queryFn: async () => {
+      let request = supabase.from('lead_capture_forms').select('*').eq('company_id', companyId!).eq('id', requestedFormId!);
+      if (target) request = request.eq(target.type === 'customer' ? 'customer_id' : 'supplier_id', target.id);
+      const { data, error } = await request.maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const saveForm = useMutation({
+    mutationFn: async ({ input, id, questions, updatedAt }: { input: LeadCaptureFormInput; id: string; questions: PublicFormQuestionDraft[]; updatedAt: string | null }) => {
+      const { data, error } = await supabase.rpc('save_lead_capture_form_atomic', {
+        p_form_id: id, p_form: { ...input, customer_id: input.customer_id ?? null, supplier_id: input.supplier_id ?? null },
+        p_questions: questions as unknown as Json, p_expected_updated_at: updatedAt,
+      });
+      if (error) throw error;
+      return data as unknown as LeadCaptureForm;
+    },
+    onSuccess: () => {
+      for (const key of ['lead-capture-forms', 'public-form-questions', 'public-form-question-counts'])
+        queryClient.invalidateQueries({ queryKey: [key] });
+    },
+    onError: (error: Error & { code?: string }) => toast({ variant: 'destructive', title: 'Não foi possível salvar o formulário',
+      description: error.code === '40001' ? 'Este formulário mudou em outra sessão. Reabra antes de continuar.' : getErrorMessage(error) }),
   });
 
   const createForm = useMutation({
@@ -104,7 +143,7 @@ export function useLeadCaptureForms() {
       // OMITIMOS short_code de propósito — o trigger do servidor o gera.
       const { data, error } = await supabase
         .from('lead_capture_forms')
-        .insert({ ...input, company_id, created_by } as any)
+        .insert({ ...input, company_id, created_by } as Database['public']['Tables']['lead_capture_forms']['Insert'])
         .select()
         .single();
       if (error) throw error;
@@ -123,7 +162,7 @@ export function useLeadCaptureForms() {
     mutationFn: async ({ id, ...input }: LeadCaptureFormInput & { id: string }) => {
       const { data, error } = await supabase
         .from('lead_capture_forms')
-        .update({ ...input, updated_at: new Date().toISOString() } as any)
+        .update({ ...input, updated_at: new Date().toISOString() } as Database['public']['Tables']['lead_capture_forms']['Update'])
         .eq('id', id)
         .select()
         .single();
@@ -144,7 +183,7 @@ export function useLeadCaptureForms() {
       assertRowsAffected(
         await supabase
           .from('lead_capture_forms')
-          .update({ is_active, updated_at: new Date().toISOString() } as any, { count: 'exact' })
+          .update({ is_active, updated_at: new Date().toISOString() }, { count: 'exact' })
           .eq('id', id),
         'update',
       );
@@ -206,7 +245,12 @@ export function useLeadCaptureForms() {
   });
 
   return {
-    forms: formsQuery.data ?? [],
+    forms: formsQuery.data?.pages.flatMap(page => page.forms) ?? [],
+    requestedForm: requestedQuery.data,
+    hasNextPage: formsQuery.hasNextPage,
+    fetchNextPage: formsQuery.fetchNextPage,
+    isFetchingNextPage: formsQuery.isFetchingNextPage,
+    saveForm,
     isLoading: formsQuery.isLoading,
     isError: formsQuery.isError,
     refetch: formsQuery.refetch,

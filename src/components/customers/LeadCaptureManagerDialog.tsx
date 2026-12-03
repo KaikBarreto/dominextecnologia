@@ -1,3 +1,7 @@
+import '@/components/forms/partner-forms.css';
+import { useAuth } from '@/contexts/AuthContext';
+import { Input } from '@/components/ui/input';
+import type { PublicFormQuestionDraft } from '@/hooks/usePublicFormQuestions';
 import { useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, Link2, ClipboardList, MessageSquareText, UserPlus, Copy } from 'lucide-react';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
@@ -16,17 +20,20 @@ import { useToast } from '@/hooks/use-toast';
 import { useAppLocaleContext } from '@/contexts/AppLocaleContext';
 import { MESSAGES } from '@/lib/i18n/messages';
 import { fillMessage } from '@/lib/leadFormBuilderText';
-import { buildSlugSegment } from '@/utils/prettyLinks';
+import { buildPublicFormPath } from '@/utils/prettyLinks';
 import {
   useLeadCaptureForms,
   type LeadCaptureForm,
   type LeadCaptureFormInput,
+  type FormTarget,
 } from '@/hooks/useLeadCaptureForms';
 import { usePublicFormQuestionCounts } from '@/hooks/usePublicFormQuestions';
 import { FormSubmissionsView } from '@/components/forms/FormSubmissionsView';
 import { LeadCaptureFormDialog } from './LeadCaptureFormDialog';
 
 interface Props {
+  target?: FormTarget;
+  inline?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialFormId?: string | null;
@@ -45,11 +52,17 @@ export function LeadCaptureManagerDialog({
   initialFormId = null,
   initialSubmissionId = null,
   embedded = false,
+  target,
+  inline = false,
 }: Props) {
   const { toast } = useToast();
   const { locale } = useAppLocaleContext();
   const t = MESSAGES[locale].app.customers.leadFormBuilder;
-  const { forms, isLoading, createForm, updateForm, toggleActive, deleteForm, duplicateForm } = useLeadCaptureForms();
+  const { forms, requestedForm, isLoading, isError, refetch, saveForm, toggleActive, deleteForm, duplicateForm, hasNextPage, fetchNextPage, isFetchingNextPage } = useLeadCaptureForms(target, open, initialFormId);
+  const { isAdminOrGestor, hasPermission } = useAuth();
+  const canManage = isAdminOrGestor() || hasPermission('fn:edit_customer');
+  const [manualLink, setManualLink] = useState<string | null>(null);
+  const managerDescription = target ? fillMessage(t.targetedDescription, { name: target.name ?? t.subCustomer }) : t.managerDesc;
   const { counts: questionCounts } = usePublicFormQuestionCounts();
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<LeadCaptureForm | null>(null);
@@ -59,30 +72,33 @@ export function LeadCaptureManagerDialog({
 
   useEffect(() => {
     if (!open || !initialFormId || isLoading) return;
-    const requestedForm = forms.find((form) => form.id === initialFormId);
-    if (requestedForm) setAnswersFor(requestedForm);
-  }, [forms, initialFormId, isLoading, open]);
+    const selectedForm = requestedForm ?? forms.find((form) => form.id === initialFormId);
+    if (selectedForm) setAnswersFor(selectedForm);
+  }, [forms, requestedForm, initialFormId, isLoading, open]);
 
   // `formId` vem do diálogo: id já gravado (edição, ou criação de uma tentativa
   // anterior que falhou nas perguntas) ou null quando ainda precisa criar.
-  const handleSubmit = async (data: LeadCaptureFormInput, formId: string | null): Promise<LeadCaptureForm> => {
-    if (formId) {
-      return updateForm.mutateAsync({ ...data, id: formId });
-    }
-    return createForm.mutateAsync(data);
+  const handleSubmit = async (data: LeadCaptureFormInput, formId: string | null, questions: PublicFormQuestionDraft[]): Promise<LeadCaptureForm> => {
+    const saved = await saveForm.mutateAsync({ input: { ...data,
+      customer_id: target?.type === 'customer' ? target.id : editing?.customer_id ?? null,
+      supplier_id: target?.type === 'supplier' ? target.id : editing?.supplier_id ?? null,
+    }, id: formId!, questions, updatedAt: editing?.updated_at ?? null });
+    toast({ title: t.savedSuccess });
+    await copyLink(saved);
+    return saved;
   };
 
-  const copyLink = (form: LeadCaptureForm) => {
+  const copyLink = async (form: LeadCaptureForm) => {
     if (!form.short_code) return;
-    const segment = buildSlugSegment([form.title], form.short_code, 'cadastro');
-    const url = `${window.location.origin}/cadastro/${segment}`;
-    navigator.clipboard?.writeText(url).then(
-      () => toast({ title: t.linkCopied }),
-      () => toast({ title: t.linkGenerated, description: url }),
-    );
+    const url = `${window.location.origin}${buildPublicFormPath(form.title, form.short_code)}`;
+    try { await Promise.race([navigator.clipboard.writeText(url), new Promise<never>((_, reject) => setTimeout(() => reject(new Error("clipboard timeout")), 1500))]); toast({ title: t.linkCopied }); }
+    catch { setManualLink(url); }
   };
 
   const statusBadge = (form: LeadCaptureForm) => {
+    if (form.max_submissions && form.submission_count >= form.max_submissions) {
+      return <Badge className="border-transparent bg-slate-600 text-white">{t.statusLimit}</Badge>;
+    }
     if (isExpired(form)) {
       return <Badge className="border-transparent bg-slate-600 text-white hover:bg-slate-600">{t.statusExpired}</Badge>;
     }
@@ -97,7 +113,9 @@ export function LeadCaptureManagerDialog({
     setFormOpen(true);
   };
 
-  const managerContent = isLoading ? (
+  const managerContent = <>
+    {manualLink && <Input readOnly aria-label={t.actionCopyLink} value={manualLink} onFocus={e => e.target.select()} />}
+    {isError ? <div role="alert" className="space-y-3 py-6"><p className="text-sm">{t.managerLoadError}</p><Button variant="outline" onClick={() => refetch()}>{t.retry}</Button></div> : isLoading ? (
     <div className="space-y-2">
       {[...Array(3)].map((_, i) => (
         <Skeleton key={i} className="h-16 w-full rounded-lg" />
@@ -121,9 +139,9 @@ export function LeadCaptureManagerDialog({
           >
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <p className="min-w-0 truncate text-sm font-medium">{form.title}</p>
+                <button type="button" onClick={() => setAnswersFor(form)} className="min-w-0 break-words text-left text-sm font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{form.title}</button>
                 {statusBadge(form)}
-                {form.purpose === 'generic' ? (
+                {!target && (form.purpose === 'generic' ? (
                   <Badge variant="info" className="gap-1">
                     <ClipboardList className="h-3 w-3" />
                     {t.purposeGenericTitle}
@@ -133,7 +151,8 @@ export function LeadCaptureManagerDialog({
                     <UserPlus className="h-3 w-3" />
                     {t.purposeLeadTitle}
                   </Badge>
-                )}
+                ))}
+                {!target && (form.customer_id || form.supplier_id) && <span className="text-xs text-muted-foreground">{t.linkedForm}</span>}
                 {form.show_in_customer_portal && (
                   <Badge className="border-transparent bg-violet-600 text-white hover:bg-violet-600">{t.badgePortal}</Badge>
                 )}
@@ -146,7 +165,7 @@ export function LeadCaptureManagerDialog({
             </div>
             <Switch
               checked={form.is_active && !isExpired(form)}
-              disabled={isExpired(form) || toggleActive.isPending}
+              disabled={!canManage || isExpired(form) || toggleActive.isPending}
               onCheckedChange={(v) => toggleActive.mutate({ id: form.id, is_active: v })}
               aria-label={t.activateAria}
             />
@@ -168,10 +187,10 @@ export function LeadCaptureManagerDialog({
                   icon: MessageSquareText,
                   onClick: () => setAnswersFor(form),
                 },
-                {
+                ...(canManage ? [{
                   label: t.actionEdit,
                   icon: Pencil,
-                  variant: 'edit',
+                  variant: 'edit' as const,
                   onClick: () => {
                     setEditing(form);
                     setFormOpen(true);
@@ -185,44 +204,47 @@ export function LeadCaptureManagerDialog({
                 {
                   label: t.actionDelete,
                   icon: Trash2,
-                  variant: 'delete',
+                  variant: 'delete' as const,
                   onClick: () => setToDelete(form),
-                },
+                }] : []),
               ]}
             />
           </div>
         );
       })}
     </div>
-  );
+  )}
+    {hasNextPage && <Button variant="outline" className="w-full" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>{t.subLoadMore}</Button>}
+  </>;
 
   return (
     <>
-      {embedded ? (
-        <section className="space-y-4">
+      {embedded || inline ? (
+        <section className="partner-forms-surface space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="max-w-2xl text-sm text-muted-foreground">{t.managerDesc}</p>
-            <Button className="shrink-0 gap-2" onClick={openNewForm}>
+            <p className="max-w-2xl text-sm text-muted-foreground">{managerDescription}</p>
+            {canManage && <Button className="shrink-0 gap-2" onClick={openNewForm}>
               <Plus className="h-4 w-4" />
               {t.newForm}
-            </Button>
+            </Button>}
           </div>
           {managerContent}
         </section>
       ) : (
         <ResponsiveModal
+          className="partner-forms-surface" drawerClassName="partner-forms-surface"
           open={open}
           onOpenChange={onOpenChange}
           title={t.managerTitle}
-          description={t.managerDesc}
-          footer={
+          description={managerDescription}
+          footer={canManage ?
           <Button
             className="w-full gap-2"
             onClick={openNewForm}
           >
             <Plus className="h-4 w-4" />
             {t.newForm}
-          </Button>
+          </Button> : undefined
           }
         >
           {managerContent}
@@ -233,8 +255,9 @@ export function LeadCaptureManagerDialog({
         open={formOpen}
         onOpenChange={setFormOpen}
         form={editing}
+        target={target}
         onSubmit={handleSubmit}
-        isLoading={createForm.isPending || updateForm.isPending}
+        isLoading={saveForm.isPending}
       />
 
       <DuplicateEntityDialog
@@ -266,6 +289,7 @@ export function LeadCaptureManagerDialog({
       />
 
       <ResponsiveModal
+        className="partner-forms-surface" drawerClassName="partner-forms-surface"
         open={!!answersFor}
         onOpenChange={(o) => !o && setAnswersFor(null)}
         title={t.subTitle}
@@ -277,7 +301,7 @@ export function LeadCaptureManagerDialog({
       </ResponsiveModal>
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="partner-forms-surface">
           <AlertDialogHeader>
             <AlertDialogTitle>{t.deleteTitle}</AlertDialogTitle>
             <AlertDialogDescription>

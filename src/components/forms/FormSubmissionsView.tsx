@@ -12,7 +12,7 @@ import { fillMessage } from '@/lib/leadFormBuilderText';
 import { LEAD_CAPTURE_FIELDS, type LeadCaptureForm } from '@/hooks/useLeadCaptureForms';
 import { usePublicFormQuestions } from '@/hooks/usePublicFormQuestions';
 import { usePublicFormSubmissions, type PublicFormSubmission } from '@/hooks/usePublicFormSubmissions';
-import { isAllowedUploadUrl, isAnswerEmpty, type PublicFormAnswerValue, type PublicFormQuestion } from '@/lib/publicFormQuestions';
+import { parsePublicFormQuestions, isAllowedUploadUrl, isAnswerEmpty, type PublicFormAnswerValue, type PublicFormQuestion } from '@/lib/publicFormQuestions';
 
 interface FormSubmissionsViewProps {
   form: Pick<LeadCaptureForm, 'id' | 'title'>;
@@ -79,10 +79,11 @@ function SubmissionCard({
   onOpenImage: (url: string, alt: string) => void;
   highlighted: boolean;
 }) {
-  const byId = useMemo(() => new Map(questions.map((question) => [question.id, question])), [questions]);
+  const historicalQuestions = submission.questions_snapshot ? parsePublicFormQuestions(submission.questions_snapshot) : questions;
+  const byId = useMemo(() => new Map(historicalQuestions.map((question) => [question.id, question])), [historicalQuestions]);
 
   // Ordem das perguntas do formulário; resposta de pergunta que já foi removida vai no fim.
-  const knownRows = questions
+  const knownRows = historicalQuestions
     .filter((question) => question.id in submission.answers)
     .map((question) => ({ key: question.id, question, value: submission.answers[question.id] }));
   const orphanRows = Object.entries(submission.answers)

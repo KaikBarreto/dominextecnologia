@@ -819,6 +819,7 @@ const AppRoutes = () => (
     <Route path="/os-tecnico/:id" element={<TechnicianOS />} />
     {/* Formulário público de captação de cliente — link amigável /cadastro/<slug-code> */}
     <Route path="/cadastro/:code" element={<PublicLeadCapture />} />
+    <Route path="/formularios/:code" element={<PublicLeadCapture />} />
     {/* Ponto eletrônico por link público — anônimo, fora do AppLayout. O
        funcionário bate o ponto deslogado; tudo passa pela edge time-clock-portal. */}
     <Route path="/ponto/:slug" element={<PontoPublico />} />

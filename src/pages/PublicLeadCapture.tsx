@@ -1,3 +1,4 @@
+import '@/components/forms/partner-forms.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Loader2, CheckCircle2, AlertCircle, Camera, RefreshCw, X } from 'lucide-react';
@@ -538,7 +539,7 @@ export default function PublicLeadCapture() {
   // ---------------------------------------------------------------------------
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-muted/30">
+      <div className="partner-forms-surface flex min-h-screen items-center justify-center bg-muted/30">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
@@ -584,7 +585,7 @@ export default function PublicLeadCapture() {
   return (
     <div
       data-form-accent={hasWhiteLabelAccent ? undefined : ''}
-      className="min-h-screen bg-muted/30 px-4 py-6 sm:py-10"
+      className="partner-forms-surface min-h-screen bg-muted/30 px-4 py-6 sm:py-10"
     >
       <div className="mx-auto w-full max-w-lg">
         <div className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
@@ -808,7 +809,7 @@ export default function PublicLeadCapture() {
 
 function CenterCard({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/30 px-4">
+    <div className="partner-forms-surface flex min-h-screen items-center justify-center bg-muted/30 px-4">
       <div className="flex w-full max-w-md flex-col items-center rounded-2xl border bg-card p-8 text-center shadow-sm">
         {children}
       </div>

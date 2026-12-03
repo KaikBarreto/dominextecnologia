@@ -9567,6 +9567,8 @@ export type Database = {
       }
       lead_capture_forms: {
         Row: {
+          customer_id: string | null
+          supplier_id: string | null
           company_id: string
           consent_text: string | null
           created_at: string
@@ -9587,6 +9589,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          customer_id?: string | null
+          supplier_id?: string | null
           company_id: string
           consent_text?: string | null
           created_at?: string
@@ -9607,6 +9611,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          customer_id?: string | null
+          supplier_id?: string | null
           company_id?: string
           consent_text?: string | null
           created_at?: string
@@ -13193,6 +13199,8 @@ export type Database = {
       }
       public_form_submissions: {
         Row: {
+          supplier_id: string | null
+          questions_snapshot: Json | null
           answers: Json
           company_id: string
           customer_id: string | null
@@ -13204,6 +13212,8 @@ export type Database = {
           submitted_at: string
         }
         Insert: {
+          supplier_id?: string | null
+          questions_snapshot?: Json | null
           answers?: Json
           company_id: string
           customer_id?: string | null
@@ -13215,6 +13225,8 @@ export type Database = {
           submitted_at?: string
         }
         Update: {
+          supplier_id?: string | null
+          questions_snapshot?: Json | null
           answers?: Json
           company_id?: string
           customer_id?: string | null
@@ -19091,6 +19103,10 @@ export type Database = {
       }
     }
     Functions: {
+      save_lead_capture_form_atomic: {
+        Args: { p_form_id: string; p_form: Json; p_questions: Json; p_expected_updated_at?: string | null }
+        Returns: Json
+      }
       generate_service_order_from_quote_prepared: {
         Args: { p_quote_id: string; p_execution?: Json; p_show_values?: boolean }
         Returns: Database["public"]["Tables"]["service_orders"]["Row"]

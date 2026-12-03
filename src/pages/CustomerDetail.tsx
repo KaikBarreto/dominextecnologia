@@ -13,6 +13,7 @@ import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components
 import { useTableSort } from '@/hooks/useTableSort';
 import { SortableTableHead } from '@/components/ui/SortableTableHead';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { LeadCaptureManagerDialog } from '@/components/customers/LeadCaptureManagerDialog';
 import { MobilePillTabs } from '@/components/mobile/MobilePillTabs';
 import { FABButton } from '@/components/mobile/FABButton';
 import { MobileListItem, type ItemAction } from '@/components/mobile/MobileListItem';
@@ -115,7 +116,7 @@ import {
 } from '@/components/customers/CustomerWhatsappRecipients';
 import { CustomerEmailRecipients } from '@/components/customers/CustomerEmailRecipients';
 
-type TabKey = 'geral' | 'equipamentos' | 'historico' | 'tarefas' | 'financeiro' | 'chamados' | 'contratos' | 'documentos' | 'cobrancas' | 'estoque';
+type TabKey = 'geral' | 'equipamentos' | 'historico' | 'tarefas' | 'financeiro' | 'chamados' | 'contratos' | 'documentos' | 'cobrancas' | 'estoque' | 'formularios';
 
 type FinanceSubTab = 'tudo' | 'a_vencer' | 'pagas';
 
@@ -127,7 +128,7 @@ function getCustomerInitials(name?: string) {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-const CUSTOMER_DETAIL_TABS: TabKey[] = ['geral', 'equipamentos', 'historico', 'tarefas', 'financeiro', 'chamados', 'contratos', 'documentos', 'cobrancas', 'estoque'];
+const CUSTOMER_DETAIL_TABS: TabKey[] = ['geral', 'equipamentos', 'historico', 'tarefas', 'financeiro', 'chamados', 'contratos', 'documentos', 'cobrancas', 'estoque', 'formularios'];
 
 /**
  * Datas financeiras vêm como 'YYYY-MM-DD'. Ancoramos ao meio-dia para comparar
@@ -788,8 +789,9 @@ export function CustomerDetailContent() {
     if (showCobrancasTab) {
       allTabs.push({ key: 'cobrancas', label: t.tabCharges });
     }
+    allTabs.push({ key: 'formularios', label: MESSAGES[locale].app.customers.leadFormBuilder.tabForms });
     return allTabs;
-  }, [canViewCustomerFinancial, hasPortal, showCobrancasTab, t]);
+  }, [canViewCustomerFinancial, hasPortal, showCobrancasTab, t, locale]);
 
   // Portal é criado automaticamente para todo cliente: apenas buscamos o token ativo existente.
   useEffect(() => {
@@ -951,6 +953,8 @@ export function CustomerDetailContent() {
         activeTab={activeTab}
         onTabChange={(v) => setActiveTab(v as TabKey)}
       />
+
+      {activeTab === 'formularios' && id && <LeadCaptureManagerDialog key={id} inline open onOpenChange={() => {}} target={{ type: 'customer', id, name: customer?.name }} />}
 
       {activeTab === 'geral' && (
         <div className="grid gap-4 sm:grid-cols-2">

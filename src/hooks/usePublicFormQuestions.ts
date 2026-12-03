@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useUserCompany } from '@/hooks/useUserCompany';
 import { useAuth } from '@/contexts/AuthContext';
 import { getErrorMessage } from '@/utils/errorMessages';
 import { assertRowsAffected } from '@/lib/supabaseMutation';
@@ -65,6 +66,7 @@ export function usePublicFormQuestions(formId: string | null | undefined) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { user, loading } = useAuth();
+  const { companyId } = useUserCompany();
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: [PUBLIC_FORM_QUESTIONS_KEY] });
@@ -72,17 +74,18 @@ export function usePublicFormQuestions(formId: string | null | undefined) {
   };
 
   const questionsQuery = useQuery({
-    queryKey: [PUBLIC_FORM_QUESTIONS_KEY, formId],
+    queryKey: [PUBLIC_FORM_QUESTIONS_KEY, companyId, user?.id, formId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('public_form_questions')
         .select('*')
+        .eq('company_id', companyId!)
         .eq('form_id', formId as string)
         .order('position', { ascending: true });
       if (error) throw error;
       return parsePublicFormQuestions(data ?? []);
     },
-    enabled: !loading && !!user && !!formId,
+    enabled: !loading && !!user && !!companyId && !!formId,
     retry: 2,
   });
 
@@ -92,7 +95,7 @@ export function usePublicFormQuestions(formId: string | null | undefined) {
       const company_id = await getCurrentUserCompanyId();
       const { data, error } = await supabase
         .from('public_form_questions')
-        .insert({ ...input, options: input.options ?? [], company_id } as any)
+        .insert({ ...input, options: input.options ?? [], company_id })
         .select()
         .single();
       if (error) throw error;
@@ -111,7 +114,7 @@ export function usePublicFormQuestions(formId: string | null | undefined) {
     mutationFn: async ({ id, ...updates }: PublicFormQuestionUpdate) => {
       const { data, error } = await supabase
         .from('public_form_questions')
-        .update(updates as any)
+        .update(updates)
         .eq('id', id)
         .select()
         .single();
@@ -142,7 +145,7 @@ export function usePublicFormQuestions(formId: string | null | undefined) {
     mutationFn: async (orderedIds: string[]) => {
       const results = await Promise.all(
         orderedIds.map((id, index) =>
-          supabase.from('public_form_questions').update({ position: index } as any, { count: 'exact' }).eq('id', id),
+          supabase.from('public_form_questions').update({ position: index }, { count: 'exact' }).eq('id', id),
         ),
       );
       results.forEach((result) => assertRowsAffected(result, 'update'));
@@ -196,7 +199,7 @@ export function usePublicFormQuestions(formId: string | null | undefined) {
         }));
         const { error } = await supabase
           .from('public_form_questions')
-          .upsert(rows as any, { onConflict: 'id' });
+          .upsert(rows, { onConflict: 'id' });
         if (error) throw error;
       }
     },
@@ -227,16 +230,21 @@ export function usePublicFormQuestions(formId: string | null | undefined) {
  */
 export function usePublicFormQuestionCounts() {
   const { user, loading } = useAuth();
+  const { companyId } = useUserCompany();
   const query = useQuery({
-    queryKey: [PUBLIC_FORM_QUESTION_COUNTS_KEY, user?.id ?? 'anon'],
+    queryKey: [PUBLIC_FORM_QUESTION_COUNTS_KEY, companyId, user?.id ?? 'anon'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('public_form_questions').select('form_id');
-      if (error) throw error;
       const counts: Record<string, number> = {};
-      for (const row of data ?? []) counts[row.form_id] = (counts[row.form_id] ?? 0) + 1;
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase.from('public_form_questions').select('id,form_id')
+          .eq('company_id', companyId!).order('id').range(from, from + 999);
+        if (error) throw error;
+        for (const row of data ?? []) counts[row.form_id] = (counts[row.form_id] ?? 0) + 1;
+        if ((data?.length ?? 0) < 1000) break;
+      }
       return counts;
     },
-    enabled: !loading && !!user,
+    enabled: !loading && !!user && !!companyId,
   });
   return { counts: query.data ?? {}, isLoading: query.isLoading };
 }

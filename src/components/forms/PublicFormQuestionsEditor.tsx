@@ -117,6 +117,7 @@ function QuestionEditorModal({ open, onOpenChange, initial, onConfirm }: Questio
 
   return (
     <ResponsiveModal
+      className="partner-forms-surface" drawerClassName="partner-forms-surface"
       open={open}
       onOpenChange={onOpenChange}
       title={initial ? t.qeTitleEdit : t.qeTitleNew}
