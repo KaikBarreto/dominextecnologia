@@ -25,7 +25,7 @@ let hasCertificate=false; let expiresAt='2099-01-01';
 let danfeAppearanceSetting:string|undefined;let nfeHomologationApproved=true;let nfeProductionApproved=false;let nfeSettingsMissing=false;
 let seriesAllowed=true, seriesActive=true, seriesDirection='saida';
 let carrierAllowed=true, carrierActive=true;
-let completeMode=false;let faultStage='';let storedStatus='draft';let claimCompared=false;let rowExtra:Record<string,unknown>={};let transmitCompared=false;let rowVersion=0;const patches:Record<string,unknown>[]=[];
+let serviceCstat:string|null='107';let completeMode=false;let faultStage='';let storedStatus='draft';let claimCompared=false;let rowExtra:Record<string,unknown>={};let transmitCompared=false;let rowVersion=0;const patches:Record<string,unknown>[]=[];
 const paths:string[]=[];
 const documentWrites:Record<string,unknown>[]=[];
 const motorBodies:Record<string,unknown>[]=[];
@@ -34,7 +34,7 @@ const storedArtifacts=new Map<string,string>();
 const json = (value:unknown) => new Response(JSON.stringify(value),{status:200,headers:{'content-type':'application/json'}});
 function setup() {
  danfeAppearanceSetting=undefined;
- moduleAllowed=true;issuerAllowed=true;sourceAllowed=true;existingStatus='draft';environment='homologacao';hasCertificate=false;expiresAt='2099-01-01';nfeHomologationApproved=true;nfeProductionApproved=false;nfeSettingsMissing=false;seriesAllowed=true;seriesActive=true;seriesDirection='saida';carrierAllowed=true;carrierActive=true;completeMode=false;faultStage='';storedStatus='draft';claimCompared=false;rowExtra={};transmitCompared=false;rowVersion=0;reservationArgs=null;storedArtifacts.clear();patches.length=0;paths.length=0;documentWrites.length=0;motorBodies.length=0;
+ moduleAllowed=true;issuerAllowed=true;sourceAllowed=true;existingStatus='draft';environment='homologacao';hasCertificate=false;expiresAt='2099-01-01';nfeHomologationApproved=true;nfeProductionApproved=false;nfeSettingsMissing=false;seriesAllowed=true;seriesActive=true;seriesDirection='saida';carrierAllowed=true;carrierActive=true;serviceCstat='107';completeMode=false;faultStage='';storedStatus='draft';claimCompared=false;rowExtra={};transmitCompared=false;rowVersion=0;reservationArgs=null;storedArtifacts.clear();patches.length=0;paths.length=0;documentWrites.length=0;motorBodies.length=0;
  globalThis.fetch = ((input:RequestInfo|URL, init?:RequestInit) => {
   const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url);
   assert(['backend.example.invalid','engine.example.invalid'].includes(url.hostname),'Tentativa de rede externa durante teste fiscal');
@@ -43,6 +43,7 @@ function setup() {
     const motorBody=JSON.parse(String(init?.body));motorBodies.push(motorBody);
     const model=url.pathname.includes('/nfe/')?'55':'65';
     if(url.pathname.endsWith('/preparar'))return Promise.resolve(json({tenantId:faultStage==='wrong_tenant'?'other-fictitious-company':company,operationId:doc,snapshotHash:motorBody.snapshotHash,status:'preparada',chave:'0'.repeat(20)+model+'0'.repeat(22),xmlAssinado:'<NFe>FICTITIOUS-SIGNED</NFe>'.repeat(30)}));
+    if(url.pathname.endsWith('/status-servico'))return serviceCstat===null?Promise.resolve(new Response('{}',{status:503})):Promise.resolve(json({cstat:serviceCstat,motivo:'Fictício'}));
     if(url.pathname.endsWith('/autorizar')||url.pathname.endsWith('/consultar'))return Promise.resolve(json({outcome:'authorized',situacaoOficial:'autorizada',resposta:{cstat:'100'},prova:{protocol:'1'.repeat(15)},xmlProcessado:'<nfeProc>FICTITIOUS-PROOF</nfeProc>'.repeat(30),...(model==='55'?{danfeBase64:btoa('%PDF-FICTITIOUS')}:{danfceBase64:btoa('%PDF-FICTITIOUS')})}));
     throw new Error('Unexpected motor test route');
   }
@@ -425,5 +426,46 @@ Deno.test('artefatos versionados continuam acessíveis somente pelo prefixo auto
    const response=await handler(request({model:65,documentId:doc,action:'artifact',kind}));assertEquals(response.status,200);
    const result=await response.json();assert(String(result.url).includes(`${company}/65/${doc}/artifacts/`));assertEquals(result.expiresIn,300);
   }
+ }finally{globalThis.fetch=originalFetch;}
+});
+
+// Emissão nova de NF-e: chave recém-gerada não é consultada antes do envio (656 em SP).
+const motorBody=(suffix:string)=>motorBodies.find((_,i)=>paths.filter(p=>p.startsWith('MOTOR:'))[i]?.endsWith(suffix));
+Deno.test('NF-e nova confere o status do serviço e autoriza sem pré-consulta da chave',async()=>{
+ setup();completeMode=true;hasCertificate=true;try{
+  const response=await handler(request({action:'emit',draft:completeNfeDraft}));
+  assertEquals(response.status,201);
+  const motor=paths.filter(p=>p.startsWith('MOTOR:'));
+  assertEquals(motor,['MOTOR:/v1/nfe/preparar','MOTOR:/v1/nfe/status-servico','MOTOR:/v1/nfe/autorizar']);
+  assertEquals(motorBody('/autorizar')?.preChecagemFeita,true);
+  assertEquals(motorBody('/status-servico')?.uf,'RJ');
+  assert(!('chave' in motorBody('/status-servico')!));
+ }finally{globalThis.fetch=originalFetch;}
+});
+for(const cstat of ['108','656',null])Deno.test(`NF-e nova com status do serviço ${cstat??'indisponível'} não transmite e continua assinada`,async()=>{
+ setup();completeMode=true;hasCertificate=true;serviceCstat=cstat;try{
+  const response=await handler(request({action:'emit',draft:completeNfeDraft}));
+  assertEquals(response.status,503);
+  assertEquals((await response.json()).error,'sefaz_indisponivel');
+  assert(!paths.includes('MOTOR:/v1/nfe/autorizar'));
+  assert(!patches.some(p=>p.status==='transmitting'||p.status==='uncertain'||p.status==='rejected'));
+  assertEquals(storedStatus,'signed');
+ }finally{globalThis.fetch=originalFetch;}
+});
+Deno.test('retomada de NF-e (mesma chave) mantém a pré-consulta do motor',async()=>{
+ await setupSigned();rowExtra.draft_payload={...completeNfeDraft,environment:'homologacao'};try{
+  const response=await handler(request({model:55,documentId:doc,action:'resume'}));
+  assertEquals(response.status,201);
+  assert(paths.includes('MOTOR:/v1/nfe/autorizar'));
+  assert(!paths.includes('MOTOR:/v1/nfe/status-servico'));
+  assert(!('preChecagemFeita' in motorBody('/autorizar')!));
+ }finally{globalThis.fetch=originalFetch;}
+});
+Deno.test('NFC-e nova não usa o atalho da NF-e',async()=>{
+ setup();completeMode=true;hasCertificate=true;try{
+  const response=await handler(request({action:'emit',draft:completeDraft}));
+  assertEquals(response.status,201);
+  assert(!paths.includes('MOTOR:/v1/nfce/status-servico'));
+  assert(!('preChecagemFeita' in motorBody('/autorizar')!));
  }finally{globalThis.fetch=originalFetch;}
 });

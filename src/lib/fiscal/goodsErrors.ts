@@ -24,6 +24,7 @@ const ERRORS: Record<string, string> = {
   invalid_draft: 'Revise o modelo, a direção e a origem do documento fiscal.',
   source_not_ready: 'A venda precisa estar confirmada nesta empresa antes da emissão.',
   source_mismatch: 'Os itens, descontos e pagamentos precisam corresponder à venda concluída. Importe novamente.',
+  sefaz_indisponivel: 'A SEFAZ não está recebendo NF-e agora. A nota não foi enviada; use "Continuar emissão" em alguns minutos.',
   resultado_incerto: 'A confirmação da SEFAZ não voltou. Consulte esta mesma nota antes de tentar novamente.',
   artifact_not_found: 'Este arquivo fiscal ainda não está disponível. Consulte a situação da nota.',
   document_not_transmitted: 'A nota ainda não possui chave de acesso. Aguarde o processamento.',

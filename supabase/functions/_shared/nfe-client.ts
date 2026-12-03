@@ -142,6 +142,13 @@ export async function authorizeNfe(
     logoBase64?: string | null;
     /** Aparência do DANFE. Só `clara` viaja ao motor; padrão = campo ausente. */
     danfeAppearance?: DanfeAppearance;
+    /**
+     * Só pode ser `true` quando o chamador GARANTE que esta chave nunca foi transmitida
+     * (recém-gerada, com o início do envio já registrado) e acabou de receber cStat 107
+     * em `nfeServiceStatus`. O motor então transmite sem consultar a chave antes. Em
+     * qualquer reenvio da mesma chave, omitir: a consulta prévia do motor evita duplicar.
+     */
+    preChecked?: boolean;
   },
 ): Promise<NfeOfficialResult> {
   return await callMotor("/v1/nfe/autorizar", {
@@ -151,7 +158,18 @@ export async function authorizeNfe(
     idLote: operation.batchId,
     xmlAssinado: operation.signedXml,
     ...(operation.logoBase64 ? { logoBase64: operation.logoBase64 } : {}),
+    ...(operation.preChecked === true ? { preChecagemFeita: true } : {}),
     ...danfeAppearanceField(operation.danfeAppearance ?? "padrao"),
+  });
+}
+/** Status do serviço de autorização da NF-e na UF (cStat 107 = em operação). */
+export async function nfeServiceStatus(
+  ctx: NfseProviderCtx,
+  input: { uf: string },
+): Promise<{ cstat?: string | null; motivo?: string | null }> {
+  return await callMotor("/v1/nfe/status-servico", {
+    ...(await corpoBase(ctx, `status_nfe:${input.uf}`, "edge:nfe")),
+    uf: input.uf,
   });
 }
 export async function consultNfe(

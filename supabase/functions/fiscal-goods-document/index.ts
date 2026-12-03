@@ -14,6 +14,7 @@ import {
   NfeMotorError,
   authorizeNfe,
   consultNfe,
+  nfeServiceStatus,
   prepareNfe,
   prepareNfeCancellation,
   renderNfeDanfe,
@@ -915,8 +916,20 @@ async function transmitSavedGoods(
   auth: Awaited<ReturnType<typeof authorizeFiscalGoodsIssuer>> & {ok:true}, model:55|65,
   row:JsonObject, ctx:NfseProviderCtx, signedXml:string,
   setActive:(document:ActiveGoodsDocument|null,started?:boolean)=>void,
+  options:{freshKey?:boolean}={},
 ) {
   const table=documentTable(model);const events=eventTable(model);const id=text(row.id);const operationId=text(row.operation_id);
+  // Chave gerada nesta mesma chamada e nunca enviada: não há o que consultar na SEFAZ antes.
+  // Em SP, consultar chave inexistente a cada emissão devolve 656 (Consumo Indevido) e a
+  // recusa deixava a nota "incerta" sem nada ter sido transmitido. Aqui só o status do
+  // serviço é conferido; fora de 107 a nota continua assinada e nada é enviado. A retomada
+  // (reenvio da MESMA chave) não passa por aqui e mantém a consulta prévia do motor.
+  const preChecked=model===55 && options.freshKey===true;
+  if(preChecked){
+    const service=await nfeServiceStatus(ctx,{uf:text(row.uf).toUpperCase()}).catch(()=>null);
+    const serviceCstat=text(object(service).cstat);
+    if(serviceCstat!=='107')throw new GoodsDocumentError('sefaz_indisponivel','A SEFAZ não está recebendo NF-e agora. A nota não foi enviada; use "Continuar emissão" em alguns minutos.',503,{stage:'service_status',cstat:serviceCstat||null});
+  }
   const claim=await auth.supabase.from(table).update({status:'transmitting'}).eq('id',id).eq('company_id',auth.companyId).eq('operation_id',operationId).eq('status','signed').eq('updated_at',text(row.updated_at)).select('id,operation_id,status,updated_at').maybeSingle();
   if(claim.error)throw new GoodsDocumentError('persistence_failed','Não foi possível iniciar a emissão com segurança. Consulte esta mesma nota.',503);
   if(!claim.data)throw new GoodsDocumentError('document_changed','A situação fiscal mudou. Consulte esta mesma nota para atualizar os dados antes de continuar.',409);
@@ -925,7 +938,7 @@ async function transmitSavedGoods(
   const input={operationId,snapshotHash:text(row.snapshot_hash),uf:text(row.uf).toUpperCase(),key:digits(row.access_key),batchId:String(row.number).slice(-15),signedXml};
   const logoBase64=model===55?await issuerLogoBase64(auth):null;
   const danfeAppearance=model===55?await issuerDanfeAppearance(auth):'padrao';
-  const official=model===55?await authorizeNfe(ctx,{...input,logoBase64,danfeAppearance}):await authorizeNfce(ctx,input);
+  const official=model===55?await authorizeNfe(ctx,{...input,logoBase64,danfeAppearance,preChecked}):await authorizeNfce(ctx,input);
   let normalized:{status:string;official:string|null}=outcomeStatus(official as JsonObject);
   const officialCstat=text(object(official.resposta).cstat);
   if(normalized.status==='uncertain' && officialCstat==='539'){
@@ -1541,7 +1554,10 @@ Deno.serve(async (req) => {
       },preparationFence);
     activeDocument.fence=preparationFence;
     activeDocument = null;
-    return await transmitSavedGoods(auth,draft.model,{...row,operation_id:preparationFence.operationId,status:preparationFence.status,updated_at:preparationFence.updatedAt,number:documentNumber,uf:text(company.state).toUpperCase(),snapshot_hash:snapshotHash,access_key:prepared.chave},ctx,prepared.xmlAssinado,(document,started=false)=>{activeDocument=document;if(started)transmissionStarted=true;});
+    // A linha saiu de rascunho sem chave (a revisão só reabre nota sem chave) e a chave acabou
+    // de ser gravada; UNIQUE(company_id, access_key) impede reaproveitar a de outra nota.
+    const freshKey = !digits(row.access_key);
+    return await transmitSavedGoods(auth,draft.model,{...row,operation_id:preparationFence.operationId,status:preparationFence.status,updated_at:preparationFence.updatedAt,number:documentNumber,uf:text(company.state).toUpperCase(),snapshot_hash:snapshotHash,access_key:prepared.chave},ctx,prepared.xmlAssinado,(document,started=false)=>{activeDocument=document;if(started)transmissionStarted=true;},{freshKey});
   } catch (error) {
     const fiscal =
       error instanceof NfeMotorError || error instanceof NfceMotorError;
