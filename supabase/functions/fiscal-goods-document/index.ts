@@ -16,9 +16,10 @@ import {
   consultNfe,
   prepareNfe,
   prepareNfeCancellation,
+  renderNfeDanfe,
   transmitNfeCancellation,
 } from "../_shared/nfe-client.ts";
-import { danfeAppearanceOf, danfeFileName, type DanfeAppearance } from "../_shared/danfe-appearance.ts";
+import { danfeAppearanceOf, danfeFileName, ensureDanfeVariant, type DanfeAppearance } from "../_shared/danfe-appearance.ts";
 import {
   NfceMotorError,
   authorizeNfce,
@@ -1013,9 +1014,32 @@ async function handleDocumentAction(
         },
         404,
       );
+    // NF-e já autorizada: entrega o DANFE na aparência escolhida hoje, quando difere da
+    // do arquivo gravado. Falha em qualquer ponto = segue com o arquivo gravado.
+    let servedPath = path;
+    if (kind === 'pdf' && model === 55 && row.status === 'authorized') {
+      const variant = await ensureDanfeVariant({
+        storedPath: path,
+        desired: await issuerDanfeAppearance(auth),
+        chave: digits(row.access_key),
+        loadCnpj: async () => digits((await loadGoodsIssuer(auth)).document),
+        tenantId: auth.companyId,
+        exists: async (candidate) => {
+          const slash = candidate.lastIndexOf('/');
+          const name = candidate.slice(slash + 1);
+          const listed = await auth.supabase.storage.from('fiscal-artifacts').list(candidate.slice(0, slash), { search: name, limit: 5 });
+          return !listed.error && (listed.data ?? []).some((entry) => entry.name === name);
+        },
+        upload: async (candidate, bytes) => !(await auth.supabase.storage.from('fiscal-artifacts').upload(candidate, bytes, { contentType: 'application/pdf', upsert: true })).error,
+        loadXml: () => storedSignedXml(auth, row.processed_xml_path),
+        loadLogo: () => issuerLogoBase64(auth),
+        render: renderNfeDanfe,
+      });
+      if (variant && variant.startsWith(`${auth.companyId}/${model}/${documentId}/`) && !variant.split('/').includes('..')) servedPath = variant;
+    }
     const { data: signed, error: signedError } = await auth.supabase.storage
       .from("fiscal-artifacts")
-      .createSignedUrl(path, 300);
+      .createSignedUrl(servedPath, 300);
     if (signedError || !signed?.signedUrl)
       throw new Error("Não foi possível liberar o arquivo fiscal agora.");
     return jsonResponse(
