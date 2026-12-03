@@ -1431,6 +1431,13 @@ Na barra pontilhada de baixo você digita em Nova origem..., escolhe um ícone n
 
 ### 5. Formulários: receber cadastros e respostas por link
 
+#### Como a pessoa preenche e envia
+
+O link abre um banner com o título e as instruções do formulário, seguido das etapas de preenchimento e conferência. O indicador de progresso acompanha as respostas. Depois de preencher, clique em Conferir respostas. Revise os dados e, se precisar corrigir, use Voltar ao preenchimento: as respostas e os anexos continuam na tela. Confirme a autorização quando solicitada e clique em Enviar respostas (ou no botão de envio do cadastro). Aguarde a confirmação de recebimento. Se houver falha de conexão, tente novamente sem fechar a página.
+
+![Preenchimento do formulário com dados fictícios](img/t3-formulario-preenchimento.jpg)
+
+
 #### Preencher ou atualizar um cadastro existente
 
 Abra a ficha do cliente ou fornecedor e entre em Formulários. Crie um formulário e, em O que acontece após o envio?, escolha Atualizar este cliente ou Atualizar este fornecedor. A opção aparece nos formulários vinculados a uma ficha.

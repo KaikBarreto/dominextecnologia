@@ -6,6 +6,7 @@ import { uploadFormAttachment } from "@/hooks/useFormInbox";
 
 export function FormAttachmentField({
   token,
+  language,
   questionId,
   type,
   value,
@@ -15,6 +16,7 @@ export function FormAttachmentField({
   id,
 }: {
   token?: string;
+  language?: string;
   questionId: string;
   type: string;
   value: unknown;
@@ -23,7 +25,7 @@ export function FormAttachmentField({
   onBusyChange?: (busy: boolean) => void;
   id?: string;
 }) {
-  const t = useFormWorkflowText();
+  const t = useFormWorkflowText(language);
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");

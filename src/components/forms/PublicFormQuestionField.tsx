@@ -115,6 +115,7 @@ export function PublicFormQuestionField({
         onChange={onChange}
         domId={domId}
         labels={labels}
+        lang={lang}
         hasError={hasError}
         disabled={disabled}
         onUploadFile={onUploadFile}
@@ -132,6 +133,7 @@ export function PublicFormQuestionField({
 }
 
 interface ControlProps {
+  lang?: string;
   uploadToken?: string;
   question: PublicFormQuestion;
   value: PublicFormAnswerValue;
@@ -145,7 +147,7 @@ interface ControlProps {
 }
 
 function QuestionControl({
-  question, value, onChange, domId, labels, hasError, disabled, onUploadFile, onBusyChange, uploadToken,
+  question, value, onChange, domId, labels, hasError, disabled, onUploadFile, onBusyChange, uploadToken, lang,
 }: ControlProps) {
   const errorRing = hasError ? 'border-destructive focus-visible:ring-destructive' : '';
 
@@ -307,7 +309,7 @@ function QuestionControl({
 
     case 'file':
     case 'photo':
-      return <FormAttachmentField id={domId} token={uploadToken} questionId={question.id} type={question.question_type} value={value} onChange={onChange} disabled={disabled||!uploadToken} onBusyChange={onBusyChange}/>;
+      return <FormAttachmentField language={lang} id={domId} token={uploadToken} questionId={question.id} type={question.question_type} value={value} onChange={onChange} disabled={disabled||!uploadToken} onBusyChange={onBusyChange}/>;
     case 'signature':
       return (
         <UploadControl

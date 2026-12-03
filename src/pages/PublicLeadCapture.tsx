@@ -14,10 +14,12 @@ import { CepLookup } from '@/components/CepLookup';
 import { resolvePrimaryContrast } from '@/hooks/useWhiteLabel';
 import { cpfCnpjMask, phoneMask, cepMask } from '@/utils/masks';
 import { compressSelfie } from '@/utils/imageConvert';
+import { PublicFormFillingLayout } from '@/components/forms/PublicFormFillingLayout';
+import { formatPublicFormDate, publicFormFillingText } from '@/components/forms/publicFormFillingText';
 import { PublicFormQuestionField, publicFormQuestionDomId } from '@/components/forms/PublicFormQuestionField';
 import { uploadPublicFormFile } from '@/utils/publicFormUpload';
 import {
-  buildAnswersPayload, parsePublicFormQuestions, validatePublicFormAnswers,
+  buildAnswersPayload, isAnswerEmpty, parsePublicFormQuestions, validatePublicFormAnswers,
   type PublicFormAnswers, type PublicFormAnswerValue,
 } from '@/lib/publicFormQuestions';
 
@@ -235,6 +237,8 @@ export default function PublicLeadCapture() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const honeypotRef = useRef('');
   const requestId=useRef(crypto.randomUUID());
+  const inFlight=useRef(false);
+  const [reviewing, setReviewing] = useState(false);
 
   // ── Perguntas personalizadas ──
   // `answers` guarda o valor bruto por question.id; `answerError` é o PRIMEIRO
@@ -330,11 +334,6 @@ export default function PublicLeadCapture() {
 
   const form = result?.form ?? null;
   const cs = result?.company_settings ?? null;
-  const hasWhiteLabelAccent = !!(
-    cs?.white_label_enabled
-    && cs.white_label_primary_color
-    && hexToHsl(cs.white_label_primary_color)
-  );
   const config = form?.field_config ?? {};
   const isGeneric = form?.purpose === 'generic';
   const questions = useMemo(() => parsePublicFormQuestions(form?.questions), [form?.questions]);
@@ -346,6 +345,7 @@ export default function PublicLeadCapture() {
   const isRequired = (k: FieldKey) => !isGeneric && !!config[k]?.required;
 
   const setAnswer = (questionId: string, value: PublicFormAnswerValue) => {
+    setErrorMsg(null);
     setAnswers((prev) => ({ ...prev, [questionId]: value }));
     setAnswerError((prev) => (prev?.questionId === questionId ? null : prev));
   };
@@ -362,7 +362,7 @@ export default function PublicLeadCapture() {
     [shortCode],
   );
 
-  const setValue = (k: FieldKey, v: string) => setValues((prev) => ({ ...prev, [k]: v }));
+  const setValue = (k: FieldKey, v: string) => { setErrorMsg(null); setValues((prev) => ({ ...prev, [k]: v })); };
 
   const maskFor = (k: FieldKey, raw: string): string => {
     if (k === 'document') return cpfCnpjMask(raw);
@@ -444,7 +444,7 @@ export default function PublicLeadCapture() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form) return;
+    if (!form || inFlight.current) return;
     setErrorMsg(null);
 
     setAnswerError(null);
@@ -463,28 +463,41 @@ export default function PublicLeadCapture() {
       if (k === 'customer_type') continue;
       if (k === 'photo_url') {
         if (isRequired(k) && !photoUrl) {
+          setReviewing(false);
           setErrorMsg(ui.requiredMsg);
+          requestAnimationFrame(() => document.getElementById(`lcf-${k}`)?.focus());
           return;
         }
         continue;
       }
       if (isRequired(k) && !(values[k]?.trim())) {
+        setReviewing(false);
         setErrorMsg(ui.requiredMsg);
+        requestAnimationFrame(() => document.getElementById(`lcf-${k}`)?.focus());
         return;
       }
     }
     // Perguntas personalizadas: mesma régua do servidor, destaca o 1º campo ruim.
     const validation = validatePublicFormAnswers(questions, answers);
     if (!validation.ok) {
+      setReviewing(false);
       setAnswerError({ questionId: validation.questionId, message: validation.message });
       setErrorMsg(validation.message);
       if (validation.questionId) {
-        document.getElementById(publicFormQuestionDomId(validation.questionId))
-          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        requestAnimationFrame(() => {
+          const input = document.getElementById(publicFormQuestionDomId(validation.questionId!));
+          input?.scrollIntoView({ block: 'center' });
+          input?.focus();
+        });
       }
       return;
     }
+    if (!reviewing) {
+      if ((e.currentTarget as HTMLFormElement).reportValidity()) setReviewing(true);
+      return;
+    }
     if (form.require_consent && !consent) {
+      document.getElementById("public-form-consent")?.focus();
       setErrorMsg(ui.consentMsg);
       return;
     }
@@ -499,6 +512,7 @@ export default function PublicLeadCapture() {
       if (v) fields[k] = v;
     }
 
+    inFlight.current = true;
     setSubmitting(true);
     try {
       const { data, error } = await supabaseAnon.functions.invoke('lead-capture-submit', {
@@ -532,6 +546,7 @@ export default function PublicLeadCapture() {
     } catch {
       setErrorMsg('Não foi possível enviar. Tente novamente.');
     } finally {
+      inFlight.current = false;
       setSubmitting(false);
     }
   };
@@ -584,36 +599,29 @@ export default function PublicLeadCapture() {
   const brandName = cs?.name ?? '';
   const brandLogo = (cs?.white_label_enabled && cs?.white_label_logo_url) || cs?.logo_url || null;
 
-  return (
-    <div
-      data-form-accent={hasWhiteLabelAccent ? undefined : ''}
-      className="partner-forms-surface min-h-screen bg-muted/30 px-4 py-6 sm:py-10"
-    >
-      <div className="mx-auto w-full max-w-lg">
-        <div className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
-          <div className="mb-5 flex flex-col items-center text-center">
-            {brandLogo ? (
-              <img src={brandLogo} alt={brandName} className="mb-3 h-12 max-w-[180px] object-contain" />
-            ) : null}
-            <h1 className="text-xl font-bold">{form.title}</h1>
-            {form.description ? (
-              <p className="mt-1.5 text-sm text-muted-foreground">{form.description}</p>
-            ) : null}
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Honeypot anti-bot: escondido de humanos, preenchido só por bots. */}
-            <input
-              type="text"
-              name="website"
-              tabIndex={-1}
-              autoComplete="off"
-              aria-hidden="true"
-              defaultValue=""
-              onChange={(e) => { honeypotRef.current = e.target.value; }}
-              style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, opacity: 0 }}
-            />
-
+  const fillingText = publicFormFillingText(lang);
+  const reviewItems = [
+    ...enabledFields.map(k => ({
+      id: k, label: FIELD_LABELS[k], value: k === 'customer_type' ? (customerType === 'pf' ? ui.pf : ui.pj)
+        : k === 'photo_url' ? (photoUrl ? fillingText.attachment : '') : values[k]?.trim() || '',
+    })),
+    ...questions.map(q => {
+      const value = answers[q.id];
+      return { id: q.id, label: q.question, value: isAnswerEmpty(value) ? ''
+        : ['photo', 'file', 'signature'].includes(q.question_type) ? fillingText.attachment
+        : typeof value === 'boolean' ? (value ? fillingText.yes : fillingText.no)
+        : q.question_type === 'date' ? formatPublicFormDate(String(value), lang)
+        : Array.isArray(value) ? value.join(', ') : String(value) };
+    }),
+  ];
+  return <PublicFormFillingLayout title={form.title} description={form.description} brandName={brandName} brandLogo={brandLogo} language={lang}
+    total={reviewItems.length} answered={reviewItems.filter(item => item.value !== '').length}
+    reviewing={reviewing} onBack={() => { setReviewing(false); setErrorMsg(null); }} onSubmit={handleSubmit}
+    busy={submitting} uploading={photoUploading || busyUploads.size > 0} submitLabel={isGeneric ? ui.submitGeneric : ui.submit}
+    message={errorMsg} reviewItems={reviewItems}
+    confirmation={form.require_consent && <label className="flex items-start gap-3"><Checkbox id="public-form-consent" checked={consent} disabled={submitting} onCheckedChange={v => setConsent(v === true)} className="mt-1" /><span className="text-sm leading-relaxed">{form.consent_text?.trim() || ui.consentFallback}</span></label>}>
+    <div className="space-y-7">
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" defaultValue="" onChange={e => { honeypotRef.current = e.target.value; }} className="hidden" />
             {enabledFields.map((k) => {
               const req = isRequired(k);
               const labelNode = (
@@ -768,7 +776,7 @@ export default function PublicLeadCapture() {
                     onChange={(v) => setAnswer(question.id, v)}
                     error={answerError?.questionId === question.id ? answerError.message : null}
                     disabled={submitting}
-                    lang={cs?.language}
+                    lang={lang}
                     onUploadFile={handleUploadFile}
                     onBusyChange={(busy) => setUploadBusy(question.id, busy)}
                   />
@@ -776,38 +784,8 @@ export default function PublicLeadCapture() {
               </div>
             ) : null}
 
-            {form.require_consent ? (
-              <label className="flex items-start gap-2.5 rounded-lg border p-3">
-                <Checkbox
-                  checked={consent}
-                  onCheckedChange={(v) => setConsent(v === true)}
-                  className="mt-0.5"
-                />
-                <span className="text-xs text-muted-foreground">
-                  {form.consent_text?.trim() || ui.consentFallback}
-                </span>
-              </label>
-            ) : null}
-
-            {errorMsg ? (
-              <div className="flex items-center gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{errorMsg}</span>
-              </div>
-            ) : null}
-
-            <Button type="submit" className="w-full gap-2" disabled={submitting || photoUploading || busyUploads.size > 0}>
-              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              {submitting ? ui.sending : isGeneric ? ui.submitGeneric : ui.submit}
-            </Button>
-          </form>
-        </div>
-        {brandName ? (
-          <p className="mt-4 text-center text-xs text-muted-foreground">{brandName}</p>
-        ) : null}
-      </div>
     </div>
-  );
+  </PublicFormFillingLayout>;
 }
 
 function CenterCard({ children }: { children: React.ReactNode }) {

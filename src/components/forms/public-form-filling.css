@@ -1,0 +1,67 @@
+.public-form-filling { min-height: 100dvh; background: hsl(var(--background)); color: hsl(var(--foreground)); overflow-wrap: anywhere; }
+.public-form-banner { position: relative; overflow: hidden; border-radius: 0 0 28px 28px; background: linear-gradient(135deg, #171717 0%, #0a0a0a 65%, #202020 100%); color: white; }
+.public-form-banner::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(160deg, rgb(255 255 255 / .07), transparent 42%, rgb(0 0 0 / .18)); }
+.public-form-banner-inner { position: relative; max-width: 850px; margin: auto; padding: 30px 24px 34px; text-align: center; }
+.public-form-brand { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: rgb(255 255 255 / .75); }
+.public-form-banner h1 { margin-top: 18px; font-size: clamp(26px, 3vw, 38px); font-weight: 750; line-height: 1.16; letter-spacing: -.035em; }
+.public-form-description { margin: 14px auto 0; max-width: 650px; white-space: pre-wrap; font-size: 15px; line-height: 1.65; color: rgb(255 255 255 / .78); }
+.public-form-banner-meta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 9px; margin-top: 20px; font-size: 12px; color: rgb(255 255 255 / .65); }
+.public-form-logo { display: flex; justify-content: center; margin: 16px auto 0; width: fit-content; max-width: 210px; border-radius: 8px; background: white; padding: 8px 16px; }
+.public-form-logo img { display: block; max-height: 40px; max-width: 175px; object-fit: contain; }
+.public-form-workspace { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 64px; align-items: start; max-width: 1136px; margin: auto; padding: 40px 28px 150px; }
+.public-form-sidebar { position: sticky; top: 24px; min-width: 0; }
+.public-form-steps { display: grid; gap: 8px; }
+.public-form-steps button { display: flex; gap: 12px; align-items: center; min-height: 52px; padding: 8px; border-radius: 8px; text-align: left; font-size: 14px; line-height: 1.4; color: hsl(var(--muted-foreground)); }
+.public-form-step-number { display: flex; justify-content: center; align-items: center; flex-shrink: 0; width: 28px; height: 28px; border: 1px solid hsl(var(--border)); border-radius: 50%; font-size: 12px; }
+.public-form-steps [aria-current=step] { font-weight: 600; color: hsl(var(--foreground)); }
+.public-form-steps [aria-current=step] .public-form-step-number { border-color: black; background: black; color: white; }
+.public-form-steps button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.public-form-progress { margin: 28px 8px 0; border-top: 1px solid hsl(var(--border)); padding-top: 24px; font-size: 13px; }
+.public-form-progress > div:first-child { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.public-form-progress strong { font-variant-numeric: tabular-nums; font-weight: 600; }
+.public-form-progress-track { margin-top: 10px; height: 5px; overflow: hidden; border-radius: 4px; background: hsl(var(--muted)); }
+.public-form-progress-track span { display: block; height: 100%; background: black; }
+.public-form-progress p { margin-top: 8px; font-size: 12px; color: hsl(var(--muted-foreground)); }
+.public-form-delivery { margin: 24px 8px 0; font-size: 12px; line-height: 1.7; color: hsl(var(--muted-foreground)); }
+.public-form-main { min-width: 0; }
+.public-form-section-heading { margin-bottom: 28px; }
+.public-form-section-heading h2 { font-size: 24px; line-height: 1.3; font-weight: 650; letter-spacing: -.025em; scroll-margin-top: 28px; outline: none; }
+.public-form-section-heading p { margin-top: 8px; font-size: 14px; line-height: 1.6; color: hsl(var(--muted-foreground)); }
+.public-form-fields { min-width: 0; }
+.public-form-fields input:not([type=checkbox]):not([type=radio]):not([type=file]), .public-form-fields select, .public-form-fields button[role=combobox] { min-height: 50px; font-size: 16px; }
+.public-form-fields [data-question-id] > button[aria-haspopup] { min-height: 50px; font-size: 16px; }
+.public-form-fields textarea { min-height: 120px; font-size: 16px; }
+.public-form-fields label { font-size: 15px; line-height: 1.5; }
+.public-form-fields [data-question-id] { scroll-margin-top: 24px; }
+.public-form-fields > div > [data-question-id] + [data-question-id] { margin-top: 28px; }
+.public-form-review dl > div { padding: 20px 0; border-bottom: 1px solid hsl(var(--border)); }
+.public-form-review dl > div:first-child { padding-top: 0; }
+.public-form-review dt { font-size: 13px; color: hsl(var(--muted-foreground)); }
+.public-form-review dd { margin-top: 7px; white-space: pre-wrap; font-size: 16px; line-height: 1.65; }
+.public-form-confirmation { margin-top: 28px; }
+.public-form-error { margin-top: 24px; font-size: 14px; color: hsl(var(--destructive)); }
+.public-form-footer { position: fixed; z-index: 20; inset: auto 0 0; border-top: 1px solid hsl(var(--border)); background: hsl(var(--background)); padding: 16px 24px max(16px, env(safe-area-inset-bottom)); }
+.public-form-footer > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1080px; margin: auto; }
+.public-form-footer-note { color: hsl(var(--muted-foreground)); font-size: 13px; }
+.public-form-submit { display: inline-flex; gap: 10px; height: 52px; min-width: 240px; padding: 0 28px; background: black !important; color: white !important; font-size: 15px; font-weight: 600; }
+.public-form-submit:hover { background: #222 !important; }
+.public-form-back { display: inline-flex; gap: 8px; height: 52px; max-width: 50%; white-space: normal; }
+@media (max-width: 767px) {
+ .public-form-banner { border-radius: 0 0 20px 20px; }
+ .public-form-banner-inner { padding: 24px 20px 28px; }
+ .public-form-banner h1 { margin-top: 14px; }
+ .public-form-description { font-size: 14px; line-height: 1.55; }
+ .public-form-workspace { display: block; padding: 0 20px 132px; }
+ .public-form-sidebar { position: static; padding: 20px 0 24px; }
+ .public-form-steps { grid-template-columns: 1fr 1fr; gap: 12px; }
+ .public-form-steps button { padding: 0; min-height: 44px; gap: 8px; font-size: 13px; }
+ .public-form-progress { margin: 16px 0 0; padding: 0; border: 0; }
+ .public-form-progress > div:first-child, .public-form-progress p, .public-form-delivery { display: none; }
+ .public-form-section-heading { margin-bottom: 24px; }
+ .public-form-section-heading h2 { font-size: 22px; }
+ .public-form-footer { padding: 12px 16px max(12px, env(safe-area-inset-bottom)); }
+ .public-form-footer > div { gap: 10px; }
+ .public-form-submit { flex: 1; min-width: 0; padding: 0 16px; height: 52px; font-size: 14px; white-space: normal; }
+ .public-form-footer-note { display: none; }
+ .public-form-back { max-width: 44%; padding: 0 12px; font-size: 13px; }
+}
