@@ -318,19 +318,15 @@
     </tbody>
   </table>
 
-  <h3>Antes de gerar: as pendências</h3>
-  <figure>
-    <img src="img/t11-contrato-documentos.png" alt="Aba Documentos do contrato PMOC - Clínica Vida & Saúde, com o cabeçalho trazendo o nome do contrato e os botões Editar contrato e Excluir contrato, a navegação lateral (Visão Geral, Ocorrências, Ambientes e Equipamentos, Histórico PMOC, Financeiro, Documentos selecionada, Cronograma), o alerta Dados faltando pra gerar documentos PMOC listando Razão social da empresa, CNPJ da empresa, Modalidade do RT, CFT/CREA do RT e Endereço do cliente, o interruptor Documentos no portal do cliente marcado Oculto, e os cards Dossiê PMOC (Não gerado) e Termo de Responsabilidade Técnica (Não gerado, com os botões Gerar TRT e Editar texto).">
-    <figcaption>Aba Documentos do contrato PMOC - Clínica Vida & Saúde: o alerta de dados faltando e os cards de cada documento, ainda não gerados.</figcaption>
-  </figure>
+  <h3>Antes de gerar: pendências do documento selecionado</h3>
+  <p>Selecione <span class="ui">Dossiê PMOC</span>, <span class="ui">Termo de Responsabilidade Técnica</span>, <span class="ui">Certificado de Conformidade</span> ou <span class="ui">Planilha PMOC</span>. A área à direita verifica somente os dados necessários para aquele documento e separa as pendências em dois grupos:</p>
   <div class="aviso">
-    <b>Os quatro documentos só saem certos se três blocos de dados estiverem completos.</b> Quando falta alguma coisa, a aba mostra no topo o alerta <span class="ui">Dados faltando pra gerar documentos PMOC</span> com "Cadastre os campos abaixo antes de gerar TRT/Dossiê pra que o PDF saia com os dados reais, e não com placeholder genérico." A lista traz link direto para o lugar de resolver. Os itens possíveis são:
     <ul>
-      <li><b>Da empresa</b>: <span class="ui">Razão social da empresa</span> e <span class="ui">CNPJ da empresa</span>, resolvidos em Configurações, aba Empresa.</li>
-      <li><b>Do Responsável Técnico</b>: <span class="ui">Nome do Responsável Técnico</span>, <span class="ui">Modalidade do RT</span> e <span class="ui">CFT/CREA do RT</span>, resolvidos no cadastro de Responsáveis Técnicos.</li>
-      <li><b>Do cliente</b>: <span class="ui">Cliente vinculado ao contrato</span>, <span class="ui">CNPJ/CPF do cliente</span> e <span class="ui">Endereço do cliente</span>, resolvidos no cadastro do cliente.</li>
+      <li><b><span class="ui">Complete os dados obrigatórios deste documento</span></b>: são informações sem as quais o arquivo não pode ser emitido. O botão de gerar ou atualizar fica indisponível até a correção. Entre os bloqueios possíveis estão CNPJ da empresa, cliente vinculado, Responsável Técnico e, conforme o documento, nome e modalidade do RT.</li>
+      <li><b><span class="ui">Dados recomendados para um documento mais completo</span></b>: melhoram o conteúdo do PDF, mas não impedem a emissão. Entre as recomendações possíveis estão CFT/CREA do RT, CNPJ/CPF do cliente e endereço do cliente. Na Planilha PMOC, nome e modalidade do RT também aparecem como recomendação.</li>
     </ul>
   </div>
+  <p>Cada item mostra o dado que precisa de atenção e, quando disponível, traz um link direto para o cadastro correspondente. Depois de salvar a correção, volte à aba <span class="ui">Documentos</span>, selecione o documento e gere ou atualize a versão.</p>
 
   <p>Se você tentar gerar mesmo assim, cada erro tem uma mensagem própria com atalho. As principais:</p>
   <table class="dados">
@@ -346,8 +342,9 @@
     </tbody>
   </table>
 
-  <h3>Gerar, versionar e baixar</h3>
-  <p>Cada documento tem o botão de gerar (<span class="ui">Gerar TRT</span>, <span class="ui">Gerar Certificado</span>, <span class="ui">Gerar Dossiê completo</span>, <span class="ui">Gerar Planilha PMOC</span>) e, depois de gerado, o botão de baixar e o de <span class="ui">Gerar nova versão</span>. O bloco <span class="ui">Histórico de versões</span> guarda todas as versões emitidas, cada uma com data e botão <span class="ui">Baixar</span>.</p>
+  <h3>Gerar, atualizar, versionar e baixar</h3>
+  <p>Cada documento tem o botão de gerar (<span class="ui">Gerar TRT</span>, <span class="ui">Gerar Certificado</span>, <span class="ui">Gerar Dossiê completo</span>, <span class="ui">Gerar Planilha PMOC</span>). Depois da primeira emissão, o mesmo botão passa a ser <span class="ui">Atualizar TRT</span>, <span class="ui">Atualizar certificado</span>, <span class="ui">Atualizar dossiê</span> ou <span class="ui">Atualizar planilha</span>.</p>
+  <p>Ao atualizar, o sistema cria uma nova versão com os dados salvos mais recentes do contrato, do cliente e do Responsável Técnico. As versões anteriores continuam preservadas no <span class="ui">Histórico de versões</span>, cada uma com data e botão <span class="ui">Baixar</span>.</p>
   <p>O sistema não regera à toa: se nada mudou desde a última geração, a mensagem é <span class="ui">PDF já estava atualizado</span> com "Os dados não mudaram desde a última versão. Usando a versão atual." Quando gera de verdade, aparece <span class="ui">Dossiê PMOC gerado!</span> e "Versão 3 criada com sucesso."</p>
 
   <h3>Assinatura do Responsável Técnico</h3>
@@ -560,8 +557,8 @@
       </tr>
       <tr>
         <td>"O PDF do dossiê saiu com os dados errados / com colchetes"</td>
-        <td>Falta algum dado obrigatório da empresa, do RT ou do cliente</td>
-        <td>Abra a aba <span class="ui">Documentos</span> do contrato: o alerta <span class="ui">Dados faltando pra gerar documentos PMOC</span> lista exatamente o que falta, com link para resolver. Complete e gere uma versão nova.</td>
+        <td>O PDF é antigo ou falta algum dado da empresa, do RT ou do cliente</td>
+        <td>Abra a aba <span class="ui">Documentos</span>, selecione <span class="ui">Dossiê PMOC</span> e confira os bloqueios e recomendações exibidos para esse documento. Salve os dados necessários e clique em <span class="ui">Atualizar dossiê</span>. A nova versão usa as informações salvas e a anterior continua no histórico.</td>
       </tr>
       <tr>
         <td>"Gerei os documentos mas meu cliente não vê no portal"</td>
