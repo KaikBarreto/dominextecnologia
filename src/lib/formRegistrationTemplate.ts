@@ -58,7 +58,7 @@ export function prepareRegistrationTemplate({ mode, questions, mapping, generate
       ?? next.find(question => compatible(question) && [normalize(spec.label), normalize(translate(spec.label))].includes(normalize(question.label)));
     const defaults = {
       label: translate(spec.label), type: spec.type, required: !!spec.required, options: [...(spec.options ?? [])],
-      description: isFile ? translate("Envie uma imagem ou PDF legível. Anexo opcional.")
+      description: isFile ? translate("Envie uma imagem ou PDF legível.")
         : spec.key.endsWith("document") || spec.key.endsWith("cpf_cnpj") ? translate("Informe somente os números do documento.") : "",
     };
     let question: RegistrationQuestion;
