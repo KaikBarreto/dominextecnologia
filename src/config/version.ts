@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.43.7";
+export const APP_VERSION = "1.43.8";
 
 export const VERSION_NOTES =
-  "A renovação de contratos agora é segura em caso de conflito de agenda, e a ação de gerar ou abrir a OS ficou visível nos orçamentos aprovados.";
+  "Agora dá para escolher o DANFE da NF-e sem as faixas pretas, inclusive nas notas já emitidas. A emissão de NF-e ficou mais rápida e a manifestação de notas recebidas voltou a ser aceita.";

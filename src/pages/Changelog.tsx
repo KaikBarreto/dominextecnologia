@@ -31,6 +31,28 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.43.8',
+    date: '3 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'DANFE da NF-e sem as faixas pretas',
+        category: 'recurso',
+        description: 'Em Notas Fiscais > Configurações > NF-e e NFC-e, agora existe a opção “Aparência do DANFE”. Escolha “Padrão”, com os títulos em faixa preta, ou “Clara”, sem as faixas, que gasta menos tinta na impressão. A escolha vale também para as notas já emitidas: basta abrir o PDF de novo.',
+      },
+      {
+        title: 'Emissão de NF-e mais rápida',
+        category: 'melhoria',
+        description: 'A nota nova agora vai direto para a SEFAZ, sem uma consulta extra antes do envio. A emissão fica mais rápida e diminui o risco de a SEFAZ bloquear o CNPJ por excesso de consultas. Se a SEFAZ do estado estiver fora do ar, o sistema avisa na hora e a nota fica salva para você continuar a emissão depois.',
+      },
+      {
+        title: 'Manifestação de notas recebidas voltou a ser aceita',
+        category: 'correcao',
+        description: 'Dar ciência ou confirmar a operação de uma NF-e recebida voltou a funcionar normalmente depois de uma mudança no ambiente nacional da SEFAZ.',
+      },
+    ],
+  },
+  {
     version: '1.43.7',
     date: '3 de dezembro de 2026',
     type: 'patch',
