@@ -3113,6 +3113,7 @@ export default function ContractDetail() {
             {isPmoc && pmocTab === 'documentos' && id && (
               <PmocContractDocsTab
                 contractId={id}
+                customerId={contract.customer_id ?? null}
                 templateContext={pmocTemplateContext}
                 responsibleTechnicianId={
                   (contract as unknown as { responsible_technician_id?: string | null })

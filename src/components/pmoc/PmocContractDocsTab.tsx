@@ -45,6 +45,11 @@ import { NoticeBanner } from '@/components/ui/NoticeBanner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
+import {
+  getPmocDocumentReadiness,
+  type PmocDocumentReadiness,
+  type PmocReadinessField,
+} from '@/lib/pmocDocumentReadiness';
 
 import { PmocDocEditorDialog } from './PmocDocEditorDialog';
 import { RtSignatureQuickDialog } from './RtSignatureQuickDialog';
@@ -158,6 +163,8 @@ function toVariableContext(
 
 export interface PmocContractDocsTabProps {
   contractId: string;
+  /** Cliente efetivamente vinculado ao contrato (não apenas o nome no template). */
+  customerId?: string | null;
   /**
    * Contexto pra pré-preencher placeholders dos templates. O componente é
    * tolerante a valores ausentes (cai em fallbacks `[empresa]`, `____`).
@@ -253,8 +260,39 @@ function ValidityBadge({ status }: { status: DocumentValidityStatus }) {
   );
 }
 
+function ReadinessFieldsList({
+  fields,
+  details,
+}: {
+  fields: PmocReadinessField[];
+  details: Record<PmocReadinessField, { label: string; href?: string }>;
+}) {
+  return (
+    <ul className="ml-4 list-disc space-y-1">
+      {fields.map((field) => {
+        const item = details[field];
+        return (
+          <li key={field}>
+            {item.href ? (
+              <Link
+                to={item.href}
+                className="font-medium underline decoration-current/70 underline-offset-2 hover:opacity-80"
+              >
+                {item.label}
+              </Link>
+            ) : (
+              item.label
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function PmocContractDocsTab({
   contractId,
+  customerId,
   templateContext,
   responsibleTechnicianId,
   portalDocumentsReleased = false,
@@ -348,40 +386,54 @@ export function PmocContractDocsTab({
   const contractCertValidityMonths = customDocs?.certificado_validity_months ?? null;
   const effectiveCertValidityMonths = contractCertValidityMonths ?? companyCertValidityMonths;
 
-  // Onda G — diagnóstico de campos faltantes no `templateContext`. Quando
-  // algum campo crítico estiver vazio, exibimos banner warning no topo da aba
-  // pra o gestor cadastrar ANTES de salvar/gerar (em vez de o template sair
-  // com placeholder literal tipo "[CNPJ]" no PDF).
-  const missingFields = useMemo(() => {
-    const list: Array<{ label: string; href?: string }> = [];
-    if (!templateContext?.empresa_razao_social) list.push({ label: t.missingCompanyName, href: '/configuracoes?tab=empresa' });
-    if (!templateContext?.empresa_cnpj) list.push({ label: t.missingCompanyCnpj, href: '/configuracoes?tab=empresa' });
-    if (!templateContext?.rt_nome) list.push({ label: t.missingRtName, href: '/responsaveis-tecnicos' });
-    if (!templateContext?.rt_modalidade) list.push({ label: t.missingRtModality, href: '/responsaveis-tecnicos' });
-    if (!templateContext?.rt_cft_crea) list.push({ label: t.missingRtCft, href: '/responsaveis-tecnicos' });
-    // Cliente vinculado ao contrato — a Planilha PMOC (Seção 2 "Proprietário")
-    // exige um cliente; sem ele a geração falha. Quando ausente, o nome do
-    // cliente chega vazio no contexto (ContractDetail manda `''`).
-    if (!templateContext?.customer_name?.trim()) {
-      list.push({
-        label: t.missingCustomer,
-      });
-    } else {
-      // Cliente existe mas sem CNPJ/CPF ou endereço → Seção 2 "Proprietário"
-      // sai incompleta na Planilha PMOC. Avisa sem disparar query nova.
-      if (!templateContext?.customer_document?.trim()) {
-        list.push({
-          label: t.missingCustomerDoc,
-        });
-      }
-      if (!templateContext?.customer_address?.trim()) {
-        list.push({
-          label: t.missingCustomerAddress,
-        });
-      }
-    }
-    return list;
-  }, [templateContext, t]);
+  // Espelha as precondições de cada edge function. Campos recomendados ficam
+  // visíveis como aviso, mas não impedem a emissão de uma nova versão.
+  const readinessByType = useMemo<Record<ManagedDocumentType, PmocDocumentReadiness>>(
+    () => ({
+      certificado: getPmocDocumentReadiness({
+        documentType: 'certificado',
+        templateContext,
+        customerId,
+        responsibleTechnicianId,
+      }),
+      termo_rt: getPmocDocumentReadiness({
+        documentType: 'termo_rt',
+        templateContext,
+        customerId,
+        responsibleTechnicianId,
+      }),
+      dossie_pmoc: getPmocDocumentReadiness({
+        documentType: 'dossie_pmoc',
+        templateContext,
+        customerId,
+        responsibleTechnicianId,
+      }),
+      planilha: getPmocDocumentReadiness({
+        documentType: 'planilha',
+        templateContext,
+        customerId,
+        responsibleTechnicianId,
+      }),
+    }),
+    [customerId, responsibleTechnicianId, templateContext],
+  );
+
+  const readinessFieldDetails: Record<PmocReadinessField, { label: string; href?: string }> = {
+    company_cnpj: { label: t.missingCompanyCnpj, href: '/configuracoes?tab=empresa' },
+    customer: { label: t.missingCustomer },
+    responsible_technician: { label: t.missingResponsibleTechnician },
+    rt_name: { label: t.missingRtName, href: '/responsaveis-tecnicos' },
+    rt_modality: { label: t.missingRtModality, href: '/responsaveis-tecnicos' },
+    rt_cft: { label: t.missingRtCft, href: '/responsaveis-tecnicos' },
+    customer_document: {
+      label: t.missingCustomerDoc,
+      href: customerId ? `/clientes/${customerId}` : undefined,
+    },
+    customer_address: {
+      label: t.missingCustomerAddress,
+      href: customerId ? `/clientes/${customerId}` : undefined,
+    },
+  };
 
   // Status visual do TRT: signed | pending | null (não gerado).
   const trtStatus: PmocDocumentSignatureStatus = latestTrt
@@ -428,8 +480,6 @@ export function PmocContractDocsTab({
     await saveCertificadoValidity(value === 'inherit' ? null : Number(value));
   };
 
-  const generationBlocked = missingFields.length > 0;
-  const generationBlockedTitle = generationBlocked ? t.generationBlockedHint : undefined;
   const documentCatalog: Array<{
     type: ManagedDocumentType;
     icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
@@ -438,6 +488,7 @@ export function PmocContractDocsTab({
     latest?: PmocDocument;
     badges: ReactNode;
     metadata: ReactNode;
+    readiness: PmocDocumentReadiness;
   }> = [
     {
       type: 'certificado',
@@ -445,6 +496,7 @@ export function PmocContractDocsTab({
       title: t.certContractTitle,
       description: t.certContractDesc,
       latest: latestCertificado,
+      readiness: readinessByType.certificado,
       badges: (
         <>
           {latestCertificado && <Badge variant="secondary">v{latestCertificado.version}</Badge>}
@@ -466,6 +518,7 @@ export function PmocContractDocsTab({
       title: t.trtTitle,
       description: t.trtTooltip,
       latest: latestTrt,
+      readiness: readinessByType.termo_rt,
       badges: (
         <>
           {latestTrt && <Badge variant="secondary">v{latestTrt.version}</Badge>}
@@ -487,6 +540,7 @@ export function PmocContractDocsTab({
       title: t.dossieTitle,
       description: t.dossieDesc,
       latest: latestDossie,
+      readiness: readinessByType.dossie_pmoc,
       badges: (
         <>
           {latestDossie && <Badge variant="secondary">v{latestDossie.version}</Badge>}
@@ -501,12 +555,46 @@ export function PmocContractDocsTab({
       title: t.planilhaTitle,
       description: t.planilhaDesc,
       latest: latestPlanilha,
+      readiness: readinessByType.planilha,
       badges: latestPlanilha ? <Badge variant="secondary">v{latestPlanilha.version}</Badge> : <SignatureStatusBadge status={null} t={t} />,
       metadata: <span>{t.planilhaLastGenerated}: {formatGeneratedAt(latestPlanilha?.generated_at, timezone)}</span>,
     },
   ];
   const selectedDocument = documentCatalog.find((document) => document.type === selectedDocumentType) ?? null;
   const SelectedDocumentIcon = selectedDocument?.icon ?? FileText;
+  const selectedReadiness = selectedDocument?.readiness;
+  const requirementsId = selectedDocument
+    ? `pmoc-${selectedDocument.type}-generation-requirements`
+    : undefined;
+  const generationActions: Record<ManagedDocumentType, {
+    onClick: () => Promise<void>;
+    isPending: boolean;
+    label: string;
+  }> = {
+    certificado: {
+      onClick: handleGenerateCertificado,
+      isPending: generateCertificado.isPending,
+      label: latestCertificado ? t.certRegenerateBtn : t.certGenerateBtn,
+    },
+    termo_rt: {
+      onClick: handleGenerateTrt,
+      isPending: generateTrt.isPending,
+      label: latestTrt ? t.trtRegenerateBtn : t.trtGenerateBtn,
+    },
+    dossie_pmoc: {
+      onClick: handleGenerateDossie,
+      isPending: generateDossie.isPending,
+      label: latestDossie ? t.dossieRegenerateBtn : t.dossieGenerateBtn,
+    },
+    planilha: {
+      onClick: handleGeneratePlanilha,
+      isPending: generatePlanilha.isPending,
+      label: latestPlanilha ? t.planilhaRegenerateBtn : t.planilhaGenerateBtn,
+    },
+  };
+  const selectedGenerationAction = selectedDocument
+    ? generationActions[selectedDocument.type]
+    : null;
 
   return (
     <div className="space-y-6">
@@ -518,31 +606,6 @@ export function PmocContractDocsTab({
             : trtValidityStatus === 'vencido'
               ? t.expiredAlertDescTrt
               : t.expiredAlertDescCert}
-        </NoticeBanner>
-      )}
-
-      {/* Onda G — banner de campos obrigatórios faltando. Avisa o gestor antes
-          dele gerar documento com placeholder literal no PDF. */}
-      {missingFields.length > 0 && (
-        <NoticeBanner variant="warning" title={t.missingFieldsAlert}>
-          <div className="space-y-2">
-            <p>
-              {t.missingFieldsDesc}
-            </p>
-            <ul className="ml-4 list-disc space-y-0.5">
-              {missingFields.map((f) => (
-                <li key={f.label}>
-                  {f.href ? (
-                    <Link to={f.href} className="underline hover:opacity-80">
-                      {f.label}
-                    </Link>
-                  ) : (
-                    f.label
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
         </NoticeBanner>
       )}
 
@@ -693,82 +756,48 @@ export function PmocContractDocsTab({
                       <div>
                         <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                           <div className="flex min-w-0 items-start gap-3.5">
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                            <SelectedDocumentIcon className="h-5 w-5" aria-hidden="true" />
-                          </div>
-                          <div className="min-w-0">
-                            <h3 className="text-lg font-extrabold tracking-tight text-foreground">{selectedDocument.title}</h3>
-                            <div className="mt-2 flex flex-wrap items-center gap-2">
-                              {selectedDocument.badges}
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                              <SelectedDocumentIcon className="h-5 w-5" aria-hidden="true" />
+                            </div>
+                            <div className="min-w-0">
+                              <h3 className="text-lg font-extrabold tracking-tight text-foreground">{selectedDocument.title}</h3>
+                              <div className="mt-2 flex flex-wrap items-center gap-2">
+                                {selectedDocument.badges}
+                              </div>
                             </div>
                           </div>
-                        </div>
 
-                        <div className="flex shrink-0 flex-wrap items-center gap-2 xl:justify-end">
-                          {selectedDocument.latest?.pdf_storage_path && (
-                            <DownloadDocumentButton
-                              doc={selectedDocument.latest}
-                              label={
-                                selectedDocument.type === 'certificado' ? t.certDownloadBtn
-                                  : selectedDocument.type === 'termo_rt' ? t.trtDownloadBtn
-                                    : selectedDocument.type === 'dossie_pmoc' ? t.dossieDownloadBtn
-                                      : t.planilhaDownloadBtn
-                              }
-                              getSignedDownloadUrl={getSignedDownloadUrl}
-                              establishmentName={templateContext?.customer_name}
-                              errorTitle={t.downloadErrorTitle}
-                              errorDescription={t.downloadErrorDesc}
-                            />
-                          )}
-                          {selectedDocument.type === 'certificado' && (
-                            <Button
-                              size="sm"
-                              onClick={handleGenerateCertificado}
-                              disabled={generateCertificado.isPending || generationBlocked}
-                              title={generationBlockedTitle}
-                              className="min-h-11"
-                            >
-                              {generateCertificado.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1.5 h-4 w-4" />}
-                              {latestCertificado ? t.certRegenerateBtn : t.certGenerateBtn}
-                            </Button>
-                          )}
-                          {selectedDocument.type === 'termo_rt' && (
-                            <Button
-                              size="sm"
-                              onClick={handleGenerateTrt}
-                              disabled={generateTrt.isPending || generationBlocked}
-                              title={generationBlockedTitle}
-                              className="min-h-11"
-                            >
-                              {generateTrt.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1.5 h-4 w-4" />}
-                              {latestTrt ? t.trtRegenerateBtn : t.trtGenerateBtn}
-                            </Button>
-                          )}
-                          {selectedDocument.type === 'dossie_pmoc' && (
-                            <Button
-                              size="sm"
-                              onClick={handleGenerateDossie}
-                              disabled={generateDossie.isPending || generationBlocked}
-                              title={generationBlockedTitle}
-                              className="min-h-11"
-                            >
-                              {generateDossie.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1.5 h-4 w-4" />}
-                              {latestDossie ? t.dossieRegenerateBtn : t.dossieGenerateBtn}
-                            </Button>
-                          )}
-                          {selectedDocument.type === 'planilha' && (
-                            <Button
-                              size="sm"
-                              onClick={handleGeneratePlanilha}
-                              disabled={generatePlanilha.isPending || generationBlocked}
-                              title={generationBlockedTitle}
-                              className="min-h-11"
-                            >
-                              {generatePlanilha.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1.5 h-4 w-4" />}
-                              {latestPlanilha ? t.planilhaRegenerateBtn : t.planilhaGenerateBtn}
-                            </Button>
-                          )}
-                        </div>
+                          <div className="flex shrink-0 flex-wrap items-center gap-2 xl:justify-end">
+                            {selectedDocument.latest?.pdf_storage_path && (
+                              <DownloadDocumentButton
+                                doc={selectedDocument.latest}
+                                label={
+                                  selectedDocument.type === 'certificado' ? t.certDownloadBtn
+                                    : selectedDocument.type === 'termo_rt' ? t.trtDownloadBtn
+                                      : selectedDocument.type === 'dossie_pmoc' ? t.dossieDownloadBtn
+                                        : t.planilhaDownloadBtn
+                                }
+                                getSignedDownloadUrl={getSignedDownloadUrl}
+                                establishmentName={templateContext?.customer_name}
+                                errorTitle={t.downloadErrorTitle}
+                                errorDescription={t.downloadErrorDesc}
+                              />
+                            )}
+                            {selectedGenerationAction && selectedReadiness && (
+                              <Button
+                                size="sm"
+                                onClick={selectedGenerationAction.onClick}
+                                disabled={selectedGenerationAction.isPending || !selectedReadiness.canGenerate}
+                                aria-describedby={!selectedReadiness.canGenerate ? requirementsId : undefined}
+                                className="min-h-11"
+                              >
+                                {selectedGenerationAction.isPending
+                                  ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />
+                                  : <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />}
+                                {selectedGenerationAction.label}
+                              </Button>
+                            )}
+                          </div>
                         </div>
                         <p className="mt-4 w-full text-sm leading-relaxed text-muted-foreground">{selectedDocument.description}</p>
                         <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
@@ -778,6 +807,34 @@ export function PmocContractDocsTab({
                     </div>
 
                     <div className="space-y-6 p-4 sm:p-5 lg:p-6">
+                      {selectedReadiness && selectedReadiness.blockers.length > 0 && (
+                        <NoticeBanner
+                          id={requirementsId}
+                          variant="destructive"
+                          title={t.generationBlockedAlert}
+                        >
+                          <div className="space-y-2">
+                            <p>{t.generationBlockedDesc}</p>
+                            <ReadinessFieldsList
+                              fields={selectedReadiness.blockers}
+                              details={readinessFieldDetails}
+                            />
+                          </div>
+                        </NoticeBanner>
+                      )}
+
+                      {selectedReadiness && selectedReadiness.warnings.length > 0 && (
+                        <NoticeBanner variant="warning" title={t.recommendedFieldsAlert}>
+                          <div className="space-y-2">
+                            <p>{t.recommendedFieldsDesc}</p>
+                            <ReadinessFieldsList
+                              fields={selectedReadiness.warnings}
+                              details={readinessFieldDetails}
+                            />
+                          </div>
+                        </NoticeBanner>
+                      )}
+
                       {selectedDocument.type === 'certificado' && (
                         <section className="space-y-3" aria-labelledby="certificate-settings-title">
                           <div className="flex items-center gap-2">

@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.43.6',
+    date: '3 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Documentos do PMOC atualizados com os dados salvos',
+        category: 'correcao',
+        description: 'Depois de alterar e salvar um contrato, o dossiê e os demais documentos do PMOC agora podem ser gerados novamente com as informações mais recentes. A tela também explica o que ainda precisa ser preenchido sem bloquear a emissão por dados que são apenas recomendados.',
+      },
+    ],
+  },
+  {
     version: '1.43.5',
     date: '2 de dezembro de 2026',
     type: 'patch',
