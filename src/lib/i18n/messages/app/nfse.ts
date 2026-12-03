@@ -515,6 +515,13 @@ export const nfse = {
     },
     // ── Modal: Configurações fiscais ─────────────────────────────────────────
     settings: {
+      danfeAppearance: {
+        label: 'Aparência do DANFE',
+        hint:
+          'Escolha o estilo do DANFE da NF-e. Muda só o desenho, nunca a validade da nota. Vale também para notas já emitidas ao abrir o PDF.',
+        padrao: 'Padrão (títulos de seção em faixa preta)',
+        clara: 'Clara (sem faixas pretas)',
+      },
       title: 'Configurações fiscais',
       pageSubtitle: 'Dados da empresa, certificado digital e tributação para emitir suas notas.',
       back: 'Voltar',
@@ -1498,6 +1505,13 @@ export const nfse = {
       },
     },
     settings: {
+      danfeAppearance: {
+        label: 'DANFE appearance',
+        hint:
+          'Choose the style of the NF-e DANFE. It only changes the layout, never the validity of the invoice. It also applies to invoices already issued when the PDF is opened.',
+        padrao: 'Standard (section titles on a black band)',
+        clara: 'Light (no black bands)',
+      },
       title: 'Tax settings',
       pageSubtitle: 'Company data, digital certificate and taxes to issue your invoices.',
       back: 'Back',
@@ -2475,6 +2489,13 @@ export const nfse = {
       },
     },
     settings: {
+      danfeAppearance: {
+        label: 'Apariencia del DANFE',
+        hint:
+          'Elija el estilo del DANFE de la NF-e. Cambia solo el diseño, nunca la validez de la factura. También se aplica a las facturas ya emitidas al abrir el PDF.',
+        padrao: 'Estándar (títulos de sección en banda negra)',
+        clara: 'Claro (sin bandas negras)',
+      },
       title: 'Configuración fiscal',
       pageSubtitle: 'Datos de la empresa, certificado digital e impuestos para emitir tus facturas.',
       back: 'Volver',
@@ -3456,6 +3477,13 @@ export const nfse = {
       },
     },
     settings: {
+      danfeAppearance: {
+        label: 'Apparence du DANFE',
+        hint:
+          'Choisissez le style du DANFE de la NF-e. Cela ne change que la mise en page, jamais la validité de la note. S’applique aussi aux notes déjà émises lors de l’ouverture du PDF.',
+        padrao: 'Standard (titres de section sur bandeau noir)',
+        clara: 'Clair (sans bandeaux noirs)',
+      },
       title: 'Paramètres fiscaux',
       pageSubtitle: 'Données de l\'entreprise, certificat numérique et impôts pour émettre vos factures.',
       back: 'Retour',
