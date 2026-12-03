@@ -1431,6 +1431,10 @@ Na barra pontilhada de baixo você digita em Nova origem..., escolhe um ícone n
 
 ### 5. Formulários: receber cadastros e respostas por link
 
+#### Perguntas prontas para cadastro
+
+Ao escolher a ação de cadastro ou atualização, as perguntas, os vínculos e um campo opcional de documento são preparados automaticamente. Revise e personalize em Perguntas. Para recuperar perguntas removidas, use Completar perguntas do cadastro. Ao trocar a ação, perguntas personalizadas são preservadas e campos automáticos não alterados são ajustados ao novo modelo. Os anexos ficam disponíveis na resposta e podem ser marcados como obrigatórios. Os seletores de ação e vínculo usam o visual do aplicativo. Novos formulários de cadastro de cliente já oferecem os campos padrão para revisão; apenas o nome é obrigatório por padrão.
+
 #### Como a pessoa preenche e envia
 
 O link abre um banner com o título e as instruções do formulário, seguido das etapas de preenchimento e conferência. O indicador de progresso acompanha as respostas. Depois de preencher, clique em Conferir respostas. Revise os dados e, se precisar corrigir, use Voltar ao preenchimento: as respostas e os anexos continuam na tela. Confirme a autorização quando solicitada e clique em Enviar respostas (ou no botão de envio do cadastro). Aguarde a confirmação de recebimento. Se houver falha de conexão, tente novamente sem fechar a página.
@@ -1442,7 +1446,7 @@ O link abre um banner com o título e as instruções do formulário, seguido da
 
 Abra a ficha do cliente ou fornecedor e entre em Formulários. Crie um formulário e, em O que acontece após o envio?, escolha Atualizar este cliente ou Atualizar este fornecedor. A opção aparece nos formulários vinculados a uma ficha.
 
-Clique em Adicionar perguntas do cadastro e revise o Vínculo das perguntas. Escolha nome, CPF/CNPJ, telefone, e-mail e endereço. Remova os vínculos que não deseja usar. Campos em branco ou sem vínculo preservam os dados atuais.
+Ao escolher a ação, as perguntas e os vínculos são preparados automaticamente. Revise o Vínculo das perguntas. Escolha nome, CPF/CNPJ, telefone, e-mail e endereço. Remova os vínculos que não deseja usar. Campos em branco ou sem vínculo preservam os dados atuais.
 
 Salve e compartilhe o link. Cada envio atualiza os campos escolhidos do cadastro vinculado e mantém a resposta para conferência. O link público não mostra dados atuais. Na ficha, clique no título para expandir instruções e ações; abra as respostas no painel próprio.
 

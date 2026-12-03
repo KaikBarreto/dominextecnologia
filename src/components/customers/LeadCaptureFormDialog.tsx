@@ -1,3 +1,4 @@
+import { prepareRegistrationTemplate, type RegistrationTemplateState } from "@/lib/formRegistrationTemplate";
 import { useFormWorkflowText } from "@/hooks/useFormWorkflowText";
 import '@/components/forms/partner-forms.css';
 import {FormRegistrationConfig} from '@/components/forms/FormRegistrationConfig';
@@ -66,8 +67,8 @@ function buildInitialConfig(form: LeadCaptureForm | null): LeadCaptureFieldConfi
     if (existing) {
       result[key] = { enabled: !!existing.enabled, required: !!existing.required };
     } else if (!form) {
-      // Novo formulário: só "Nome" já vem habilitado e obrigatório.
-      result[key] = { enabled: key === 'name', required: key === 'name' };
+      // Novo cadastro já oferece os campos padrão; só o nome é obrigatório.
+      result[key] = { enabled: true, required: key === 'name' };
     } else {
       result[key] = { enabled: false, required: false };
     }
@@ -108,6 +109,8 @@ export function LeadCaptureFormDialog({
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [registrationMode,setRegistrationMode]=useState('none');
+  const generated = useRef<RegistrationTemplateState>({});
+  const generatedTitle = useRef<string | null>(null);
   const [registrationMapping,setRegistrationMapping]=useState<Record<string,string>>({});
   const [purpose, setPurpose] = useState<FormPurpose>('lead');
   const [showInPortal, setShowInPortal] = useState(false);
@@ -156,6 +159,8 @@ export function LeadCaptureFormDialog({
     setDraftsReady(!form);
     createdFormIdRef.current = form?.id ?? crypto.randomUUID();
     dirty.current = false;
+    generated.current = {};
+    generatedTitle.current = null;
   }, [open, form, targeted]);
 
   // Edição: carrega as perguntas gravadas UMA vez por abertura (esperando o
@@ -167,6 +172,16 @@ export function LeadCaptureFormDialog({
       setDraftsReady(true);
     }
   }, [open, form, draftsReady, questionsLoaded, questionsFetching, savedQuestions]);
+
+  const prepare = (mode: string, label: string) => {
+    const next = prepareRegistrationTemplate({ mode, questions: drafts.map(q => ({ id: q.id, label: q.question, type: q.question_type, required: q.is_required, options: q.options, description: q.description || "" })), mapping: registrationMapping, generated: generated.current, translate: workflowText });
+    if (next.questions.length > 100) { toast({ variant: "destructive", title: workflowText("Use até 100 perguntas. Remova perguntas antes de completar o cadastro.") }); return; }
+    if (!title.trim() || title === generatedTitle.current) { const nextTitle = mode === "none" ? "" : label; setTitle(nextTitle); generatedTitle.current = nextTitle; }
+    generated.current = next.generated;
+    if (mode !== "none" && !form && JSON.stringify(fieldConfig) === JSON.stringify(buildInitialConfig(null))) setFieldConfig({});
+    setDrafts(next.questions.map(q => ({ id: q.id, question: q.label, question_type: q.type as PublicFormQuestionDraft["question_type"], is_required: q.required, options: q.options, description: q.description || null })));
+    setRegistrationMode(mode); setRegistrationMapping(next.mapping); dirty.current = true; setShowStepError(false);
+  };
 
   const setField = (key: LeadCaptureFieldKey, patch: Partial<{ enabled: boolean; required: boolean }>) => {
     setFieldConfig((prev) => {
@@ -554,7 +569,7 @@ export function LeadCaptureFormDialog({
                   })}
                 </div>
               </div>
-              {purpose==='generic'&&<FormRegistrationConfig targetType={target?.type ?? (form?.customer_id ? "customer" : form?.supplier_id ? "supplier" : undefined)} mode={registrationMode} mapping={registrationMapping} questions={drafts.map(q=>({id:q.id,label:q.question,type:q.question_type,required:q.is_required,options:q.options}))} onChange={(mode,mapping)=>{setRegistrationMode(mode);setRegistrationMapping(mapping);dirty.current=true;}} onAddQuestions={(questions,mapping)=>{setDrafts(prev=>[...prev,...questions.map(q=>({id:q.id,question:q.label,question_type:q.type as PublicFormQuestionDraft['question_type'],is_required:q.required,options:q.options,description:q.description||null}))]);setRegistrationMapping(mapping);dirty.current=true;}}/>}
+              {purpose === 'generic' && <FormRegistrationConfig targetType={target?.type ?? (form?.customer_id ? "customer" : form?.supplier_id ? "supplier" : undefined)} mode={registrationMode} mapping={registrationMapping} questions={drafts.map(q => ({ id: q.id, label: q.question, type: q.question_type, required: q.is_required, options: q.options }))} disabled={busy || !draftsReady} onPrepare={prepare} onChange={(mode, mapping) => { setRegistrationMode(mode); setRegistrationMapping(mapping); dirty.current = true; }} />}
             </section>
           )}
 

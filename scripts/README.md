@@ -110,3 +110,5 @@ Formulários (03/12/2026): o capítulo t3-c05 publicado em `public/guia-tecnico/
 
 
 Em 03/12/2026, o capítulo T3-c05 dos artefatos públicos do guia recebeu o novo preenchimento de formulários (banner, progresso, conferência, voltar e enviar), com print real `t3-formulario-preenchimento.jpg`. A fonte `docs/guia-suporte/secoes/T3.html` continua ausente; portar esse trecho antes de regerar o guia/PDF.
+
+Atualização T3-c05 de 03/12/2026: escolha de ação prepara perguntas/vínculos/anexo automaticamente; seletores agora são do app; modelos de cadastro de cliente iniciam com campos padrão. Mudança aplicada nos digitais; portar à fonte T3.html ausente antes de regerar PDF.

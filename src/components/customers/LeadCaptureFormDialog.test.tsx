@@ -49,7 +49,7 @@ describe('LeadCaptureFormDialog (wizard)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Avançar/ }));
     const aside = screen.getByRole('complementary', { name: 'Resumo do formulário' });
     expect(aside.textContent).toContain('Pesquisa de satisfação');
-    expect(aside.textContent).toContain('1 de 17 campos ligados');
+    expect(aside.textContent).toContain('17 de 17 campos ligados');
     expect(aside.textContent).toContain('Ainda sem perguntas');
     expect(aside.textContent).toContain('Link público');
   });
