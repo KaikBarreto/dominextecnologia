@@ -1,3 +1,5 @@
+import { useState, useEffect } from "react";
+import type { FormListOptions } from "@/lib/formListOptions";
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -81,21 +83,25 @@ export interface DuplicatedLeadCaptureForm {
   title: string;
 }
 
-export function useLeadCaptureForms(target?: FormTarget, enabled = true, requestedFormId?: string | null) {
+export function useLeadCaptureForms(target?: FormTarget, enabled = true, requestedFormId?: string | null, options?: FormListOptions) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { user, loading } = useAuth();
 
   const { companyId } = useUserCompany();
 
+  const [debouncedSearch, setDebouncedSearch] = useState(options?.search ?? "");
+  useEffect(() => { const timer = setTimeout(() => setDebouncedSearch(options?.search ?? ""), 300); return () => clearTimeout(timer); }, [options?.search]);
   const formsQuery = useInfiniteQuery({
-    queryKey: ['lead-capture-forms', companyId, user?.id, target?.type, target?.id],
+    queryKey: ['lead-capture-forms', companyId, user?.id, target?.type, target?.id, debouncedSearch, options?.status, options?.sort],
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
       let request = supabase.from('lead_capture_forms').select('*', { count: 'exact' })
-        .eq('company_id', companyId!).order('created_at', { ascending: false }).order('id')
+        .eq('company_id', companyId!).order(options?.sort === 'name' ? 'title' : 'created_at', { ascending: options?.sort === 'oldest' || options?.sort === 'name' }).order('id')
         .range(pageParam * 30, pageParam * 30 + 29);
       if (target) request = request.filter(target.type === 'customer' ? 'customer_id' : 'supplier_id', 'eq', target.id);
+      if (debouncedSearch.trim()) request = request.ilike("title", `%${debouncedSearch.trim().replace(/[\\%_]/g, "\\$&")}%`);
+      if (options?.status) request = request.eq("is_active", options.status === "active");
       const { data, error, count } = await request;
       if (error) throw error;
       return { forms: (data ?? []) as LeadCaptureForm[], total: count ?? 0, page: pageParam };

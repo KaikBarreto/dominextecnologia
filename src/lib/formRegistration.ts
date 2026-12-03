@@ -29,3 +29,7 @@ export const REGISTRATION_MODES: Record<
   none: { label: "Somente receber respostas", fields: [] },
   supplier: { label: "Cadastrar fornecedor", fields: partner },
 };
+
+// Atualização do vínculo existente: cada campo é opcional e explicitamente mapeado.
+REGISTRATION_MODES.update_customer = { label: "Atualizar este cliente", fields: partner.map(field => ({ ...field, required: false })) };
+REGISTRATION_MODES.update_supplier = { label: "Atualizar este fornecedor", fields: partner.map(field => ({ ...field, required: false })) };

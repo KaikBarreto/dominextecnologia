@@ -1,3 +1,4 @@
+import { FormListToolbar, formSorts, formStatuses } from "@/components/forms/FormListToolbar";
 import {useFormWorkflowText} from "@/hooks/useFormWorkflowText";
 import {FormUnreadDot} from "@/components/forms/FormUnreadDot";
 import '@/components/forms/partner-forms.css';
@@ -5,7 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Input } from '@/components/ui/input';
 import type { PublicFormQuestionDraft } from '@/hooks/usePublicFormQuestions';
 import { useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, Link2, ClipboardList, MessageSquareText, UserPlus, Copy } from 'lucide-react';
+import { ChevronDown, Plus, Pencil, Trash2, Link2, ClipboardList, MessageSquareText, UserPlus, Copy } from 'lucide-react';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -61,7 +62,9 @@ export function LeadCaptureManagerDialog({
   const workflowText=useFormWorkflowText();
   const { locale } = useAppLocaleContext();
   const t = MESSAGES[locale].app.customers.leadFormBuilder;
-  const { forms, requestedForm, isLoading, isError, refetch, saveForm, toggleActive, deleteForm, duplicateForm, hasNextPage, fetchNextPage, isFetchingNextPage } = useLeadCaptureForms(target, open, initialFormId);
+  const [filters, setFilters] = useState({ search: "", status: "", sort: "newest" });
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const { forms, requestedForm, isLoading, isError, refetch, saveForm, toggleActive, deleteForm, duplicateForm, hasNextPage, fetchNextPage, isFetchingNextPage } = useLeadCaptureForms(target, open, initialFormId, filters);
   const { isAdminOrGestor, hasPermission } = useAuth();
   const [responseEditing,setResponseEditing]=useState(false);
   const canManage = isAdminOrGestor() || hasPermission('fn:edit_customer');
@@ -118,6 +121,7 @@ export function LeadCaptureManagerDialog({
   };
 
   const managerContent = <>
+    <FormListToolbar {...filters} text={workflowText} onSearch={search => setFilters(value => ({ ...value, search }))} placeholder="Buscar formulários..." status={filters.status} onStatus={status => setFilters(value => ({ ...value, status }))} statuses={formStatuses} sort={filters.sort} onSort={sort => setFilters(value => ({ ...value, sort }))} sorts={formSorts} />
     {manualLink && <Input readOnly aria-label={t.actionCopyLink} value={manualLink} onFocus={e => e.target.select()} />}
     {isError ? <div role="alert" className="space-y-3 py-6"><p className="text-sm">{t.managerLoadError}</p><Button variant="outline" onClick={() => refetch()}>{t.retry}</Button></div> : isLoading ? (
     <div className="space-y-2">
@@ -129,26 +133,23 @@ export function LeadCaptureManagerDialog({
     <EmptyState
       size="compact"
       icon={<ClipboardList className="h-8 w-8" />}
-      title={t.emptyTitle}
+      title={filters.search || filters.status ? workflowText("Nenhum formulário neste filtro") : t.emptyTitle}
       description={t.emptyDesc}
     />
   ) : (
-    <div className="rounded-xl border bg-card">
-      {forms.map((form, idx) => {
+    <div className="divide-y">
+      {forms.map((form) => {
         const questionCount = questionCounts[form.id] ?? 0;
         return (
-          <div
-            key={form.id}
-            className={`flex items-center gap-3 px-3 py-3 ${idx > 0 ? 'border-t' : ''}`}
-          >
+          <div key={form.id} className="py-3"><div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <button type="button" onClick={() => setAnswersFor(form)} className="min-w-0 break-words text-left text-sm font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{form.title}<FormUnreadDot formId={form.id} className="ml-2"/></button>
+                <button type="button" aria-expanded={target ? expanded === form.id : undefined} aria-controls={target ? `form-details-${form.id}` : undefined} onClick={() => target ? setExpanded(expanded === form.id ? null : form.id) : setAnswersFor(form)} className="inline-flex items-center gap-2 min-w-0 break-words text-left text-sm font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{target && <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${expanded === form.id ? "rotate-180" : ""}`} />}{form.title}<FormUnreadDot formId={form.id} className="ml-2"/></button>
                 {statusBadge(form)}
                 {!target && (form.purpose === 'generic' ? (
                   <Badge variant="info" className="gap-1">
                     <ClipboardList className="h-3 w-3" />
-                    {t.purposeGenericTitle}
+                    {form.registration_mode?.startsWith("update_") ? workflowText("Atualiza cadastro") : form.registration_mode && form.registration_mode !== "none" ? workflowText("Cria cadastro") : t.purposeGenericTitle}
                   </Badge>
                 ) : (
                   <Badge variant="default" className="gap-1">
@@ -213,7 +214,11 @@ export function LeadCaptureManagerDialog({
                 }] : []),
               ]}
             />
-          </div>
+          </div>{target && expanded === form.id && <div id={`form-details-${form.id}`} className="mt-4 space-y-4 border-l-2 border-primary/15 pl-5">
+            <p className="whitespace-pre-wrap text-sm text-muted-foreground">{form.description || workflowText("Sem instruções adicionais")}</p>
+            <p className="text-sm">{workflowText(form.registration_mode?.startsWith("update_") ? "As respostas atualizam os campos escolhidos deste cadastro." : "As respostas ficam disponíveis para conferência.")}</p>
+            <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => setAnswersFor(form)}><MessageSquareText className="mr-2 h-4 w-4" />{t.actionAnswers}</Button><Button size="sm" variant="outline" onClick={() => copyLink(form)}><Copy className="mr-2 h-4 w-4" />{t.actionCopyLink}</Button>{canManage && <Button size="sm" variant="outline" onClick={() => { setEditing(form); setFormOpen(true); }}><Pencil className="mr-2 h-4 w-4" />{t.actionEdit}</Button>}</div>
+          </div>}</div>
         );
       })}
     </div>

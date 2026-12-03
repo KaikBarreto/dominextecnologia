@@ -1,3 +1,4 @@
+import { FormListToolbar, responseSorts } from "./FormListToolbar";
 import { useAppLocaleContext } from "@/contexts/AppLocaleContext";
 import { useFormWorkflowText } from "@/hooks/useFormWorkflowText";
 import { useEffect, useState } from "react";
@@ -9,7 +10,6 @@ import {
   Loader2,
   Pencil,
   RefreshCw,
-  Search,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -152,6 +152,8 @@ export function FormResponseInbox({
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [onlyUnread, setOnlyUnread] = useState(false);
+  const [onlyEdited, setOnlyEdited] = useState(false);
+  const [sort, setSort] = useState("newest");
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<string | null>(
     initialSubmissionId || null,
@@ -163,6 +165,8 @@ export function FormResponseInbox({
     onlyUnread,
     offset,
     selected,
+    sort,
+    onlyEdited,
   );
   const [editing, setEditing] = useState(false);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
@@ -253,47 +257,7 @@ export function FormResponseInbox({
           aria-label={t("Lista de respostas")}
           className={`${selected ? "hidden md:block" : ""} min-w-0 md:border-r md:pr-5`}
         >
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-            <Input
-              aria-label={t("Buscar respostas")}
-              placeholder={t("Buscar nome ou resposta...")}
-              value={search}
-              className="pl-9"
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setOffset(0);
-              }}
-            />
-          </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <select
-              aria-label={t("Filtrar por status")}
-              className="min-h-10 max-w-full rounded-md border bg-background px-2 text-sm"
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setOffset(0);
-              }}
-            >
-              <option value="">{t("Todos os status")}</option>
-              {Object.entries(statuses).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {t(label)}
-                </option>
-              ))}
-            </select>
-            <label className="flex min-h-10 items-center gap-2 text-sm">
-              <Checkbox
-                checked={onlyUnread}
-                onCheckedChange={(v) => {
-                  setOnlyUnread(v === true);
-                  setOffset(0);
-                }}
-              />
-              {t("Não vistas")}
-            </label>
-          </div>
+          <FormListToolbar text={t} search={search} onSearch={value => { setSearch(value); setOffset(0); }} placeholder="Buscar nome ou resposta..." ariaLabel="Buscar respostas" status={status} onStatus={value => { setStatus(value); setOffset(0); }} statuses={Object.entries(statuses).map(([value, label]) => ({ value, label }))} sort={sort} onSort={value => { setSort(value); setOffset(0); }} sorts={responseSorts} unread={onlyUnread} onUnread={value => { setOnlyUnread(value); setOffset(0); }} edited={onlyEdited} onEdited={value => { setOnlyEdited(value); setOffset(0); }} />
           <div className="my-2 flex items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground">
               {total
@@ -326,12 +290,12 @@ export function FormResponseInbox({
             <div className="py-12 text-center">
               <ClipboardList className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
               <p className="font-medium">
-                {search || status || onlyUnread
+                {search || status || onlyUnread || onlyEdited
                   ? t("Nenhuma resposta neste filtro")
                   : t("Ainda não há respostas")}
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
-                {search || status || onlyUnread
+                {search || status || onlyUnread || onlyEdited
                   ? t("Ajuste a busca ou os filtros para continuar.")
                   : t("Compartilhe o link do formulário para começar.")}
               </p>
@@ -364,7 +328,7 @@ export function FormResponseInbox({
                   </p>
                   <span className="mt-2 inline-block text-xs">
                     {t(statuses[item.workflow_status])}
-                    {item.edit_history.length ? t(" · Corrigida") : ""}
+                    {item.edit_history.length > 0 && <Badge className="ml-2 gap-1 border-0 bg-orange-500 text-white hover:bg-orange-500"><Pencil className="h-3 w-3" />{t("EDITADO")}</Badge>}
                   </span>
                 </button>
               ))}
@@ -435,6 +399,7 @@ export function FormResponseInbox({
                     <h3 className="break-words text-xl font-semibold">
                       {title(row)}
                     </h3>
+                    {row.edit_history.length > 0 && <Badge className="mt-2 w-fit gap-1 border-0 bg-orange-500 text-white hover:bg-orange-500"><Pencil className="h-3 w-3" />{t("EDITADO")}</Badge>}
                     <p className="mt-1 text-xs text-muted-foreground">
                       {t("Recebida em")} {date(row.submitted_at)}
                     </p>
@@ -513,7 +478,7 @@ export function FormResponseInbox({
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                       <span>
                         {record.label}:{" "}
-                        {record.outcome === "created"
+                        {record.outcome === "updated" ? t("cadastro atualizado com esta resposta") : record.outcome === "unchanged" ? t("cadastro conferido, sem alterações") : record.outcome === "created"
                           ? t("cadastro criado no sistema")
                           : t("cadastro já existente, dados preservados")}
                       </span>

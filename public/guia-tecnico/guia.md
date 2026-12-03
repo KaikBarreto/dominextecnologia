@@ -1431,6 +1431,20 @@ Na barra pontilhada de baixo você digita em Nova origem..., escolhe um ícone n
 
 ### 5. Formulários: receber cadastros e respostas por link
 
+#### Preencher ou atualizar um cadastro existente
+
+Abra a ficha do cliente ou fornecedor e entre em Formulários. Crie um formulário e, em O que acontece após o envio?, escolha Atualizar este cliente ou Atualizar este fornecedor. A opção aparece nos formulários vinculados a uma ficha.
+
+Clique em Adicionar perguntas do cadastro e revise o Vínculo das perguntas. Escolha nome, CPF/CNPJ, telefone, e-mail e endereço. Remova os vínculos que não deseja usar. Campos em branco ou sem vínculo preservam os dados atuais.
+
+Salve e compartilhe o link. Cada envio atualiza os campos escolhidos do cadastro vinculado e mantém a resposta para conferência. O link público não mostra dados atuais. Na ficha, clique no título para expandir instruções e ações; abra as respostas no painel próprio.
+
+Os ícones Filtros e Ordenar ficam dentro da busca das listas. Passe o mouse ou use o teclado para ver o texto. Combine status, Não vistas e Somente editadas nas respostas; ordene pelos envios mais recentes, mais antigos ou pelas últimas alterações. Busca e filtros consideram todas as páginas.
+
+O badge laranja EDITADO, com lápis branco, identifica respostas corrigidas na lista e no detalhe. O histórico fica em Editado após envio. Corrigir a resposta não altera novamente o cadastro: abra a ficha ou envie um novo preenchimento para outra atualização cadastral.
+
+
+
 Na tela Clientes e Fornecedores, abra Formulários. Crie um formulário de captação para receber novos clientes ou um formulário genérico para perguntas personalizadas. Na ficha de um cliente ou fornecedor, a última aba Formulários permite criar links e acompanhar respostas vinculadas àquele cadastro.
 
 #### Criar, configurar e compartilhar

@@ -24,13 +24,13 @@ describe('LeadCaptureFormDialog (wizard)', () => {
     const radios = screen.getAllByRole('radio');
     expect(radios).toHaveLength(2);
     expect(screen.getByRole('radio', { name: /Cadastra cliente/ }).getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByRole('radio', { name: /Só respostas/ }).getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByRole('radio', { name: /Formulário personalizado/ }).getAttribute('aria-checked')).toBe('false');
   });
 
   it('troca a finalidade pelo cartão', () => {
     renderDialog();
-    fireEvent.click(screen.getByRole('radio', { name: /Só respostas/ }));
-    expect(screen.getByRole('radio', { name: /Só respostas/ }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('radio', { name: /Formulário personalizado/ }));
+    expect(screen.getByRole('radio', { name: /Formulário personalizado/ }).getAttribute('aria-checked')).toBe('true');
   });
 
   it('barra o avanço sem título e libera com título', () => {

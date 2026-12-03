@@ -1,3 +1,4 @@
+import { useFormWorkflowText } from "@/hooks/useFormWorkflowText";
 import '@/components/forms/partner-forms.css';
 import {FormRegistrationConfig} from '@/components/forms/FormRegistrationConfig';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -95,6 +96,7 @@ export function LeadCaptureFormDialog({
   const { locale } = useAppLocaleContext();
   const t = MESSAGES[locale].app.customers.leadFormBuilder;
 
+  const workflowText = useFormWorkflowText();
   const targeted = !!target || !!form?.customer_id || !!form?.supplier_id;
   const [discard, setDiscard] = useState(false);
   const dirty = useRef(false);
@@ -286,7 +288,7 @@ export function LeadCaptureFormDialog({
 
   const purposeOptions: { value: FormPurpose; icon: ReactNode; title: string; description: string }[] = [
     { value: 'lead', icon: <UserPlus className="h-5 w-5" />, title: t.purposeLeadTitle, description: t.purposeLeadCard },
-    { value: 'generic', icon: <ClipboardList className="h-5 w-5" />, title: t.purposeGenericTitle, description: t.purposeGenericCard },
+    { value: 'generic', icon: <ClipboardList className="h-5 w-5" />, title: workflowText('Formulário personalizado'), description: workflowText('Crie perguntas e escolha se o envio apenas recebe respostas, cria ou atualiza um cadastro.') },
   ];
 
   // ── Resumo (rascunho atual): mesma peça na lateral (xl) e no rodapé (abaixo de xl) ──
@@ -552,7 +554,7 @@ export function LeadCaptureFormDialog({
                   })}
                 </div>
               </div>
-              {purpose==='generic'&&<FormRegistrationConfig mode={registrationMode} mapping={registrationMapping} questions={drafts.map(q=>({id:q.id,label:q.question,type:q.question_type,required:q.is_required,options:q.options}))} onChange={(mode,mapping)=>{setRegistrationMode(mode);setRegistrationMapping(mapping);dirty.current=true;}} onAddQuestions={(questions,mapping)=>{setDrafts(prev=>[...prev,...questions.map(q=>({id:q.id,question:q.label,question_type:q.type as PublicFormQuestionDraft['question_type'],is_required:q.required,options:q.options,description:q.description||null}))]);setRegistrationMapping(mapping);dirty.current=true;}}/>}
+              {purpose==='generic'&&<FormRegistrationConfig targetType={target?.type ?? (form?.customer_id ? "customer" : form?.supplier_id ? "supplier" : undefined)} mode={registrationMode} mapping={registrationMapping} questions={drafts.map(q=>({id:q.id,label:q.question,type:q.question_type,required:q.is_required,options:q.options}))} onChange={(mode,mapping)=>{setRegistrationMode(mode);setRegistrationMapping(mapping);dirty.current=true;}} onAddQuestions={(questions,mapping)=>{setDrafts(prev=>[...prev,...questions.map(q=>({id:q.id,question:q.label,question_type:q.type as PublicFormQuestionDraft['question_type'],is_required:q.required,options:q.options,description:q.description||null}))]);setRegistrationMapping(mapping);dirty.current=true;}}/>}
             </section>
           )}
 

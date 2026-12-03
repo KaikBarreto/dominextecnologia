@@ -5,12 +5,14 @@ import { REGISTRATION_MODES } from "@/lib/formRegistration";
 import type { ResponseQuestion } from "@/hooks/useFormInbox";
 export function FormRegistrationConfig({
   mode,
+  targetType,
   mapping,
   questions,
   onChange,
   onAddQuestions,
 }: {
   mode: string;
+  targetType?: "customer" | "supplier";
   mapping: Record<string, string>;
   questions: ResponseQuestion[];
   onChange: (mode: string, mapping: Record<string, string>) => void;
@@ -33,7 +35,7 @@ export function FormRegistrationConfig({
           value={mode}
           onChange={(e) => onChange(e.target.value, {})}
         >
-          {Object.entries(REGISTRATION_MODES).map(([key, item]) => (
+          {Object.entries(REGISTRATION_MODES).filter(([key]) => !key.startsWith("update_") || key === `update_${targetType}`).map(([key, item]) => (
             <option key={key} value={key}>
               {t(item.label)}
             </option>
@@ -43,7 +45,7 @@ export function FormRegistrationConfig({
       {mode !== "none" && (
         <>
           <p className="text-sm text-muted-foreground">
-            {t(
+            {t(mode.startsWith("update_") ? "As respostas atualizam os campos escolhidos deste cadastro. Campos em branco ou sem vínculo preservam os dados atuais. O link público não mostra informações já cadastradas." :
               "Cada resposta cria o cadastro no sistema. Documentos ou placas já cadastrados são identificados e seus dados são preservados. A resposta sempre fica disponível para conferência.",
             )}
           </p>
@@ -108,6 +110,7 @@ export function FormRegistrationConfig({
                         : t("Não preencher este campo")}
                     </option>
                     {questions
+                      .filter((q) => !mode.startsWith("update_") || ["text", "textarea", "phone", "email", "select"].includes(q.type))
                       .filter((q) =>
                         [
                           "text",
@@ -131,9 +134,7 @@ export function FormRegistrationConfig({
             </div>
           </details>
           <p className="text-xs text-muted-foreground">
-            {t(
-              "* Vincule a uma pergunta obrigatória. O cadastro será usado pelas rotinas habituais do sistema.",
-            )}
+            {t(mode.startsWith("update_") ? "Somente campos vinculados e respondidos são atualizados." : "* Vincule a uma pergunta obrigatória. O cadastro será usado pelas rotinas habituais do sistema.")}
           </p>
         </>
       )}

@@ -105,3 +105,5 @@ node scripts/guia-impacto.mjs v1.22.5..HEAD
 Cruza os arquivos que o release tocou com as rotas que cada seção documenta e com as rotas dos prints declarados, e responde: quais seções revisar, quais prints refazer e os comandos exatos pra atualizar só isso. É análise estática de diff, não custa nada e não lê o guia.
 
 Se a saída for "nada foi afetado", acabou. Detalhe importante: a ferramenta detecta que a **área** foi mexida, não *o que* mudou nela. Se o release alterou regra de negócio (validação nova, campo obrigatório, mensagem de erro diferente), o texto da seção precisa ser reescrito, não só o print.
+
+Formulários (03/12/2026): o capítulo t3-c05 publicado em `public/guia-tecnico/{index.html,guia.md,chunks.jsonl}` passou a explicar atualização de cliente/fornecedor existente, lista expansível, filtros/ordenação na busca e badge EDITADO. A fonte local `docs/guia-suporte/secoes/T3.html` não está neste checkout/repositório. Antes de regenerar o guia, incorporar esse trecho à fonte completa para preservá-lo.

@@ -46,6 +46,8 @@ export function useFormInbox(
   unread: boolean,
   offset: number,
   selectedId?: string | null,
+  sort = "newest",
+  edited = false,
 ) {
   const { companyId } = useUserCompany();
   const { user } = useAuth();
@@ -65,17 +67,20 @@ export function useFormInbox(
       status,
       unread,
       offset,
-    ],
+      sort,
+      edited,    ],
     enabled: !!companyId && !!user?.id && !!formId,
     queryFn: async () => {
       const { data, error } = await (supabase as any).rpc(
-        "forms_list_responses",
+        "forms_search_responses",
         {
           p_form: formId,
           p_search: debounced,
           p_status: status,
           p_unread: unread,
           p_offset: offset,
+          p_sort: sort,
+          p_edited: edited,
         },
       );
       if (error) throw error;
