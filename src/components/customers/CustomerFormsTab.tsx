@@ -182,6 +182,8 @@ function AllFormSubmissionsView({
       )}
 
       <ResponsiveModal
+        className="partner-forms-surface sm:max-w-6xl"
+        drawerClassName="partner-forms-surface"
         open={!!selected}
         onOpenChange={(open) => !open && setSelected(null)}
         title={t.feedAnswerTitle}
