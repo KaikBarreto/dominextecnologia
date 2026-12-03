@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 import type { ContractFinanceRule } from '@/lib/contract-billing';
 import type { ContractNfseAutoRule } from '@/lib/contract-nfse-auto';
 import { useToast } from '@/hooks/use-toast';
@@ -20,6 +21,7 @@ import type { ServiceOrderScheduleSlot } from '@/types/database';
 import { allOrNothingDeleteError, assertRowsAffected } from '@/lib/supabaseMutation';
 import {
   ScheduleConflictError,
+  isScheduleConflictError,
   normalizeScheduleBookingError,
 } from '@/lib/scheduleBooking';
 
@@ -3510,7 +3512,7 @@ export function useContracts() {
    * mesma montagem de equipamentos/plano/assignees do updateContract.
    */
   const renewContract = useMutation({
-    mutationFn: async (input: { id: string; extraMonths?: number }): Promise<{ addedCount: number; newUntil: string | null; skipped?: 'inactive' }> => {
+    mutationFn: async (input: { id: string; extraMonths?: number; overrideReason?: string }): Promise<{ addedCount: number; newUntil: string | null; skipped?: 'inactive' }> => {
       const { id } = input;
       const extraMonths = input.extraMonths ?? 12;
 
@@ -3535,15 +3537,6 @@ export function useContracts() {
       }
 
       const newHorizon = (current.horizon_months as number) + extraMonths;
-
-      // Estende o horizonte do contrato.
-      assertRowsAffected(
-        await supabase
-          .from('contracts')
-          .update({ horizon_months: newHorizon } as any, { count: 'exact' })
-          .eq('id', id),
-        'update',
-      );
 
       // A renovacao segue a referencia imutavel do contrato, nao a data
       // operacional reagendada. Antecipar/adiar uma visita individual nao pode
@@ -3669,12 +3662,17 @@ export function useContracts() {
         baseVisitIndex: baseIndex,
         oldRegenerableIds: [],
       });
-      const { createdCount: addedCount } = await regenerateContractVisitsAtomic({
-        payload: renewalPayload,
-        expectedOsCount: visits.length,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- migration adiciona a RPC antes da regeneração dos types
-        rpc: async (fn, params) => await supabase.rpc(fn as any, params),
+      const { data: renewalResult, error: renewalError } = await supabase.rpc('renew_contract_with_visits', {
+        p_contract_id: id,
+        p_expected_horizon: current.horizon_months as number,
+        p_new_horizon: newHorizon,
+        p_orders: renewalPayload.p_orders as unknown as Json,
+        p_override_justification: input.overrideReason?.trim() || undefined,
       });
+      if (renewalError) throw normalizeScheduleBookingError(renewalError);
+
+      const addedCount = Number((renewalResult as { created_count?: number } | null)?.created_count ?? 0);
+      assertAllVisitsPersisted(addedCount, visits.length);
 
       // Data final do contrato após a renovação (maior data entre as novas).
       let newUntil: string | null = lastScheduled;
@@ -3709,8 +3707,12 @@ export function useContracts() {
         description: `${result?.addedCount} nova(s) visita(s) geradas${untilLabel ? ` até ${untilLabel}` : ''}.`,
       });
     },
-    onError: (e: Error) =>
-      toast({ variant: 'destructive', title: 'Erro ao renovar contrato', description: getErrorMessage(e) }),
+    onError: (e: Error) => {
+      // Conflito tem recuperação própria na tela: manter o modal aberto e
+      // oferecer autorização auditada, quando a política da empresa permitir.
+      if (isScheduleConflictError(e)) return;
+      toast({ variant: 'destructive', title: 'Erro ao renovar contrato', description: getErrorMessage(e) });
+    },
   });
 
   /**

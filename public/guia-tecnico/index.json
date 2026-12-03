@@ -1,9 +1,9 @@
 {
  "documento": "Guia Técnico — Dominex",
  "descricao": "Manual completo da Dominex, sistema de gestão para empresas de serviço técnico em campo (refrigeração e climatização, elétrica, energia solar, CFTV, dedetização, elevadores e assistência técnica). Uma seção por área do sistema, na ordem da Trilha Domiflix. Cada chunk é auto-contido e pode ser recuperado isoladamente.",
- "gerado_em": "2026-11-30",
+ "gerado_em": "2026-12-03",
  "total_chunks": 717,
- "total_palavras": 167460,
+ "total_palavras": 167787,
  "chunks_por_tipo": {
   "visao_geral": 18,
   "capitulo": 210,

@@ -59,7 +59,7 @@
 
   <h3>Colunas da lista e ações</h3>
   <p>A tabela traz <span class="ui">Nº</span> (número sequencial por empresa), <span class="ui">Cliente</span> (com o rótulo <span class="ui">(prospecto)</span> quando não é cliente cadastrado, e a linha de visualizações embaixo), <span class="ui">Data</span>, <span class="ui">Custo</span>, <span class="ui">Valor</span>, <span class="ui">Margem</span>, <span class="ui">Status</span> e <span class="ui">Ações</span>. Custo e Margem aparecem em telas largas, para todo plano. A margem é a diferença entre valor e custo em porcentagem: selo verde a partir de 20%, amarelo entre 0% e 19%, vermelho quando o preço ficou abaixo do custo, e traço quando não há custo apurado. Quase todas as colunas ordenam ao toque no cabeçalho, e o rodapé tem paginação.</p>
-  <p>O menu de três pontinhos oferece: <span class="ui">Visualizar</span>, <span class="ui">Abrir proposta em nova guia</span> (pré-visualização, não conta como visualização do cliente), <span class="ui">Gerar link da proposta</span>, <span class="ui">Aprovar (registrar recebimento)</span> (só em Rascunho e Enviado), <span class="ui">Rejeitar</span> (só em Enviado), <span class="ui">Converter em OS</span> (só em Aprovado ainda não convertido), <span class="ui">Gerar cobrança</span> (com conta de recebimento ativa e cliente cadastrado), <span class="ui">Editar</span> em laranja e <span class="ui">Excluir</span> em vermelho. Quando o orçamento já gerou lançamento financeiro, aparece o selo <span class="ui">Recebido</span> ao lado.</p>
+  <p>O menu de três pontinhos oferece: <span class="ui">Visualizar</span>, <span class="ui">Abrir proposta em nova guia</span> (pré-visualização, não conta como visualização do cliente), <span class="ui">Gerar link da proposta</span>, <span class="ui">Aprovar (registrar recebimento)</span> (só em Rascunho e Enviado), <span class="ui">Rejeitar</span> (só em Enviado), <span class="ui">Gerar OS</span> (só em Aprovado ainda não convertido), <span class="ui">Abrir OS</span> (depois da conversão), <span class="ui">Gerar cobrança</span> (com conta de recebimento ativa e cliente cadastrado), <span class="ui">Editar</span> em laranja e <span class="ui">Excluir</span> em vermelho. Para facilitar o fluxo, <span class="ui">Gerar OS</span> e <span class="ui">Abrir OS</span> também aparecem como botões diretos na linha do orçamento. Quando o orçamento já gerou lançamento financeiro, aparece o selo <span class="ui">Recebido</span> ao lado.</p>
   <p>Ao excluir, a pergunta é <span class="ui">Excluir orçamento?</span> com o texto <span class="ui">Esta ação não pode ser desfeita.</span> Confirmando, aparece <span class="ui">Orçamento excluído!</span>.</p>
 
   <div class="perigo">Excluir o orçamento apaga o documento e invalida o link público que você já mandou ao cliente. Para só tirar da frente, deixe como Rejeitado ou Expirado e use o filtro de status.</div>
@@ -341,7 +341,7 @@
   </ul>
   <div class="dica">Esse contador é o melhor sinal de follow-up que existe: proposta com cinco visualizações e nenhuma resposta é cliente indeciso, hora de ligar. Proposta com zero visualização em três dias é link que não chegou, hora de reenviar.</div>
 
-  <h2>14. Aprovar e o que isso lança no financeiro de uma vez só; Converter em OS</h2>
+  <h2>14. Aprovar e o que isso lança no financeiro de uma vez só; Gerar OS</h2>
 
   <h3>Aprovar por dentro do sistema</h3>
   <p>A ação <span class="ui">Aprovar (registrar recebimento)</span> aparece em Rascunho e Enviado. Abre a janela <span class="ui">Aprovar Orçamento #</span> com a pergunta "Como o cliente pagou? Vamos lançar a receita e os custos no financeiro." Campos:</p>
@@ -368,8 +368,8 @@
   <div class="aviso">Aprovar pelo sistema é uma <b>via de mão única</b>: só dá para fazer uma vez por orçamento. Tentando de novo, o sistema recusa com <span class="ui">Lançamentos financeiros já foram gerados para este orçamento</span>. Se você errou o valor ou a conta, corrija os lançamentos direto no Financeiro; não dá para "desaprovar" e refazer.</div>
   <div class="aviso">Quando o <b>cliente</b> aprova pela proposta pública, o orçamento vira Aprovado mas <b>nenhum lançamento financeiro é criado</b>: a aprovação do cliente é a resposta comercial, e o dinheiro só entra no financeiro quando alguém de dentro usa <span class="ui">Aprovar (registrar recebimento)</span>. Depois que o cliente respondeu, essa ação some da lista (ela só existe em Rascunho e Enviado). Nesse caso, lance o recebimento direto no Financeiro ou gere uma cobrança.</div>
 
-  <h3>Converter em OS</h3>
-  <p>A ação <span class="ui">Converter em OS</span> só aparece em orçamento <b>Aprovado</b> ainda não convertido. Ela cria uma <b>Ordem de Serviço avulsa</b> com:</p>
+  <h3>Gerar OS</h3>
+  <p>O botão <span class="ui">Gerar OS</span> aparece diretamente na linha do orçamento <b>Aprovado</b> ainda não convertido e também fica disponível no menu de três pontinhos. Ele cria uma <b>Ordem de Serviço avulsa</b> com:</p>
   <ul>
     <li>o mesmo cliente do orçamento;</li>
     <li>o tipo de serviço do primeiro item de serviço do orçamento;</li>
@@ -377,6 +377,7 @@
     <li>valor igual ao preço final do orçamento;</li>
     <li>descrição <span class="ui">Convertido do Orçamento #</span> seguida do número, e as observações do orçamento copiadas.</li>
   </ul>
+  <p>Depois da conversão, o botão passa a ser <span class="ui">Abrir OS</span> e leva diretamente à ordem de serviço criada.</p>
   <p>Ao terminar aparece <span class="ui">Orçamento convertido!</span> com <span class="ui">OS criada com sucesso.</span>, e o orçamento passa ao status Convertido.</p>
 
   <div class="regra"><b>Orçamento comercial e consumo de estoque são registros diferentes.</b> Copiar materiais para o orçamento da OS não comprova uma saída física. Registre a movimentação pelo Estoque ou pelo recurso opcional <span class="ui">Consumo de estoque na OS</span>, quando habilitado.</div>

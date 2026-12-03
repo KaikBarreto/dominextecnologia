@@ -13,7 +13,7 @@ import {
   FileText, Plus, Search, Pencil, Trash2, Eye, CheckCircle2, XCircle,
   ExternalLink, DollarSign, ArrowRight, Settings2, TrendingUp,
   Wallet, BarChart3, FileEdit, Send, Clock, Boxes, Link2, CreditCard,
-  Undo2, Receipt, RotateCcw,
+  Undo2, Receipt, RotateCcw, Loader2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { NoticeBanner } from '@/components/ui/NoticeBanner';
@@ -595,6 +595,15 @@ function QuotesList({
       });
     }
 
+    if (q.converted_to_os_id) {
+      actions.push({
+        key: 'open-os',
+        label: tq.actionOpenOS,
+        icon: <ExternalLink className="h-4 w-4" />,
+        onClick: () => navigate(`/ordens-servico?os=${encodeURIComponent(q.converted_to_os_id!)}`),
+      });
+    }
+
     if (q.financial_transaction_id) {
       actions.push({
         key: 'view-transaction',
@@ -790,13 +799,46 @@ function QuotesList({
                     </div>
                   }
                   trailing={
-                    <Badge
-                      variant="secondary"
-                      className="text-[10px] px-2 py-0.5 whitespace-nowrap text-white border-0"
-                      style={{ backgroundColor: statusHex }}
-                    >
-                      {localizedStatusLabels[q.status] ?? q.status}
-                    </Badge>
+                    <div className="flex flex-col items-end gap-2">
+                      <Badge
+                        variant="secondary"
+                        className="text-[10px] px-2 py-0.5 whitespace-nowrap text-white border-0"
+                        style={{ backgroundColor: statusHex }}
+                      >
+                        {localizedStatusLabels[q.status] ?? q.status}
+                      </Badge>
+                      {canCreateOS && q.status === 'aprovado' && !q.converted_to_os_id && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="h-9 gap-1.5 px-3"
+                          title={tq.convertOsHint}
+                          disabled={isConverting}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setDistributingQuote(q);
+                          }}
+                        >
+                          {isConverting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArrowRight className="h-3.5 w-3.5" />}
+                          {tq.actionConvertOS}
+                        </Button>
+                      )}
+                      {q.converted_to_os_id && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-9 gap-1.5 px-3"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            navigate(`/ordens-servico?os=${encodeURIComponent(q.converted_to_os_id!)}`);
+                          }}
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          {tq.actionOpenOS}
+                        </Button>
+                      )}
+                    </div>
                   }
                 />
               );
@@ -892,6 +934,31 @@ function QuotesList({
                           <CreditCard className="h-3 w-3" /> {tq.chargeGeneratedBadge}
                         </Badge>
                       )}
+                      {canCreateOS && q.status === 'aprovado' && !q.converted_to_os_id && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="h-9 gap-1.5"
+                          title={tq.convertOsHint}
+                          disabled={isConverting}
+                          onClick={() => setDistributingQuote(q)}
+                        >
+                          {isConverting ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+                          {tq.actionConvertOS}
+                        </Button>
+                      )}
+                      {q.converted_to_os_id && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-9 gap-1.5"
+                          onClick={() => navigate(`/ordens-servico?os=${encodeURIComponent(q.converted_to_os_id!)}`)}
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                          {tq.actionOpenOS}
+                        </Button>
+                      )}
                       <RowActionsMenu
                         actions={[
                           { label: tq.actionView, icon: Eye, onClick: () => setViewQuote(q) },
@@ -927,6 +994,12 @@ function QuotesList({
                             onClick: () => setDistributingQuote(q),
                             disabled: isConverting,
                             hidden: !canCreateOS || !(q.status === 'aprovado' && !q.converted_to_os_id),
+                          },
+                          {
+                            label: tq.actionOpenOS,
+                            icon: ExternalLink,
+                            onClick: () => navigate(`/ordens-servico?os=${encodeURIComponent(q.converted_to_os_id!)}`),
+                            hidden: !q.converted_to_os_id,
                           },
                           {
                             label: tq.actionViewTransaction,

@@ -2501,6 +2501,8 @@ Abrindo a ação, a janela oferece duas escolhas: Faturar e receber (ou Receber 
 
 Depois de faturada, um selo aparece ao lado do código da OS em toda tela que lista a OS (tabela, lista do celular, card do kanban, painel da Agenda): Faturada (verde, com o valor lançado) quando há receita, ou Cobrança enviada (azul) quando existe uma cobrança viva. Cobrança viva tem prioridade sobre receita no selo, porque é a informação mais específica no momento.
 
+Ao abrir o resumo da OS, quem tem acesso à tela Financeiro também vê os valores separados em Faturado, Recebido e Pendente. Assim, é possível conferir quanto já entrou e quanto ainda falta receber sem sair da Ordem de Serviço. Para usuários sem acesso financeiro, esses valores permanecem ocultos.
+
 #### Receber a OS em partes e gerar recibo
 
 Em Faturar OS, aproveite os serviços e produtos do orçamento da OS ou informe seus itens e valores. É possível deixar o total a receber ou registrar quanto entrou agora. Por exemplo: para uma OS de R$ 3.300, receber R$ 2.600 mantém R$ 700 pendentes na mesma conta. Os próximos recebimentos usam esse saldo, sem criar outra dívida para a mesma OS.
@@ -2712,6 +2714,8 @@ Clicando num cartão da Agenda (ou num resultado da busca, ou em Ver detalhes na
 Ao lado do telefone do cliente, tanto numa OS quanto numa Tarefa, fica um ícone de WhatsApp que abre a conversa direto com aquele número, sem precisar copiar e colar. Ele só aparece quando o telefone cadastrado tem dígitos suficientes para formar um link válido.
 
 Para quem tem permissão de faturar, o resumo de uma OS também traz o botão Faturar OS e, quando já existe cobrança ou receita lançada, o selo Faturada ou Cobrança enviada ao lado do nome, exatamente como nas outras telas que mostram OS (tabela, lista do celular e kanban). Não é preciso abrir a Ordem de Serviço só para faturar: a agenda já resolve.
+
+Quem tem acesso à tela Financeiro também confere, no próprio resumo da Agenda, os valores Faturado, Recebido e Pendente da OS. O detalhamento mostra o que já foi pago e o saldo que falta receber; para usuários sem acesso financeiro, os valores não são exibidos.
 
 Quando a OS já teve material lançado nela, o resumo também mostra o bloco Materiais utilizados: cada linha traz o material, a quantidade, a unidade e o local de estoque de onde saiu, com o custo de cada linha e o Custo total ao final. Um material ainda não baixado do estoque aparece com o aviso Ainda não baixado do estoque. É a mesma informação que já aparecia na tela de Ordem de Serviço, agora também aqui, sem precisar sair da Agenda.
 
@@ -3544,6 +3548,20 @@ No celular, para caber na faixa de abas, três desses nomes aparecem encurtados:
 
 - Configurações: abre Configurações do Estoque, com as abas Grupos de material e Locais de estoque.
 
+#### Exportar materiais em PDF ou Excel
+
+Os botões Exportar PDF e Exportar Excel abrem uma janela de configuração antes de gerar o arquivo. Nela você escolhe quais materiais entram na exportação e marca apenas as colunas que precisa.
+
+- Abra a aba Estoque Atual e clique em Exportar PDF ou Exportar Excel.
+
+- Em Colunas do arquivo, marque as informações desejadas: Nome, Descrição, SKU, NCM, Categoria, Quantidade, Unidade, Estoque mínimo, Custo unitário, Venda unitária e Total.
+
+- Em Materiais, use a busca e marque os itens que devem aparecer. Os atalhos Selecionar todos e Desmarcar todos agilizam listas grandes.
+
+- Confirme no botão preto Exportar PDF ou Exportar Excel para baixar o arquivo.
+
+A exportação respeita o local de estoque selecionado. O PDF é indicado para impressão e envio; o Excel mantém números próprios para soma, filtro e conferência.
+
 ### 2. Cadastrar material: categoria/grupo, unidade, estoque mínimo e custo
 
 O botão Cadastrar Material (no celular, o botão flutuante "Material") abre a janela Novo Item de Estoque. Ao editar, o título vira Editar Item.
@@ -3555,6 +3573,7 @@ O botão Cadastrar Material (no celular, o botão flutuante "Material") abre a j
 | Grupo | Não | Diferente da categoria: o grupo é criado por você, tem uma cor própria e serve para organizar do seu jeito. O botão + ao lado do campo abre uma janela rápida só com Nome do grupo e Cor, sem precisar sair do cadastro do material. |
 | Fornecedor | Não | Não é mais texto livre: é um campo de busca ligado ao cadastro de fornecedores, com o botão + para cadastrar um novo sem sair da janela. Material cadastrado antes dessa mudança, sem fornecedor vinculado, mostra abaixo do campo o nome antigo digitado, só como referência. |
 | Descrição | Não | "Descrição detalhada do item..." |
+| NCM | Não | Código fiscal do material. Quando preenchido, pode ser incluído nas exportações em PDF e Excel. |
 | Quantidade | Não | Quantidade inicial. Ao cadastrar com quantidade maior que zero, o sistema registra uma entrada no local ativo, com a observação "Cadastro inicial", e o movimento aparece no Kardex. |
 | Unidade | Não | Unidade de medida (un, m, kg, L). Aparece nas listas e no relatório. |
 | Preço de Custo (R$) | Não | Quanto você paga. Alimenta o Valor investido e o custo em orçamento. A nota da tela é "Valor por unidade." |
@@ -3927,7 +3946,7 @@ Saldo atual é o saldo de agora, mesmo quando o período do relatório está no 
 | "O valor investido está diferente do que eu esperava" | Preço de custo desatualizado ou local filtrado | O valor usa o preço de custo cadastrado. Confira também qual depósito está selecionado na aba de local: o indicador reflete o local ativo. |
 | "Consigo importar meus materiais de uma planilha?" | Não existe importação em massa por planilha | Não existe importação de materiais por CSV ou Excel. O caminho mais próximo é o Importar XML (NF-e), que cria os itens a partir da nota do fornecedor e já registra a entrada. |
 | "Sumiu material e ninguém sabe explicar" | Falta olhar o Kardex | Abra Histórico de Materiais (Kardex) (no celular, a aba Histórico), filtre pelo material e leia as colunas de saldo inicial e final. A coluna Origem mostra se a saída veio de OS ou de fornecedor, a coluna Local mostra de qual depósito saiu (em transferência, o par origem → destino), e a coluna Usuário mostra quem lançou. |
-| "Excluí um material sem querer" | Exclusão remove o histórico dele | Excluir material remove também as movimentações dele e desvincula das listas de orçamento e de serviço. Não tem como desfazer. Para tirar de circulação sem perder histórico, zere o saldo e deixe o cadastro parado. |
+| "Excluí um material sem querer" | O material foi arquivado e pode ser restaurado | Abra Mostrar materiais excluídos, localize o item e use Restaurar material. A ação Excluir material tira o item das operações e de todos os locais, mas preserva o cadastro e o histórico. Dentro de um local específico, Remover deste local continua servindo para retirar o item apenas daquele estoque. |
 
 ### Perguntas frequentes
 
@@ -4055,7 +4074,7 @@ A virada para Expirado só é calculada quando alguém abre a tela de Orçamento
 
 A tabela traz Nº (número sequencial por empresa), Cliente (com o rótulo (prospecto) quando não é cliente cadastrado, e a linha de visualizações embaixo), Data, Custo, Valor, Margem, Status e Ações. Custo e Margem aparecem em telas largas, para todo plano. A margem é a diferença entre valor e custo em porcentagem: selo verde a partir de 20%, amarelo entre 0% e 19%, vermelho quando o preço ficou abaixo do custo, e traço quando não há custo apurado. Quase todas as colunas ordenam ao toque no cabeçalho, e o rodapé tem paginação.
 
-O menu de três pontinhos oferece: Visualizar, Abrir proposta em nova guia (pré-visualização, não conta como visualização do cliente), Gerar link da proposta, Aprovar (registrar recebimento) (só em Rascunho e Enviado), Rejeitar (só em Enviado), Converter em OS (só em Aprovado ainda não convertido), Gerar cobrança (com conta de recebimento ativa e cliente cadastrado), Editar em laranja e Excluir em vermelho. Quando o orçamento já gerou lançamento financeiro, aparece o selo Recebido ao lado.
+O menu de três pontinhos oferece: Visualizar, Abrir proposta em nova guia (pré-visualização, não conta como visualização do cliente), Gerar link da proposta, Aprovar (registrar recebimento) (só em Rascunho e Enviado), Rejeitar (só em Enviado), Gerar OS (só em Aprovado ainda não convertido), Abrir OS (depois da conversão), Gerar cobrança (com conta de recebimento ativa e cliente cadastrado), Editar em laranja e Excluir em vermelho. Para facilitar o fluxo, Gerar OS e Abrir OS também aparecem como botões diretos na linha do orçamento. Quando o orçamento já gerou lançamento financeiro, aparece o selo Recebido ao lado.
 
 Ao excluir, a pergunta é Excluir orçamento? com o texto Esta ação não pode ser desfeita. Confirmando, aparece Orçamento excluído!.
 
@@ -4387,7 +4406,7 @@ A mesma informação aparece no topo da janela Visualizar.
 
 Esse contador é o melhor sinal de follow-up que existe: proposta com cinco visualizações e nenhuma resposta é cliente indeciso, hora de ligar. Proposta com zero visualização em três dias é link que não chegou, hora de reenviar.
 
-### 14. Aprovar e o que isso lança no financeiro de uma vez só; Converter em OS
+### 14. Aprovar e o que isso lança no financeiro de uma vez só; Gerar OS
 
 #### Aprovar por dentro do sistema
 
@@ -4417,9 +4436,9 @@ Aprovar pelo sistema é uma via de mão única: só dá para fazer uma vez por o
 
 Quando o cliente aprova pela proposta pública, o orçamento vira Aprovado mas nenhum lançamento financeiro é criado: a aprovação do cliente é a resposta comercial, e o dinheiro só entra no financeiro quando alguém de dentro usa Aprovar (registrar recebimento). Depois que o cliente respondeu, essa ação some da lista (ela só existe em Rascunho e Enviado). Nesse caso, lance o recebimento direto no Financeiro ou gere uma cobrança.
 
-#### Converter em OS
+#### Gerar OS
 
-A ação Converter em OS só aparece em orçamento Aprovado ainda não convertido. Ela cria uma Ordem de Serviço avulsa com:
+O botão Gerar OS aparece diretamente na linha do orçamento Aprovado ainda não convertido e também fica disponível no menu de três pontinhos. Ele cria uma Ordem de Serviço avulsa com:
 
 - o mesmo cliente do orçamento;
 
@@ -4430,6 +4449,8 @@ A ação Converter em OS só aparece em orçamento Aprovado ainda não convertid
 - valor igual ao preço final do orçamento;
 
 - descrição Convertido do Orçamento # seguida do número, e as observações do orçamento copiadas.
+
+Depois da conversão, o botão passa a ser Abrir OS e leva diretamente à ordem de serviço criada.
 
 Ao terminar aparece Orçamento convertido! com OS criada com sucesso., e o orçamento passa ao status Convertido.
 
@@ -5545,19 +5566,15 @@ São quatro documentos, todos em PDF:
 | Dossiê PMOC | "Documento completo: capa + Termo de Responsabilidade Técnica + Certificado de Conformidade + Cronograma Anual." A capa tem visual padrão Dominex e não é editável. |
 | Planilha PMOC | "Identificação do ambiente, Responsável Técnico, relação dos equipamentos climatizados e o plano de manutenção com periodicidade (mensal, trimestral, semestral, anual) e mapa dos 12 meses." |
 
-#### Antes de gerar: as pendências
+#### Antes de gerar: pendências do documento selecionado
 
-[Print da tela: Aba Documentos do contrato PMOC - Clínica Vida & Saúde, com o cabeçalho trazendo o nome do contrato e os botões Editar contrato e Excluir contrato, a navegação lateral (Visão Geral, Ocorrências, Ambientes e Equipamentos, Histórico PMOC, Financeiro, Documentos selecionada, Cronograma), o alerta Dados faltando pra gerar documentos PMOC listando Razão social da empresa, CNPJ da empresa, Modalidade do RT, CFT/CREA do RT e Endereço do cliente, o interruptor Documentos no portal do cliente marcado Oculto, e os cards Dossiê PMOC (Não gerado) e Termo de Responsabilidade Técnica (Não gerado, com os botões Gerar TRT e Editar texto).]
+Selecione Dossiê PMOC, Termo de Responsabilidade Técnica, Certificado de Conformidade ou Planilha PMOC. A área à direita verifica somente os dados necessários para aquele documento e separa as pendências em dois grupos:
 
-Aba Documentos do contrato PMOC - Clínica Vida & Saúde: o alerta de dados faltando e os cards de cada documento, ainda não gerados.
+- Complete os dados obrigatórios deste documento: são informações sem as quais o arquivo não pode ser emitido. O botão de gerar ou atualizar fica indisponível até a correção. Entre os bloqueios possíveis estão CNPJ da empresa, cliente vinculado, Responsável Técnico e, conforme o documento, nome e modalidade do RT.
 
-Os quatro documentos só saem certos se três blocos de dados estiverem completos. Quando falta alguma coisa, a aba mostra no topo o alerta Dados faltando pra gerar documentos PMOC com "Cadastre os campos abaixo antes de gerar TRT/Dossiê pra que o PDF saia com os dados reais, e não com placeholder genérico." A lista traz link direto para o lugar de resolver. Os itens possíveis são:
+- Dados recomendados para um documento mais completo: melhoram o conteúdo do PDF, mas não impedem a emissão. Entre as recomendações possíveis estão CFT/CREA do RT, CNPJ/CPF do cliente e endereço do cliente. Na Planilha PMOC, nome e modalidade do RT também aparecem como recomendação.
 
-- Da empresa: Razão social da empresa e CNPJ da empresa, resolvidos em Configurações, aba Empresa.
-
-- Do Responsável Técnico: Nome do Responsável Técnico, Modalidade do RT e CFT/CREA do RT, resolvidos no cadastro de Responsáveis Técnicos.
-
-- Do cliente: Cliente vinculado ao contrato, CNPJ/CPF do cliente e Endereço do cliente, resolvidos no cadastro do cliente.
+Cada item mostra o dado que precisa de atenção e, quando disponível, traz um link direto para o cadastro correspondente. Depois de salvar a correção, volte à aba Documentos, selecione o documento e gere ou atualize a versão.
 
 Se você tentar gerar mesmo assim, cada erro tem uma mensagem própria com atalho. As principais:
 
@@ -5570,9 +5587,11 @@ Se você tentar gerar mesmo assim, cada erro tem uma mensagem própria com atalh
 | Endereço do cliente em branco | "O Certificado de Conformidade exige endereço do cliente. Edite o cadastro do cliente e preencha o endereço antes de gerar." |
 | Contrato não é PMOC | Editar o contrato e ligar a chave PMOC. |
 
-#### Gerar, versionar e baixar
+#### Gerar, atualizar, versionar e baixar
 
-Cada documento tem o botão de gerar (Gerar TRT, Gerar Certificado, Gerar Dossiê completo, Gerar Planilha PMOC) e, depois de gerado, o botão de baixar e o de Gerar nova versão. O bloco Histórico de versões guarda todas as versões emitidas, cada uma com data e botão Baixar.
+Cada documento tem o botão de gerar (Gerar TRT, Gerar Certificado, Gerar Dossiê completo, Gerar Planilha PMOC). Depois da primeira emissão, o mesmo botão passa a ser Atualizar TRT, Atualizar certificado, Atualizar dossiê ou Atualizar planilha.
+
+Ao atualizar, o sistema cria uma nova versão com os dados salvos mais recentes do contrato, do cliente e do Responsável Técnico. As versões anteriores continuam preservadas no Histórico de versões, cada uma com data e botão Baixar.
 
 O sistema não regera à toa: se nada mudou desde a última geração, a mensagem é PDF já estava atualizado com "Os dados não mudaram desde a última versão. Usando a versão atual." Quando gera de verdade, aparece Dossiê PMOC gerado! e "Versão 3 criada com sucesso."
 
@@ -5756,6 +5775,8 @@ A escolha é entre +6 meses e +12 meses, com 12 já selecionado. Abaixo o sistem
 
 Renovar não cria um contrato novo. É o MESMO contrato que ganha mais meses de horizonte, e o sistema gera só as visitas depois da última visita existente. Rodar a renovação duas vezes seguidas sem escolher mais meses não duplica nada: aparece Nada a gerar com "O contrato já está estendido até a última visita." Deu certo, a mensagem é Contrato renovado! com "12 nova(s) visita(s) geradas até 31/12/2027."
 
+Prazo e novas visitas são salvos juntos: se houver falha ou conflito de agenda, o horizonte do contrato não fica parcialmente alterado. Quando a empresa estiver com Permitir agendamentos conflitantes ativado, o sistema mostra os conflitos antes de concluir e permite autorizar a renovação com uma justificativa registrada.
+
 Renovar contrato que não está ativo não faz nada: aparece Contrato inativo com "Reative o contrato antes de renovar."
 
 #### Pausar e retomar
@@ -5779,7 +5800,7 @@ Exclusão de contrato, o que some e o que fica.
 | "Não acho o PMOC no menu" | Não existe menu PMOC | PMOC é um tipo de contrato. Vá em Contratos e use o filtro Tipo marcando PMOC. Se a tela Contratos não abre, é o módulo de contratos que não está contratado. |
 | "Criei o contrato e não apareceu OS nenhuma na agenda" | Contrato criado como pausado, ou plano só com atividades eventuais | Confira se o contrato está Ativo: só contrato ativo gera visitas. Se estiver ativo e mesmo assim vazio, veja se todas as atividades do plano estão marcadas como Eventual, que não entra no cronograma. Na aba Cronograma existe o botão Gerar OSs deste contrato agora. |
 | "Onde eu converto o orçamento aprovado em contrato?" | Essa conversão não existe | Contrato é sempre criado manualmente em Contratos → Novo Contrato. Orçamento converte em ordem de serviço, não em contrato. |
-| "O PDF do dossiê saiu com os dados errados / com colchetes" | Falta algum dado obrigatório da empresa, do RT ou do cliente | Abra a aba Documentos do contrato: o alerta Dados faltando pra gerar documentos PMOC lista exatamente o que falta, com link para resolver. Complete e gere uma versão nova. |
+| "O PDF do dossiê saiu com os dados errados / com colchetes" | O PDF é antigo ou falta algum dado da empresa, do RT ou do cliente | Abra a aba Documentos, selecione Dossiê PMOC e confira os bloqueios e recomendações exibidos para esse documento. Salve os dados necessários e clique em Atualizar dossiê. A nova versão usa as informações salvas e a anterior continua no histórico. |
 | "Gerei os documentos mas meu cliente não vê no portal" | O interruptor de portal está oculto | Na aba Documentos do contrato, clique em Liberar documentos no portal do cliente. Ele nasce desligado. |
 | "O PDF saiu com uma linha em branco no lugar da assinatura" | O RT não tem imagem de assinatura cadastrada | Isso é proposital: o documento sai para assinar à mão. Para sair assinado, cadastre a assinatura do RT (foto da assinatura no papel é o recomendado) e gere uma nova versão. |
 | "Não acho a tela de Responsáveis Técnicos" | Ela vive dentro de Configurações de Contrato | Vá em Contratos → botão Configurações de Contrato → aba Responsáveis Técnicos. |

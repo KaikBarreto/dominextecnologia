@@ -31,6 +31,23 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.43.7',
+    date: '3 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Renovação de contrato sem alteração parcial',
+        category: 'correcao',
+        description: 'Ao renovar um contrato, o novo prazo e as novas visitas agora são salvos juntos. Se houver conflito de agenda ou outra falha, nada é alterado. Quando a empresa permite conflitos, a tela oferece a autorização com justificativa registrada.',
+      },
+      {
+        title: 'Orçamento aprovado com acesso direto à ordem de serviço',
+        category: 'melhoria',
+        description: 'A ação “Gerar OS” agora aparece diretamente no orçamento aprovado. Depois da conversão, a mesma área mostra “Abrir OS”, reduzindo cliques e deixando claro o próximo passo.',
+      },
+    ],
+  },
+  {
     version: '1.43.6',
     date: '3 de dezembro de 2026',
     type: 'patch',

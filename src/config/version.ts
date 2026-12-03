@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.43.6";
+export const APP_VERSION = "1.43.7";
 
 export const VERSION_NOTES =
-  "Os documentos do PMOC agora podem ser atualizados com as informações mais recentes salvas no contrato, com orientações mais claras sobre o que falta preencher.";
+  "A renovação de contratos agora é segura em caso de conflito de agenda, e a ação de gerar ou abrir a OS ficou visível nos orçamentos aprovados.";

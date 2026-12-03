@@ -30,6 +30,8 @@ let isMobileMock = false;
 let canPlanMock = true;
 let serviceOrdersLoading = false;
 let serviceOrdersError: Error | null = null;
+let companySettingsMock: Record<string, unknown> = {};
+const renewContractMutateAsync = vi.fn();
 
 vi.mock('react-router-dom', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-router-dom')>();
@@ -123,7 +125,7 @@ vi.mock('@/hooks/useContracts', () => ({
   useContracts: () => ({
     deleteContract: { mutateAsync: vi.fn() },
     applyFinancialLinksToContractParcels: { mutateAsync: vi.fn() },
-    renewContract: { mutateAsync: vi.fn() },
+    renewContract: { mutateAsync: renewContractMutateAsync },
     contracts: [],
   }),
   getFrequencyLabel: () => 'Mensal',
@@ -159,7 +161,7 @@ vi.mock('@/hooks/useFinancialAccounts', () => ({
 }));
 
 vi.mock('@/hooks/useCompanySettings', () => ({
-  useCompanySettings: () => ({ settings: {} }),
+  useCompanySettings: () => ({ settings: companySettingsMock }),
 }));
 
 vi.mock('@/hooks/useCompanyModules', () => ({
@@ -261,6 +263,22 @@ function keydown(el: HTMLElement, key: string) {
   });
 }
 
+async function clickAsync(el: HTMLElement) {
+  await act(async () => {
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await Promise.resolve();
+  });
+}
+
+function changeTextarea(textarea: HTMLTextAreaElement, value: string) {
+  act(() => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+    setter?.call(textarea, value);
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    textarea.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
 beforeEach(() => {
   baseContract.service_orders = [];
   mockServiceOrders.splice(0);
@@ -270,6 +288,8 @@ beforeEach(() => {
   canPlanMock = true;
   serviceOrdersLoading = false;
   serviceOrdersError = null;
+  companySettingsMock = {};
+  renewContractMutateAsync.mockReset();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -459,6 +479,62 @@ describe('ContractDetail — planejamento individual da visita', () => {
     expect(document.body.textContent).toMatch(/vincular os existente ao contrato/i);
     expect(document.body.textContent).toContain('OS #99');
     expect(document.body.textContent).toMatch(/data original: 09\/11\/2026/i);
+  });
+});
+
+describe('ContractDetail — renovação atômica com recuperação de conflito', () => {
+  it('mantém a renovação aberta no conflito e reenvia a justificativa autorizada', async () => {
+    const { ScheduleConflictError } = await import('@/lib/scheduleBooking');
+    companySettingsMock = { allow_schedule_conflicts: true };
+    renewContractMutateAsync
+      .mockRejectedValueOnce(new ScheduleConflictError([{ service_order_id: 'os-conflict', order_number: 81 }]))
+      .mockResolvedValueOnce({ addedCount: 12, newUntil: '2027-12-01' });
+
+    mount();
+    const openRenewal = qAll('button').find(button => /renovar \/ estender/i.test(button.textContent || ''));
+    expect(openRenewal).toBeTruthy();
+    click(openRenewal!);
+
+    const confirmRenewal = qAll('button').find(button => /renovar \+12 meses/i.test(button.textContent || ''));
+    expect(confirmRenewal).toBeTruthy();
+    await clickAsync(confirmRenewal!);
+
+    expect(document.body.textContent).toMatch(/conflito de agenda/i);
+    expect(document.body.textContent).toMatch(/renovar \+12 meses/i);
+    expect(renewContractMutateAsync).toHaveBeenNthCalledWith(1, {
+      id: 'contract-1',
+      extraMonths: 12,
+      overrideReason: undefined,
+    });
+
+    const reason = 'Atendimento autorizado pelo responsável operacional.';
+    const textarea = q('#schedule-conflict-reason') as HTMLTextAreaElement;
+    expect(textarea).toBeTruthy();
+    changeTextarea(textarea, reason);
+
+    const authorize = qAll('button').find(button => /autorizar conflito/i.test(button.textContent || ''));
+    expect(authorize).toBeTruthy();
+    expect((authorize as HTMLButtonElement).disabled).toBe(false);
+    await clickAsync(authorize!);
+
+    expect(renewContractMutateAsync).toHaveBeenNthCalledWith(2, {
+      id: 'contract-1',
+      extraMonths: 12,
+      overrideReason: reason,
+    });
+    expect(document.body.textContent).not.toMatch(/conflito de agenda/i);
+  });
+
+  it('não oferece autorização quando a política da empresa bloqueia conflitos', async () => {
+    const { ScheduleConflictError } = await import('@/lib/scheduleBooking');
+    renewContractMutateAsync.mockRejectedValueOnce(new ScheduleConflictError());
+
+    mount();
+    click(qAll('button').find(button => /renovar \/ estender/i.test(button.textContent || ''))!);
+    await clickAsync(qAll('button').find(button => /renovar \+12 meses/i.test(button.textContent || ''))!);
+
+    expect(document.body.textContent).toMatch(/empresa não permite agendamentos conflitantes/i);
+    expect(qAll('button').some(button => /autorizar conflito/i.test(button.textContent || ''))).toBe(false);
   });
 });
 

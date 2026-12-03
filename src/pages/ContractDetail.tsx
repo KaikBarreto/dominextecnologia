@@ -92,6 +92,8 @@ import { ServiceOrderFormDialog, type ServiceOrderFormData } from '@/components/
 import { OsPmocDocumentsDialog } from '@/components/service-orders/OsPmocDocumentsDialog';
 import { canGenerateOsPmocDocuments } from '@/lib/osPmocDocuments';
 import { LinkExistingServiceOrderDialog } from '@/components/service-orders/LinkExistingServiceOrderDialog';
+import { ScheduleConflictDialog } from '@/components/schedule/ScheduleConflictDialog';
+import { isScheduleConflictError, type ScheduleConflictError } from '@/lib/scheduleBooking';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
@@ -292,6 +294,7 @@ export default function ContractDetail() {
   const [showEditForm, setShowEditForm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isRenewing, setIsRenewing] = useState(false);
+  const [renewalConflict, setRenewalConflict] = useState<ScheduleConflictError | null>(null);
   const [deleteConfirmed, setDeleteConfirmed] = useState(false);
   const [recDescription, setRecDescription] = useState('');
   const [recAmount, setRecAmount] = useState('');
@@ -1471,20 +1474,25 @@ export default function ContractDetail() {
     navigate('/contratos');
   };
 
-  const handleRenewContract = async () => {
-    if (!contract || !id) return;
+  const handleRenewContract = async (overrideReason?: string) => {
+    if (!contract || !id || isRenewing) return;
     setIsRenewing(true);
     try {
       // Renovação assistida: estende o MESMO contrato e gera só o tail novo de
       // visitas (datas após a última existente). Não cria contrato novo nem
       // duplica visitas. O hook centraliza a regra (motor único + idempotência).
-      await renewContract.mutateAsync({ id, extraMonths: renewExtraMonths });
+      await renewContract.mutateAsync({ id, extraMonths: renewExtraMonths, overrideReason });
       queryClient.invalidateQueries({ queryKey: ['contract-detail', id] });
-    } catch {
-      // Toast de erro já exibido pelo hook.
+      setRenewalConflict(null);
+      setShowRenewDialog(false);
+    } catch (error) {
+      if (isScheduleConflictError(error)) {
+        setRenewalConflict(error);
+      }
+      // Erros sem recuperação já exibem toast no hook. Em conflito, o diálogo
+      // abaixo mantém a escolha de meses e explica o próximo passo.
     } finally {
       setIsRenewing(false);
-      setShowRenewDialog(false);
     }
   };
 
@@ -3591,7 +3599,15 @@ export default function ContractDetail() {
       {/* Renew / Estender — estende ESTE contrato e gera o próximo ciclo de
           visitas (sem criar contrato novo). Mobile = drawer de baixo via
           ResponsiveModal. Escolha de +6 / +12 meses (default 12). */}
-      <ResponsiveModal open={showRenewDialog} onOpenChange={setShowRenewDialog} title={td.renew.title}>
+      <ResponsiveModal
+        open={showRenewDialog}
+        onOpenChange={(open) => {
+          if (isRenewing) return;
+          setShowRenewDialog(open);
+          if (!open) setRenewalConflict(null);
+        }}
+        title={td.renew.title}
+      >
         <div className="space-y-4 p-1">
           <p className="text-sm text-muted-foreground break-words">
             {td.renew.desc}
@@ -3620,13 +3636,22 @@ export default function ContractDetail() {
             <Button variant="outline" className="min-h-11 active:scale-[0.98] transition-transform rounded-xl" onClick={() => setShowRenewDialog(false)} disabled={isRenewing}>
               {td.renew.cancelBtn}
             </Button>
-            <Button className="min-h-11 active:scale-[0.98] transition-transform rounded-xl" onClick={handleRenewContract} disabled={isRenewing}>
+            <Button className="min-h-11 active:scale-[0.98] transition-transform rounded-xl" onClick={() => handleRenewContract()} disabled={isRenewing}>
               {isRenewing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}
               {td.renew.renewBtn.replace('{n}', String(renewExtraMonths))}
             </Button>
           </div>
         </div>
       </ResponsiveModal>
+
+      <ScheduleConflictDialog
+        open={renewalConflict !== null}
+        conflicts={renewalConflict?.conflicts ?? []}
+        canOverride={companySettings?.allow_schedule_conflicts === true}
+        isLoading={isRenewing}
+        onCancel={() => setRenewalConflict(null)}
+        onOverride={(reason) => handleRenewContract(reason)}
+      />
 
       {/* Edit contract */}
       <ContractFormDialog open={showEditForm} onOpenChange={setShowEditForm} editContract={contract} onCreated={(newId) => { if (newId !== id) navigate(`/contratos/${newId}`); else queryClient.invalidateQueries({ queryKey: ['contract-detail'] }); }} />

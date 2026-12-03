@@ -22444,6 +22444,16 @@ export type Database = {
         }
         Returns: Json
       }
+      renew_contract_with_visits: {
+        Args: {
+          p_contract_id: string
+          p_expected_horizon: number
+          p_new_horizon: number
+          p_orders: Json
+          p_override_justification?: string
+        }
+        Returns: Json
+      }
       regenerate_pmoc_token: {
         Args: { p_contract_id: string }
         Returns: string
