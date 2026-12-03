@@ -1,3 +1,4 @@
+import {FormUnreadDot} from "@/components/forms/FormUnreadDot";
 import {
   LayoutDashboard,
   ClipboardList,
@@ -539,7 +540,7 @@ export function SidebarMenuContent() {
                         )}
                       >
                         {tMenu(item.title)}
-                      </span>
+                      </span>{item.path==="/clientes"&&<FormUnreadDot className="ml-auto"/>}
                     </NavLink>
               );
             })}

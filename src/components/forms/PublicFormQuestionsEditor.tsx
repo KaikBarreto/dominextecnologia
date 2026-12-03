@@ -36,7 +36,7 @@ const TYPE_GROUPS: { key: 'typeGroupText' | 'typeGroupNumber' | 'typeGroupChoice
   { key: 'typeGroupText', types: ['text', 'textarea'] },
   { key: 'typeGroupNumber', types: ['number', 'rating'] },
   { key: 'typeGroupChoice', types: ['boolean', 'select', 'multiselect'] },
-  { key: 'typeGroupOther', types: ['date', 'photo', 'signature'] },
+  { key: 'typeGroupOther', types: ['date', 'photo', 'file', 'signature'] },
 ];
 
 function newDraft(): PublicFormQuestionDraft {

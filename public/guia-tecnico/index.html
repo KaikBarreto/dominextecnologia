@@ -250,7 +250,7 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
       <div class="ficha"><div class="n">07</div><div class="l">Fases</div></div>
     </div>
     <div class="meta-doc">
-      <b>Versão do sistema</b> v1.43.7 &nbsp;·&nbsp; <b>Atualizado em</b> 03 de dezembro de 2026
+      <b>Versão do sistema</b> v1.43.8 &nbsp;·&nbsp; <b>Atualizado em</b> 03 de dezembro de 2026
     </div>
   </div>
 </header>
@@ -1847,60 +1847,18 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
     Excluir uma origem não apaga a origem dos clientes que já a tinham. O cliente continua mostrando o texto antigo no campo <span class="ui">Origem</span>, e esse valor segue aparecendo na lista de escolha daquele cliente específico para não se perder. O que some é a opção para novos cadastros.
   </div>
 
-  <h2>5. Formulários de captação: gerar o link público de cadastro pra colocar na bio</h2>
-
-  <p>Formulário de captação é uma página pública, sem login, onde o próprio cliente preenche os dados dele e cai direto na sua base. É o link para colocar na bio do Instagram, no WhatsApp Business, num QR Code de balcão ou num anúncio. Para abrir: na tela <span class="ui">Clientes</span>, botão de prancheta no topo (no celular, botão <span class="ui">Formulários</span>). Abre a janela <span class="ui">Formulários de captação</span>, com o subtítulo "Links públicos para o cliente se cadastrar sozinho." e o botão <span class="ui">Novo formulário</span> no rodapé.</p>
-
-  <h3>Criar um formulário: três abas</h3>
-  <figure>
-    <img src="img/t3-formularios-captacao.jpg" alt="Janela Formulários de captação, no estado sem nenhum formulário criado: ícone de prancheta, a mensagem Nenhum formulário ainda, o texto Crie um link público para receber cadastros de novos clientes, e o botão Novo formulário no rodapé." loading="lazy" decoding="async">
-    <figcaption>Janela Formulários de captação, no estado inicial, antes de criar o primeiro link.</figcaption>
-  </figure>
-  <p><b>Aba Geral</b></p>
-  <ul>
-    <li><span class="ui">Título</span>: obrigatório. É o texto grande no topo da página pública. Exemplo sugerido: "Cadastro de novos clientes". Salvar sem título mostra <span class="ui">Informe um título para o formulário</span>.</li>
-    <li><span class="ui">Descrição (opcional)</span>: texto que aparece abaixo do título na página pública.</li>
-    <li><span class="ui">Formulário ativo</span>: chave liga e desliga. Desligado, o link para de aceitar cadastros sem precisar apagar nada.</li>
-    <li><span class="ui">Expira em (opcional)</span>: data e hora. Depois dela o link deixa de aceitar cadastros.</li>
-  </ul>
-
-  <p><b>Aba Campos</b></p>
-  <figure>
-    <img src="img/t3-formulario-captacao-campos.jpg" alt="Aba Campos da janela Novo formulário de captação, com a lista de campos (Nome, Tipo de cliente PF/PJ, CPF/CNPJ, E-mail, Telefone, Celular, Razão social, Nome fantasia, CEP, Endereço, Número... até Foto, por último), cada um com duas chaves lado a lado, Exibir e Obrigatório. Só o campo Nome está com as duas chaves ligadas." loading="lazy" decoding="async">
-    <figcaption>Aba Campos do formulário de captação: cada campo tem as chaves Exibir e Obrigatório, e só Nome nasce ligado.</figcaption>
-  </figure>
-  <p>Lista os 17 campos que podem aparecer na página pública, cada um com duas chaves: <span class="ui">Exibir</span> e <span class="ui">Obrigatório</span>. Os campos disponíveis são: Nome, Tipo de cliente (PF/PJ), CPF / CNPJ, E-mail, Telefone, Celular, Razão social, Nome fantasia, CEP, Endereço, Número, Bairro, Complemento, Cidade, Estado (UF), Observações e Foto (o visitante pode tirar a foto pela câmera do celular ou escolher da galeria).</p>
-  <p>Formulário novo já nasce com <span class="ui">Nome</span> exibido e obrigatório, e todo o resto desligado. Marcar <span class="ui">Obrigatório</span> só faz efeito se o campo estiver exibido. Se você desligar todos, ao salvar aparece <span class="ui">Habilite ao menos um campo do formulário</span>.</p>
-
-  <p><b>Aba LGPD</b></p>
-  <ul>
-    <li><span class="ui">Exigir consentimento</span>: vem ligado. O cliente precisa marcar a caixa de aceite antes de enviar.</li>
-    <li><span class="ui">Texto do consentimento</span>: se deixar em branco, o sistema usa o texto padrão "Autorizo o contato e o tratamento dos meus dados para fins de atendimento, conforme a Lei Geral de Proteção de Dados (LGPD)."</li>
-  </ul>
-
-  <h3>Gerar e compartilhar o link</h3>
-  <p>O link só existe depois que o formulário é salvo. Tentando copiar antes, aparece <span class="ui">Salve o formulário primeiro</span> com a explicação "O link é gerado depois que o formulário é criado.". Depois de salvo, o botão <span class="ui">Gerar e copiar link</span> (no rodapé da janela de edição) e o ícone de corrente na lista copiam um endereço no formato <code>/cadastro/nome-do-formulario-codigo</code>. Aparece <span class="ui">Link gerado e copiado!</span>.</p>
-
-  <p>Na lista, cada formulário mostra o título, um selo de situação e o total de cadastros recebidos. Os selos são <span class="ui">Ativo</span>, <span class="ui">Inativo</span> (chave desligada) e <span class="ui">Expirado</span> (a data de expiração passou; a chave fica travada). Excluir mostra "Tem certeza que deseja excluir "TÍTULO"? O link deixará de funcionar."</p>
-
-  <h3>O que o cliente vê no link</h3>
-  <p>A página pública abre com a marca da sua empresa (logo e cor, se você usa identidade própria), o título e a descrição do formulário, os campos que você habilitou e a caixa de aceite. O botão é <span class="ui">Enviar cadastro</span>. Deu certo, aparece <span class="ui">Cadastro enviado com sucesso</span> e "Recebemos seus dados. Em breve entraremos em contato.".</p>
-  <p>Mensagens que o visitante pode ver:</p>
-  <ul>
-    <li><span class="ui">Preencha os campos obrigatórios.</span></li>
-    <li><span class="ui">É preciso aceitar os termos para enviar.</span></li>
-    <li><span class="ui">Formulário não encontrado</span>, com "Confira o link e tente novamente." quando o código não existe.</li>
-    <li><span class="ui">Formulário indisponível</span>, com "Este formulário não está mais disponível." quando o formulário está desligado, expirado ou atingiu o limite.</li>
-    <li><span class="ui">Muitas tentativas. Tente novamente mais tarde.</span> quando o mesmo dispositivo tenta demais.</li>
-  </ul>
-
-  <div class="regra">
-    O sistema tem proteção contra abuso no formulário público: no máximo 5 envios em 10 minutos para o mesmo formulário vindos do mesmo dispositivo, e no máximo 30 envios por dia daquele dispositivo. A validação de e-mail, CPF, CNPJ, telefone e CEP acontece no servidor, não só na tela, então dado inválido não entra na base mesmo que alguém tente burlar a página.
-  </div>
-
-  <div class="dica">
-    Cliente que entrou por formulário público aparece na sua base com a origem gravada como <span class="ui">public_form</span>. É assim que você separa quem chegou sozinho de quem você prospectou.
-  </div>
+  <h2>5. Formulários: receber cadastros e respostas por link</h2>
+  <p>Na tela <span class="ui">Clientes e Fornecedores</span>, abra <span class="ui">Formulários</span>. Crie um formulário de captação para receber novos clientes ou um formulário genérico para perguntas personalizadas. Na ficha de um cliente ou fornecedor, a última aba <span class="ui">Formulários</span> permite criar links e acompanhar respostas vinculadas àquele cadastro.</p>
+  <h3>Criar, configurar e compartilhar</h3>
+  <ol><li>Clique em <span class="ui">Novo formulário</span>, informe título, instruções e escolha a finalidade. A captação cria clientes; o genérico apenas recebe respostas, a menos que você configure outro destino.</li><li>Escolha os dados de contato e adicione perguntas personalizadas. Marque as obrigatórias e confira a prévia.</li><li>Para cadastrar fornecedores, escolha formulário genérico e, em <span class="ui">O que acontece após o envio?</span>, selecione <span class="ui">Cadastrar fornecedor</span>. Clique em <span class="ui">Adicionar perguntas do cadastro</span> e confira o vínculo de nome, CPF/CNPJ, telefone, e-mail e endereço. Nome e documento devem vir de perguntas obrigatórias.</li><li>Configure recebimento ativo, autorização, limite e prazo conforme a finalidade. Salve e copie o link pelo ícone de corrente. Envie pelo WhatsApp ou canal de atendimento.</li></ol>
+  <p>Para várias pessoas responderem ao mesmo formulário, compartilhe o mesmo link e deixe prazo e limite de respostas vazios. O endereço usa o título e um código curto em <code>/formularios/:codigo</code>. Links antigos continuam funcionando. Um link de uma ficha associa a resposta ao cadastro, mas pode ser repassado e não comprova a identidade de quem respondeu.</p>
+  <h3>Foto e arquivo nas perguntas</h3>
+  <p>O tipo <span class="ui">Foto</span> aceita JPG, PNG ou WebP. O tipo <span class="ui">Arquivo (PDF ou imagem)</span> também aceita PDF, até 5 MB por pergunta. Os novos anexos são privados e podem ser abertos por quem tem acesso à resposta. As assinaturas e fotos legadas continuam disponíveis.</p>
+  <h3>Consultar e organizar as respostas</h3>
+  <p>Abra <span class="ui">Respostas</span>, busque pelo nome ou conteúdo e filtre por status ou respostas não vistas. Selecione um item para consultar o detalhe; no celular, use <span class="ui">Respostas</span> para retornar à lista. Os status da equipe são <span class="ui">Em aberto</span>, <span class="ui">Em análise</span>, <span class="ui">Concluído</span> e <span class="ui">Arquivado</span>.</p>
+  <p>A bolinha vermelha no menu e na lista indica respostas que você ainda não viu. O criador do formulário também recebe aviso no sininho. Abrir a resposta marca sua leitura individual, sem mudar o status da equipe.</p>
+  <p>Em <span class="ui">Corrigir</span>, ajuste os dados e informe o motivo. O selo <span class="ui">Editado após envio</span> preserva o envio original e permite consultar responsável, data e mudanças. A correção da resposta não reescreve automaticamente o cadastro gerado; altere esse cadastro na sua ficha quando necessário.</p>
+  <p>Excluir exige confirmação. A resposta e o acesso aos anexos são removidos, mas os cadastros gerados permanecem no sistema. Pause o formulário quando quiser impedir novos envios sem apagar o histórico.</p>
 
   <h2>6. Detalhe do cliente: Geral, Equipamentos, Histórico, Tarefas, Contratos, Financeiro</h2>
 

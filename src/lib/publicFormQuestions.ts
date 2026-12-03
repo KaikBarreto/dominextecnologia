@@ -14,12 +14,12 @@
 
 import {
   Type, AlignLeft, Hash, CheckSquare, ListChecks, List, Calendar, Camera,
-  PenLine, Star, type LucideIcon,
+  PenLine, Star, FileUp, type LucideIcon,
 } from 'lucide-react';
 
 export const PUBLIC_FORM_QUESTION_TYPES_VALUES = [
   'text', 'textarea', 'number', 'boolean', 'select',
-  'multiselect', 'date', 'photo', 'signature', 'rating',
+  'multiselect', 'date', 'photo', 'file', 'signature', 'rating',
 ] as const;
 
 export type PublicFormQuestionType = typeof PUBLIC_FORM_QUESTION_TYPES_VALUES[number];
@@ -44,6 +44,7 @@ export const PUBLIC_FORM_QUESTION_TYPES: PublicFormQuestionTypeMeta[] = [
   { value: 'multiselect', label: 'Múltipla escolha', icon: ListChecks, hasOptions: true, isUpload: false },
   { value: 'date', label: 'Data', icon: Calendar, hasOptions: false, isUpload: false },
   { value: 'photo', label: 'Foto', icon: Camera, hasOptions: false, isUpload: true },
+  { value: 'file', label: 'Arquivo (PDF ou imagem)', icon: FileUp, hasOptions: false, isUpload: true },
   { value: 'signature', label: 'Assinatura', icon: PenLine, hasOptions: false, isUpload: true },
   { value: 'rating', label: 'Nota (0 a 10)', icon: Star, hasOptions: false, isUpload: false },
 ];
@@ -85,6 +86,7 @@ export const STORAGE_PUBLIC_URL_PREFIX =
  */
 export function isAllowedUploadUrl(value: unknown): value is string {
   if (typeof value !== 'string') return false;
+  if (/^form-file:[0-9a-f-]{36}$/.test(value)) return true;
   if (value.length === 0 || value.length > MAX_UPLOAD_URL_LENGTH) return false;
   if (value.includes('..')) return false;
   return value.startsWith(STORAGE_PUBLIC_URL_PREFIX);
@@ -185,6 +187,7 @@ export function validatePublicFormAnswers(
         }
         break;
       }
+      case 'file':
       case 'photo':
       case 'signature': {
         if (!isAllowedUploadUrl(value)) {

@@ -234,6 +234,7 @@ export default function PublicLeadCapture() {
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const honeypotRef = useRef('');
+  const requestId=useRef(crypto.randomUUID());
 
   // ── Perguntas personalizadas ──
   // `answers` guarda o valor bruto por question.id; `answerError` é o PRIMEIRO
@@ -503,6 +504,7 @@ export default function PublicLeadCapture() {
       const { data, error } = await supabaseAnon.functions.invoke('lead-capture-submit', {
         body: {
           short_code: shortCode,
+          request_id:requestId.current,
           fields,
           consent: form.require_consent ? consent : true,
           answers: buildAnswersPayload(questions, answers),
@@ -760,6 +762,7 @@ export default function PublicLeadCapture() {
                 {questions.map((question) => (
                   <PublicFormQuestionField
                     key={question.id}
+                    uploadToken={shortCode}
                     question={question}
                     value={answers[question.id]}
                     onChange={(v) => setAnswer(question.id, v)}

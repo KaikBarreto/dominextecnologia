@@ -1,4 +1,5 @@
 import '@/components/forms/partner-forms.css';
+import {FormRegistrationConfig} from '@/components/forms/FormRegistrationConfig';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Check, ChevronLeft, ChevronRight, ClipboardList, Link2, Loader2, UserPlus } from 'lucide-react';
@@ -104,6 +105,8 @@ export function LeadCaptureFormDialog({
   const [showStepError, setShowStepError] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [registrationMode,setRegistrationMode]=useState('none');
+  const [registrationMapping,setRegistrationMapping]=useState<Record<string,string>>({});
   const [purpose, setPurpose] = useState<FormPurpose>('lead');
   const [showInPortal, setShowInPortal] = useState(false);
   const [isActive, setIsActive] = useState(true);
@@ -135,6 +138,7 @@ export function LeadCaptureFormDialog({
     setStep(0);
     setMaxStepReached(form ? LAST_STEP : 0);
     setShowStepError(false);
+    setRegistrationMode(form?.registration_mode??'none');setRegistrationMapping(form?.registration_mapping??{});
     setTitle(form?.title ?? '');
     setDescription(form?.description ?? '');
     setPurpose(targeted || form?.purpose === 'generic' ? 'generic' : 'lead');
@@ -245,6 +249,7 @@ export function LeadCaptureFormDialog({
     try {
       const saved = await onSubmit(
         {
+          registration_mode:purpose==='generic'?registrationMode:'none',registration_mapping:purpose==='generic'?registrationMapping:{},
           title: title.trim(),
           description: description.trim() || null,
           field_config: cleanConfig,
@@ -547,6 +552,7 @@ export function LeadCaptureFormDialog({
                   })}
                 </div>
               </div>
+              {purpose==='generic'&&<FormRegistrationConfig mode={registrationMode} mapping={registrationMapping} questions={drafts.map(q=>({id:q.id,label:q.question,type:q.question_type,required:q.is_required,options:q.options}))} onChange={(mode,mapping)=>{setRegistrationMode(mode);setRegistrationMapping(mapping);dirty.current=true;}} onAddQuestions={(questions,mapping)=>{setDrafts(prev=>[...prev,...questions.map(q=>({id:q.id,question:q.label,question_type:q.type as PublicFormQuestionDraft['question_type'],is_required:q.required,options:q.options,description:q.description||null}))]);setRegistrationMapping(mapping);dirty.current=true;}}/>}
             </section>
           )}
 

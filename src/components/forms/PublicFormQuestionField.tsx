@@ -1,3 +1,4 @@
+import {FormAttachmentField} from "./FormAttachmentField";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, Camera, Loader2, RefreshCw, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -26,6 +27,7 @@ export function publicFormQuestionDomId(questionId: string): string {
 }
 
 export interface PublicFormQuestionFieldProps {
+  uploadToken?: string;
   question: PublicFormQuestion;
   value: PublicFormAnswerValue;
   onChange: (value: PublicFormAnswerValue) => void;
@@ -79,7 +81,7 @@ function sanitizeNumberAnswer(raw: string): string {
  * servidor aceita nesses tipos.
  */
 export function PublicFormQuestionField({
-  question, value, onChange, error, disabled, lang, onUploadFile, onBusyChange,
+  question, value, onChange, error, disabled, lang, onUploadFile, onBusyChange, uploadToken,
 }: PublicFormQuestionFieldProps) {
   const labels: PublicFormFieldLabels = PUBLIC_FORM_FIELD_LABELS[normalizePublicFormLang(lang)];
   const domId = publicFormQuestionDomId(question.id);
@@ -107,6 +109,7 @@ export function PublicFormQuestionField({
       ) : null}
 
       <QuestionControl
+        uploadToken={uploadToken}
         question={question}
         value={value}
         onChange={onChange}
@@ -129,6 +132,7 @@ export function PublicFormQuestionField({
 }
 
 interface ControlProps {
+  uploadToken?: string;
   question: PublicFormQuestion;
   value: PublicFormAnswerValue;
   onChange: (value: PublicFormAnswerValue) => void;
@@ -141,7 +145,7 @@ interface ControlProps {
 }
 
 function QuestionControl({
-  question, value, onChange, domId, labels, hasError, disabled, onUploadFile, onBusyChange,
+  question, value, onChange, domId, labels, hasError, disabled, onUploadFile, onBusyChange, uploadToken,
 }: ControlProps) {
   const errorRing = hasError ? 'border-destructive focus-visible:ring-destructive' : '';
 
@@ -301,7 +305,9 @@ function QuestionControl({
       );
     }
 
+    case 'file':
     case 'photo':
+      return <FormAttachmentField id={domId} token={uploadToken} questionId={question.id} type={question.question_type} value={value} onChange={onChange} disabled={disabled||!uploadToken} onBusyChange={onBusyChange}/>;
     case 'signature':
       return (
         <UploadControl

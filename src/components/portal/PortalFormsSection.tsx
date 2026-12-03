@@ -175,6 +175,7 @@ export function PortalFormsSection({ token, sessionToken, forms, lang, t, neutra
               {openForm.questions.map((question) => (
                 <PublicFormQuestionField
                   key={question.id}
+                  uploadToken={openForm.shortCode??undefined}
                   question={question}
                   value={answers[question.id]}
                   onChange={(v) => setAnswer(question.id, v)}

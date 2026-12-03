@@ -460,3 +460,9 @@ verify_jwt = false
 # Validação de JWT, permissão financeira e escopo de empresa dentro do handler.
 [functions.admin-company-billing-status]
 verify_jwt = false
+
+[functions.form-attachment-upload]
+verify_jwt = false
+
+[functions.form-attachment-cleanup]
+verify_jwt = false

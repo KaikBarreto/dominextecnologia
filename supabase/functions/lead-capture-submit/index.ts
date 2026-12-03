@@ -145,7 +145,10 @@ Deno.serve(async (req) => {
       { auth: { autoRefreshToken: false, persistSession: false } },
     );
 
-    const { data, error } = await supabaseAdmin.rpc('submit_lead_capture_form', {
+    const requestId=raw.request_id;
+    if(requestId!==undefined&&(typeof requestId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId)))return jsonResponse(req,{error:MSG.invalidInput},400);
+    const { data, error } = await supabaseAdmin.rpc(requestId?'submit_lead_capture_form_v2':'submit_lead_capture_form', {
+      ...(requestId?{p_request_id:requestId}:{}),
       p_short_code: short_code,
       p_fields: fields,
       p_consent: consent,
@@ -158,7 +161,7 @@ Deno.serve(async (req) => {
       // (ex: "Formulário indisponível", "CNPJ inválido", "Muitas tentativas...").
       // Repassamos essa mensagem; se por algum motivo vier vazia, caímos no
       // genérico. Rate-limit → 429; demais erros de negócio/validação → 400.
-      const rpcMessage = (error.message ?? '').trim();
+      const rpcMessage = ['P0001','22023'].includes(error.code??'')?(error.message??'').trim():MSG.invalidInput;
       const isRateLimit = rpcMessage.toLowerCase().includes('muitas tentativas');
       const status = isRateLimit ? 429 : 400;
       // Log SEM IP cru, SEM stack, SEM tenant — só o marcador do evento.

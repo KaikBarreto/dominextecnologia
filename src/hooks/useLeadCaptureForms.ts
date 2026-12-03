@@ -18,7 +18,7 @@ import { assertRowsAffected } from '@/lib/supabaseMutation';
  *  - submissão pública vai por edge (`lead-capture-submit`), NÃO por este hook.
  */
 
-export type LeadCaptureForm = Database['public']['Tables']['lead_capture_forms']['Row'] & { customer_id?: string | null; supplier_id?: string | null };
+export type LeadCaptureForm = Database['public']['Tables']['lead_capture_forms']['Row'] & { deleted_submission_count?: number; registration_mode?: string; registration_mapping?: Record<string,string>; customer_id?: string | null; supplier_id?: string | null };
 export interface FormTarget { type: 'customer' | 'supplier'; id: string; name?: string }
 
 /** Whitelist FIXA de campos do formulário (bate com o backend). */
@@ -52,6 +52,8 @@ export type LeadCaptureFieldSetting = {
 export type LeadCaptureFieldConfig = Partial<Record<LeadCaptureFieldKey, LeadCaptureFieldSetting>>;
 
 export interface LeadCaptureFormInput {
+  registration_mode?: string;
+  registration_mapping?: Record<string,string>;
   customer_id?: string | null;
   supplier_id?: string | null;
   title: string;
@@ -203,6 +205,7 @@ export function useLeadCaptureForms(target?: FormTarget, enabled = true, request
         await supabase.from('lead_capture_forms').delete({ count: 'exact' }).eq('id', id),
         'delete',
       );
+      await supabase.functions.invoke('form-attachment-cleanup').catch(() => {});
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['lead-capture-forms'] });

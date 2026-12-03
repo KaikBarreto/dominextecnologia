@@ -1,3 +1,5 @@
+import {useFormWorkflowText} from "@/hooks/useFormWorkflowText";
+import {FormUnreadDot} from "@/components/forms/FormUnreadDot";
 import '@/components/forms/partner-forms.css';
 import { useAuth } from '@/contexts/AuthContext';
 import { Input } from '@/components/ui/input';
@@ -56,10 +58,12 @@ export function LeadCaptureManagerDialog({
   inline = false,
 }: Props) {
   const { toast } = useToast();
+  const workflowText=useFormWorkflowText();
   const { locale } = useAppLocaleContext();
   const t = MESSAGES[locale].app.customers.leadFormBuilder;
   const { forms, requestedForm, isLoading, isError, refetch, saveForm, toggleActive, deleteForm, duplicateForm, hasNextPage, fetchNextPage, isFetchingNextPage } = useLeadCaptureForms(target, open, initialFormId);
   const { isAdminOrGestor, hasPermission } = useAuth();
+  const [responseEditing,setResponseEditing]=useState(false);
   const canManage = isAdminOrGestor() || hasPermission('fn:edit_customer');
   const [manualLink, setManualLink] = useState<string | null>(null);
   const managerDescription = target ? fillMessage(t.targetedDescription, { name: target.name ?? t.subCustomer }) : t.managerDesc;
@@ -139,7 +143,7 @@ export function LeadCaptureManagerDialog({
           >
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <button type="button" onClick={() => setAnswersFor(form)} className="min-w-0 break-words text-left text-sm font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{form.title}</button>
+                <button type="button" onClick={() => setAnswersFor(form)} className="min-w-0 break-words text-left text-sm font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{form.title}<FormUnreadDot formId={form.id} className="ml-2"/></button>
                 {statusBadge(form)}
                 {!target && (form.purpose === 'generic' ? (
                   <Badge variant="info" className="gap-1">
@@ -158,7 +162,7 @@ export function LeadCaptureManagerDialog({
                 )}
               </div>
               <p className="text-xs text-muted-foreground">
-                {fillMessage(form.submission_count === 1 ? t.sentOne : t.sentMany, { n: form.submission_count })}
+                {fillMessage(form.submission_count-(form.deleted_submission_count??0) === 1 ? t.sentOne : t.sentMany, { n: Math.max(0,form.submission_count-(form.deleted_submission_count??0)) })}
                 {' · '}
                 {fillMessage(questionCount === 1 ? t.questionsOne : t.questionsMany, { n: questionCount })}
               </p>
@@ -289,14 +293,14 @@ export function LeadCaptureManagerDialog({
       />
 
       <ResponsiveModal
-        className="partner-forms-surface" drawerClassName="partner-forms-surface"
+        className="partner-forms-surface sm:max-w-6xl" drawerClassName="partner-forms-surface"
         open={!!answersFor}
-        onOpenChange={(o) => !o && setAnswersFor(null)}
+        onOpenChange={(o) => {if(!o){if(responseEditing){toast({title:workflowText("Salve ou descarte a correção antes de fechar.")});return;}setAnswersFor(null);}}}
         title={t.subTitle}
         description={answersFor?.title}
       >
         {answersFor && (
-          <FormSubmissionsView form={answersFor} initialSubmissionId={initialSubmissionId} />
+          <FormSubmissionsView onEditingChange={setResponseEditing} canManage={canManage} form={answersFor} initialSubmissionId={initialSubmissionId} />
         )}
       </ResponsiveModal>
 

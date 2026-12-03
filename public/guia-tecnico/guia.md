@@ -1429,67 +1429,35 @@ Na barra pontilhada de baixo você digita em Nova origem..., escolhe um ícone n
 
  Excluir uma origem não apaga a origem dos clientes que já a tinham. O cliente continua mostrando o texto antigo no campo Origem, e esse valor segue aparecendo na lista de escolha daquele cliente específico para não se perder. O que some é a opção para novos cadastros.
 
-### 5. Formulários de captação: gerar o link público de cadastro pra colocar na bio
+### 5. Formulários: receber cadastros e respostas por link
 
-Formulário de captação é uma página pública, sem login, onde o próprio cliente preenche os dados dele e cai direto na sua base. É o link para colocar na bio do Instagram, no WhatsApp Business, num QR Code de balcão ou num anúncio. Para abrir: na tela Clientes, botão de prancheta no topo (no celular, botão Formulários). Abre a janela Formulários de captação, com o subtítulo "Links públicos para o cliente se cadastrar sozinho." e o botão Novo formulário no rodapé.
+Na tela Clientes e Fornecedores, abra Formulários. Crie um formulário de captação para receber novos clientes ou um formulário genérico para perguntas personalizadas. Na ficha de um cliente ou fornecedor, a última aba Formulários permite criar links e acompanhar respostas vinculadas àquele cadastro.
 
-#### Criar um formulário: três abas
+#### Criar, configurar e compartilhar
 
-[Print da tela: Janela Formulários de captação, no estado sem nenhum formulário criado: ícone de prancheta, a mensagem Nenhum formulário ainda, o texto Crie um link público para receber cadastros de novos clientes, e o botão Novo formulário no rodapé.]
+- Clique em Novo formulário, informe título, instruções e escolha a finalidade. A captação cria clientes; o genérico apenas recebe respostas, a menos que você configure outro destino.
 
-Janela Formulários de captação, no estado inicial, antes de criar o primeiro link.
+- Escolha os dados de contato e adicione perguntas personalizadas. Marque as obrigatórias e confira a prévia.
 
-Aba Geral
+- Para cadastrar fornecedores, escolha formulário genérico e, em O que acontece após o envio?, selecione Cadastrar fornecedor. Clique em Adicionar perguntas do cadastro e confira o vínculo de nome, CPF/CNPJ, telefone, e-mail e endereço. Nome e documento devem vir de perguntas obrigatórias.
 
-- Título: obrigatório. É o texto grande no topo da página pública. Exemplo sugerido: "Cadastro de novos clientes". Salvar sem título mostra Informe um título para o formulário.
+- Configure recebimento ativo, autorização, limite e prazo conforme a finalidade. Salve e copie o link pelo ícone de corrente. Envie pelo WhatsApp ou canal de atendimento.
 
-- Descrição (opcional): texto que aparece abaixo do título na página pública.
+Para várias pessoas responderem ao mesmo formulário, compartilhe o mesmo link e deixe prazo e limite de respostas vazios. O endereço usa o título e um código curto em /formularios/:codigo. Links antigos continuam funcionando. Um link de uma ficha associa a resposta ao cadastro, mas pode ser repassado e não comprova a identidade de quem respondeu.
 
-- Formulário ativo: chave liga e desliga. Desligado, o link para de aceitar cadastros sem precisar apagar nada.
+#### Foto e arquivo nas perguntas
 
-- Expira em (opcional): data e hora. Depois dela o link deixa de aceitar cadastros.
+O tipo Foto aceita JPG, PNG ou WebP. O tipo Arquivo (PDF ou imagem) também aceita PDF, até 5 MB por pergunta. Os novos anexos são privados e podem ser abertos por quem tem acesso à resposta. As assinaturas e fotos legadas continuam disponíveis.
 
-Aba Campos
+#### Consultar e organizar as respostas
 
-[Print da tela: Aba Campos da janela Novo formulário de captação, com a lista de campos (Nome, Tipo de cliente PF/PJ, CPF/CNPJ, E-mail, Telefone, Celular, Razão social, Nome fantasia, CEP, Endereço, Número... até Foto, por último), cada um com duas chaves lado a lado, Exibir e Obrigatório. Só o campo Nome está com as duas chaves ligadas.]
+Abra Respostas, busque pelo nome ou conteúdo e filtre por status ou respostas não vistas. Selecione um item para consultar o detalhe; no celular, use Respostas para retornar à lista. Os status da equipe são Em aberto, Em análise, Concluído e Arquivado.
 
-Aba Campos do formulário de captação: cada campo tem as chaves Exibir e Obrigatório, e só Nome nasce ligado.
+A bolinha vermelha no menu e na lista indica respostas que você ainda não viu. O criador do formulário também recebe aviso no sininho. Abrir a resposta marca sua leitura individual, sem mudar o status da equipe.
 
-Lista os 17 campos que podem aparecer na página pública, cada um com duas chaves: Exibir e Obrigatório. Os campos disponíveis são: Nome, Tipo de cliente (PF/PJ), CPF / CNPJ, E-mail, Telefone, Celular, Razão social, Nome fantasia, CEP, Endereço, Número, Bairro, Complemento, Cidade, Estado (UF), Observações e Foto (o visitante pode tirar a foto pela câmera do celular ou escolher da galeria).
+Em Corrigir, ajuste os dados e informe o motivo. O selo Editado após envio preserva o envio original e permite consultar responsável, data e mudanças. A correção da resposta não reescreve automaticamente o cadastro gerado; altere esse cadastro na sua ficha quando necessário.
 
-Formulário novo já nasce com Nome exibido e obrigatório, e todo o resto desligado. Marcar Obrigatório só faz efeito se o campo estiver exibido. Se você desligar todos, ao salvar aparece Habilite ao menos um campo do formulário.
-
-Aba LGPD
-
-- Exigir consentimento: vem ligado. O cliente precisa marcar a caixa de aceite antes de enviar.
-
-- Texto do consentimento: se deixar em branco, o sistema usa o texto padrão "Autorizo o contato e o tratamento dos meus dados para fins de atendimento, conforme a Lei Geral de Proteção de Dados (LGPD)."
-
-#### Gerar e compartilhar o link
-
-O link só existe depois que o formulário é salvo. Tentando copiar antes, aparece Salve o formulário primeiro com a explicação "O link é gerado depois que o formulário é criado.". Depois de salvo, o botão Gerar e copiar link (no rodapé da janela de edição) e o ícone de corrente na lista copiam um endereço no formato /cadastro/nome-do-formulario-codigo. Aparece Link gerado e copiado!.
-
-Na lista, cada formulário mostra o título, um selo de situação e o total de cadastros recebidos. Os selos são Ativo, Inativo (chave desligada) e Expirado (a data de expiração passou; a chave fica travada). Excluir mostra "Tem certeza que deseja excluir "TÍTULO"? O link deixará de funcionar."
-
-#### O que o cliente vê no link
-
-A página pública abre com a marca da sua empresa (logo e cor, se você usa identidade própria), o título e a descrição do formulário, os campos que você habilitou e a caixa de aceite. O botão é Enviar cadastro. Deu certo, aparece Cadastro enviado com sucesso e "Recebemos seus dados. Em breve entraremos em contato.".
-
-Mensagens que o visitante pode ver:
-
-- Preencha os campos obrigatórios.
-
-- É preciso aceitar os termos para enviar.
-
-- Formulário não encontrado, com "Confira o link e tente novamente." quando o código não existe.
-
-- Formulário indisponível, com "Este formulário não está mais disponível." quando o formulário está desligado, expirado ou atingiu o limite.
-
-- Muitas tentativas. Tente novamente mais tarde. quando o mesmo dispositivo tenta demais.
-
- O sistema tem proteção contra abuso no formulário público: no máximo 5 envios em 10 minutos para o mesmo formulário vindos do mesmo dispositivo, e no máximo 30 envios por dia daquele dispositivo. A validação de e-mail, CPF, CNPJ, telefone e CEP acontece no servidor, não só na tela, então dado inválido não entra na base mesmo que alguém tente burlar a página.
-
- Cliente que entrou por formulário público aparece na sua base com a origem gravada como public_form. É assim que você separa quem chegou sozinho de quem você prospectou.
+Excluir exige confirmação. A resposta e o acesso aos anexos são removidos, mas os cadastros gerados permanecem no sistema. Pause o formulário quando quiser impedir novos envios sem apagar o histórico.
 
 ### 6. Detalhe do cliente: Geral, Equipamentos, Histórico, Tarefas, Contratos, Financeiro
 
