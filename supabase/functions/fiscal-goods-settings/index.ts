@@ -1,5 +1,6 @@
 import { authorizeFiscalManager, corsHeaders, jsonResponse } from '../_shared/fiscal-auth.ts';
 import { isValidDocument } from '../_shared/document-validation.ts';
+import { danfeAppearanceOf } from '../_shared/danfe-appearance.ts';
 
 type JsonObject = Record<string, unknown>;
 const object = (value: unknown): JsonObject => value && typeof value === 'object' && !Array.isArray(value) ? value as JsonObject : {};
@@ -52,6 +53,8 @@ async function saveDocumentSettings(auth: FiscalAuth, body: JsonObject) {
       default_exit_series_id: defaultExitSeriesId,
       default_entry_series_id: defaultEntrySeriesId,
       default_operation_nature: text(nfe.defaultOperationNature, 60) || null,
+      // Estética do DANFE da NF-e. Valor desconhecido vira padrão, nunca erro.
+      danfe_appearance: danfeAppearanceOf(nfe.danfeAppearance),
     }, { onConflict: 'company_id' }),
     auth.supabase.from('company_nfce_settings').upsert({
       company_id: auth.companyId, enabled: nfce.enabled === true, series: nfceSeries, uf: uf || null,

@@ -33,3 +33,11 @@ Deno.test('goods settings nunca recua o contador de uma série',async()=>{setup(
 Deno.test('goods settings mantém o contador quando o número informado já é o atual',async()=>{setup();seriesCounterFetch(264);try{const r=await handler(request({action:'upsert_series',record:{...seriesEdit,advanceLastNumberUsed:263}}));assertEquals(r.status,200);assertEquals(saved.length,1);assert(!('next_number' in saved[0]));}finally{globalThis.fetch=originalFetch;}});
 Deno.test('goods settings rejeita CPF ou CNPJ de transportadora com dígito inválido',async()=>{setup();try{const r=await handler(request({action:'upsert_carrier',record:{name:'Transportadora inválida',document:'11.111.111/1111-11'}}));assertEquals(r.status,422);assertEquals(saved.length,0);}finally{globalThis.fetch=originalFetch;}});
 Deno.test('goods settings preserva inscrição estadual alfanumérica da transportadora',async()=>{setup();try{const r=await handler(request({action:'upsert_carrier',record:{name:'Transportadora teste',document:'529.982.247-25',stateRegistration:'p-01100424.3/002',complement:'Galpão 2',neighborhood:'Centro'}}));assertEquals(r.status,200);assertEquals(saved.length,1);assertEquals(saved[0].state_registration,'P-01100424.3/002');assertEquals(saved[0].complement,'Galpão 2');assertEquals(saved[0].neighborhood,'Centro');}finally{globalThis.fetch=originalFetch;}});
+Deno.test('goods settings grava a aparência do DANFE e trata valor desconhecido como padrão',async()=>{
+ for(const [sent,expected] of [['clara','clara'],['padrao','padrao'],['neon','padrao'],[undefined,'padrao']] as const){
+  setup();
+  try{const r=await handler(request({nfe:{enabled:true,series:1,danfeAppearance:sent},nfce:{enabled:false,series:1}}));assertEquals(r.status,200);
+   const records=saved.flatMap(v=>Array.isArray(v)?v:[v]);const nfe=records.find(v=>'default_exit_series_id' in v);assertEquals(nfe?.danfe_appearance,expected);
+  }finally{globalThis.fetch=originalFetch;}
+ }
+});

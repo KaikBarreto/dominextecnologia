@@ -18,6 +18,7 @@ import {
   prepareNfeCancellation,
   transmitNfeCancellation,
 } from "../_shared/nfe-client.ts";
+import { danfeAppearanceOf, danfeFileName, type DanfeAppearance } from "../_shared/danfe-appearance.ts";
 import {
   NfceMotorError,
   authorizeNfce,
@@ -604,6 +605,19 @@ async function issuerLogoBase64(auth: Awaited<ReturnType<typeof authorizeFiscalG
   }
 }
 
+/**
+ * Aparência do DANFE escolhida pela empresa (só NF-e 55). Estética apenas: qualquer
+ * falha de leitura (inclusive coluna ainda ausente) vira `padrao`, nunca erro.
+ */
+async function issuerDanfeAppearance(auth: Awaited<ReturnType<typeof authorizeFiscalGoodsIssuer>> & { ok: true }): Promise<DanfeAppearance> {
+  try {
+    const result = await auth.supabase.from('company_nfe_settings').select('danfe_appearance').eq('company_id', auth.companyId).maybeSingle();
+    return result.error ? 'padrao' : danfeAppearanceOf(object(result.data).danfe_appearance);
+  } catch {
+    return 'padrao';
+  }
+}
+
 interface GoodsDocumentFence { operationId:string; status:string; updatedAt:string }
 interface ActiveGoodsDocument { id:string; table:'nfe_documents'|'nfce_documents'; events:'nfe_events'|'nfce_events'; fence:GoodsDocumentFence }
 function goodsDocumentFence(row:JsonObject):GoodsDocumentFence {
@@ -624,7 +638,7 @@ async function storeGoodsEvent(auth: Awaited<ReturnType<typeof authorizeFiscalGo
   if (stored.error) throw new GoodsDocumentError('persistence_failed','Não foi possível registrar toda a evidência fiscal. Consulte esta mesma nota para atualizar os dados.',503);
 }
 
-async function officialArtifacts(auth: Awaited<ReturnType<typeof authorizeFiscalGoodsIssuer>> & { ok: true }, model: 55 | 65, documentId: string, official: JsonObject) {
+async function officialArtifacts(auth: Awaited<ReturnType<typeof authorizeFiscalGoodsIssuer>> & { ok: true }, model: 55 | 65, documentId: string, official: JsonObject, danfeAppearance: DanfeAppearance = 'padrao') {
   const patch: JsonObject = {};
   const xml = typeof official.xmlProcessado === 'string' ? official.xmlProcessado : '';
   const pdf = official[model === 65 ? 'danfceBase64' : 'danfeBase64'];
@@ -638,7 +652,8 @@ async function officialArtifacts(auth: Awaited<ReturnType<typeof authorizeFiscal
     patch.processed_xml_path = path;
   }
   if (typeof pdf === 'string' && pdf) {
-    const path = `${artifactBase}/${model === 65 ? 'danfce' : 'danfe'}.pdf`;
+    // A aparência fica no nome: `danfe.pdf` (padrão) ou `danfe.clara.pdf`. NFC-e não tem opção.
+    const path = `${artifactBase}/${model === 65 ? 'danfce.pdf' : danfeFileName(danfeAppearance)}`;
     const saved = await auth.supabase.storage.from('fiscal-artifacts').upload(path, Uint8Array.from(atob(pdf), c => c.charCodeAt(0)), {upsert:true,contentType:'application/pdf'});
     if (saved.error) throw new Error('Não foi possível guardar o documento auxiliar. Consulte esta nota novamente.');
     patch[model === 65 ? 'danfce_pdf_path' : 'danfe_pdf_path'] = path;
@@ -908,7 +923,8 @@ async function transmitSavedGoods(
   setActive({id,table,events,fence:transmissionFence},true);
   const input={operationId,snapshotHash:text(row.snapshot_hash),uf:text(row.uf).toUpperCase(),key:digits(row.access_key),batchId:String(row.number).slice(-15),signedXml};
   const logoBase64=model===55?await issuerLogoBase64(auth):null;
-  const official=model===55?await authorizeNfe(ctx,{...input,logoBase64}):await authorizeNfce(ctx,input);
+  const danfeAppearance=model===55?await issuerDanfeAppearance(auth):'padrao';
+  const official=model===55?await authorizeNfe(ctx,{...input,logoBase64,danfeAppearance}):await authorizeNfce(ctx,input);
   let normalized:{status:string;official:string|null}=outcomeStatus(official as JsonObject);
   const officialCstat=text(object(official.resposta).cstat);
   if(normalized.status==='uncertain' && officialCstat==='539'){
@@ -918,7 +934,7 @@ async function transmitSavedGoods(
     const check=await (model===55?consultNfe(ctx,{...lookup,logoBase64}):consultNfce(ctx,lookup)).catch(()=>null);
     if(check && goodsNumberCollision(officialCstat,outcomeStatus(check as JsonObject).official))normalized={status:'rejected',official:null};
   }
-  const artifacts=await officialArtifacts(auth,model,id,official as JsonObject);
+  const artifacts=await officialArtifacts(auth,model,id,official as JsonObject,danfeAppearance);
   await storeGoodsDocument(auth,table,id,{
     status:normalized.status,official_status:normalized.official,...artifacts,
     official_checked_at:new Date().toISOString(),authorized_at:normalized.status==='authorized'?new Date().toISOString():null,
@@ -1067,9 +1083,10 @@ async function handleDocumentAction(
   const signedXml = await storedSignedXml(auth, row.signed_xml_path);
 
   if (action === "consult") {
+    const danfeAppearance = model === 55 ? await issuerDanfeAppearance(auth) : 'padrao';
     const official =
       model === 55
-        ? await consultNfe(ctx, { uf, key, signedXml, logoBase64: await issuerLogoBase64(auth) })
+        ? await consultNfe(ctx, { uf, key, signedXml, logoBase64: await issuerLogoBase64(auth), danfeAppearance })
         : await consultNfce(ctx, { uf, key, signedXml });
     let normalized: { status: string; official: string | null } = outcomeStatus(official as JsonObject);
     let consultedCstat = text(object(official.resposta).cstat);
@@ -1104,7 +1121,7 @@ async function handleDocumentAction(
     if(row.status==='cancellation_pending' && normalized.status!=='cancelled')return jsonResponse({ok:true,status:'cancellation_pending',existing:true,refreshRequired:true,checkInconclusive:true},202);
     if(row.status==='authorized' && !['authorized','cancelled'].includes(normalized.status))return jsonResponse({ok:true,status:'authorized',existing:true,refreshRequired:true,checkInconclusive:true},202);
     if(row.status==='rejected' && normalized.status==='uncertain')return jsonResponse({ok:true,status:'rejected',existing:true,refreshRequired:true,checkInconclusive:true},202);
-    const recoveredArtifacts = await officialArtifacts(auth, model, documentId, official as JsonObject);
+    const recoveredArtifacts = await officialArtifacts(auth, model, documentId, official as JsonObject, danfeAppearance);
     const now = new Date().toISOString();
     await storeGoodsDocument(auth, table, documentId, {
         ...recoveredArtifacts,

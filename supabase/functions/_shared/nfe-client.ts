@@ -1,5 +1,6 @@
 import type { NfseProviderCtx } from "./nfse-provider.ts";
 import { corpoBase } from "./providers/sefin.ts";
+import { danfeAppearanceField, type DanfeAppearance } from "./danfe-appearance.ts";
 
 const TIMEOUT_MS = 45_000;
 const env = (name: string) => (Deno.env.get(name) ?? "").trim();
@@ -18,7 +19,7 @@ export class NfeMotorError extends Error {
   }
 }
 
-async function callMotor<T>(path: string, body: unknown): Promise<T> {
+async function callMotor<T>(path: string, body: unknown, binary = false): Promise<T> {
   const base = env("FISCAL_SERVICE_URL").replace(/\/+$/, "");
   const token = env("FISCAL_SERVICE_TOKEN");
   if (!base || !token)
@@ -53,7 +54,7 @@ async function callMotor<T>(path: string, body: unknown): Promise<T> {
   } finally {
     clearTimeout(timer);
   }
-  if (response.ok) return (await response.json()) as T;
+  if (response.ok) return (binary ? new Uint8Array(await response.arrayBuffer()) : await response.json()) as T;
   if (response.status === 401 || response.status === 403)
     throw new NfeMotorError(
       "A emissão de NF-e está indisponível no momento. Fale com o suporte.",
@@ -139,6 +140,8 @@ export async function authorizeNfe(
     signedXml: string;
     /** Logomarca do emitente para o DANFE (PNG/JPEG em base64). Opcional. */
     logoBase64?: string | null;
+    /** Aparência do DANFE. Só `clara` viaja ao motor; padrão = campo ausente. */
+    danfeAppearance?: DanfeAppearance;
   },
 ): Promise<NfeOfficialResult> {
   return await callMotor("/v1/nfe/autorizar", {
@@ -148,11 +151,12 @@ export async function authorizeNfe(
     idLote: operation.batchId,
     xmlAssinado: operation.signedXml,
     ...(operation.logoBase64 ? { logoBase64: operation.logoBase64 } : {}),
+    ...danfeAppearanceField(operation.danfeAppearance ?? "padrao"),
   });
 }
 export async function consultNfe(
   ctx: NfseProviderCtx,
-  input: { uf: string; key: string; signedXml?: string | null; logoBase64?: string | null },
+  input: { uf: string; key: string; signedXml?: string | null; logoBase64?: string | null; danfeAppearance?: DanfeAppearance },
 ): Promise<NfeOfficialResult> {
   return await callMotor("/v1/nfe/consultar", {
     ...(await corpoBase(
@@ -164,7 +168,16 @@ export async function consultNfe(
     chave: input.key,
     xmlAssinado: input.signedXml ?? null,
     ...(input.logoBase64 ? { logoBase64: input.logoBase64 } : {}),
+    ...danfeAppearanceField(input.danfeAppearance ?? "padrao"),
   });
+}
+
+/**
+ * Redesenha o DANFE de uma nota JÁ autorizada pelo próprio emitente, a partir do
+ * XML processado, na aparência pedida. Não transmite nada nem usa o certificado.
+ */
+export async function renderNfeDanfe(body: Record<string, unknown>): Promise<Uint8Array> {
+  return await callMotor<Uint8Array>("/v1/nfe/danfe", body, true);
 }
 
 export async function prepareNfeCancellation(
