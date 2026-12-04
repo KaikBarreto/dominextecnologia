@@ -47,6 +47,7 @@ type FormPurpose = 'lead' | 'generic';
 
 interface LeadCaptureFormDialogProps {
   target?: FormTarget;
+  initialMode?: "customer" | "supplier";
   open: boolean;
   onOpenChange: (open: boolean) => void;
   form: LeadCaptureForm | null;
@@ -93,6 +94,7 @@ export function LeadCaptureFormDialog({
   onSubmit,
   isLoading,
   target,
+  initialMode,
 }: LeadCaptureFormDialogProps) {
   const { toast } = useToast();
   const { locale } = useAppLocaleContext();
@@ -162,7 +164,18 @@ export function LeadCaptureFormDialog({
     dirty.current = false;
     generated.current = {};
     generatedTitle.current = null;
-  }, [open, form, targeted]);
+    if (!form && initialMode) {
+      const label = workflowText(initialMode === 'customer' ? 'Cadastrar cliente' : 'Cadastrar fornecedor');
+      setTitle(label);
+      if (initialMode === 'supplier') {
+        const template = prepareRegistrationTemplate({ mode: 'supplier', questions: [], mapping: {}, translate: workflowText });
+        setPurpose('generic'); setRegistrationMode('supplier'); setFieldConfig({});
+        setRegistrationMapping(template.mapping); generated.current = template.generated;
+        setDrafts(template.questions.map(q => ({ id: q.id, question: q.label, question_type: q.type as PublicFormQuestionDraft['question_type'], is_required: q.required, options: q.options, description: q.description || null })));
+      }
+      generatedTitle.current = label;
+    }
+  }, [open, form, targeted, initialMode, workflowText]);
 
   // Edição: carrega as perguntas gravadas UMA vez por abertura (esperando o
   // refetch terminar pra não partir de cache velho).

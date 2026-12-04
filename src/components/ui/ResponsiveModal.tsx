@@ -59,7 +59,7 @@ export interface ResponsiveModalProps {
   exitLabel?: string;
   /** Aviso não modal ancorado acima do rodapé do fluxo fullscreen. */
   floatingContent?: React.ReactNode;
-  /** Acompanhamento ou ação contextual à direita do título fullscreen. */
+  /** Acompanhamento ou ação contextual no cabeçalho do modal. */
   headerActions?: React.ReactNode;
 }
 
@@ -124,7 +124,8 @@ export function ResponsiveModal({
               'shrink-0 px-4',
               density === 'compact' ? 'pb-2 pt-2' : 'pb-3 pt-2',
             )}>
-              <div className="mb-2 flex min-h-8 justify-end">
+              <div className="mb-2 flex min-h-8 items-center justify-end gap-2">
+                {headerActions}
                 <ModalCloseButton onClick={() => onOpenChange(false)} />
               </div>
               <DrawerTitle className="w-full break-words text-center text-xl leading-tight">{title}</DrawerTitle>
@@ -200,8 +201,8 @@ export function ResponsiveModal({
               {headerActions && <div className="col-start-2 row-start-1 ml-auto shrink-0">{headerActions}</div>}
             </DialogHeader>
           ) : (
-            <DialogHeader className={cn('shrink-0 pr-8', density === 'compact' && 'space-y-0.5')}>
-              <DialogTitle>{title}</DialogTitle>
+            <DialogHeader className={cn('shrink-0 pr-8', headerActions && 'pr-24', density === 'compact' && 'space-y-0.5')}>
+              <div className="flex flex-wrap items-center justify-between gap-3"><DialogTitle>{title}</DialogTitle>{headerActions}</div>
               {description ? <DialogDescription className={cn(density === 'compact' && 'text-xs')}>{description}</DialogDescription> : null}
             </DialogHeader>
           )}

@@ -1,3 +1,4 @@
+import { useFormWorkflowText } from '@/hooks/useFormWorkflowText';
 import { useState, useMemo, useEffect } from 'react';
 import { fuzzyIncludes, fuzzyIncludesAny, cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -24,6 +25,7 @@ import {
   ListFilter,
   CircleDashed,
   Layers,
+  ClipboardList,
 } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/button';
@@ -262,8 +264,9 @@ export default function CRM() {
   // Tarefas (lista das tarefas vinculadas a oportunidades). Não persiste —
   // reabrir a tela sempre volta pro Funil, que é o uso principal.
   const [pageTab, setPageTab] = useState<'funil' | 'tarefas'>('funil');
+  const formText = useFormWorkflowText();
   const [crmSettingsOpen, setCrmSettingsOpen] = useState(false);
-  const [crmSettingsSection, setCrmSettingsSection] = useState<'pipelines' | 'webhooks'>('pipelines');
+  const [crmSettingsSection, setCrmSettingsSection] = useState<'pipelines' | 'webhooks' | 'forms'>('pipelines');
   const [crmSettingsPipelineId, setCrmSettingsPipelineId] = useState<string | null>(null);
   const [taskSearch, setTaskSearch] = useState('');
   // Com busca digitada, o funil esconde as etapas que ficaram sem nenhum card —
@@ -1591,6 +1594,7 @@ export default function CRM() {
               >
                 {filterSheetContent}
               </FilterSheet>
+              <Button variant="outline" size="sm" className="h-10 shrink-0 gap-2" onClick={() => { setCrmSettingsSection('forms'); setCrmSettingsOpen(true); }} aria-label={formText('Formulários')}><ClipboardList className="h-4 w-4" />{formText('Formulários')}</Button>
               <Button
                 size="sm"
                 className="h-10 shrink-0 gap-1.5 px-3"
@@ -1821,6 +1825,7 @@ export default function CRM() {
               </FilterButton>
             }
           />
+        <Button variant="outline" className="gap-2" onClick={() => { setCrmSettingsSection('forms'); setCrmSettingsOpen(true); }}><ClipboardList className="h-4 w-4" />{formText('Formulários')}</Button>
         <Button onClick={() => setDialogOpen(true)} className="shrink-0 gap-2 bg-primary hover:bg-primary/90 text-primary-foreground">
           <Plus className="h-4 w-4" />
           {t.newOpportunity}

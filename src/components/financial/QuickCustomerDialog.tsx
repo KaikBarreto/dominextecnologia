@@ -1,3 +1,4 @@
+import { RegistrationFormLinkButton } from "@/components/forms/RegistrationFormLinkButton";
 import { useState, useEffect } from 'react';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
 import { Button } from '@/components/ui/button';
@@ -116,6 +117,7 @@ export function QuickCustomerDialog({
 
   return (
     <ResponsiveModal
+      headerActions={<RegistrationFormLinkButton mode="customer" />}
       open={open}
       onOpenChange={handleOpenChange}
       title={t.title}

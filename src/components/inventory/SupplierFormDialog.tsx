@@ -1,3 +1,4 @@
+import { RegistrationFormLinkButton } from "@/components/forms/RegistrationFormLinkButton";
 import { useEffect, useState } from 'react';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
 import { Button } from '@/components/ui/button';
@@ -109,6 +110,7 @@ export function SupplierFormDialog({ open, onOpenChange, supplier, onCreated }: 
 
   return (
     <ResponsiveModal
+      headerActions={!isEditing ? <RegistrationFormLinkButton mode="supplier" /> : undefined}
       open={open}
       onOpenChange={onOpenChange}
       title={isEditing ? t.titleEdit : t.titleNew}

@@ -1431,6 +1431,10 @@ Na barra pontilhada de baixo você digita em Nova origem..., escolhe um ícone n
 
 ### 5. Formulários: receber cadastros e respostas por link
 
+#### Gerar o link direto no cadastro
+
+Em Novo Cliente ou Novo Fornecedor, inclusive nos cadastros rápidos, clique em Gerar link ao lado de Fechar. O editor de Formulários abre com o tipo de cadastro preparado. Revise, salve e copie o link na confirmação. Nenhum cadastro vazio é criado: o cadastro é criado após o envio da resposta. Os dados digitados no cadastro manual continuam disponíveis ao voltar. O link aceita múltiplas respostas por padrão; altere o limite ou pause o recebimento em Formulários. Na tela CRM/Kanban, o botão Formulários e a seção Formulários das configurações abrem a mesma gestão usada em Clientes e Fornecedores. Títulos, perguntas, links e respostas são compartilhados entre essas entradas.
+
 #### Perguntas prontas para cadastro
 
 Ao escolher a ação de cadastro ou atualização, as perguntas, os vínculos e um campo opcional de documento são preparados automaticamente. Revise e personalize em Perguntas. Para recuperar perguntas removidas, use Completar perguntas do cadastro. Ao trocar a ação, perguntas personalizadas são preservadas e campos automáticos não alterados são ajustados ao novo modelo. Os anexos ficam disponíveis na resposta e podem ser marcados como obrigatórios. Os seletores de ação e vínculo usam o visual do aplicativo. Novos formulários de cadastro de cliente já oferecem os campos padrão para revisão; apenas o nome é obrigatório por padrão.

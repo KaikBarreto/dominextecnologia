@@ -1,3 +1,4 @@
+import { RegistrationFormLinkButton } from "@/components/forms/RegistrationFormLinkButton";
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -450,6 +451,7 @@ export function CustomerFormDialog({
 
   return (
     <ResponsiveModal
+      headerActions={!customer ? <RegistrationFormLinkButton mode="customer" /> : undefined}
       open={open}
       onOpenChange={onOpenChange}
       title={customer ? t.titleEdit : t.titleNew}
