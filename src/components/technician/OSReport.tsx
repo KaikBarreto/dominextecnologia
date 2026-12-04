@@ -44,6 +44,7 @@ import { canShareServiceOrder } from '@/lib/serviceOrderAccess';
 import { useCompanySettings } from '@/hooks/useCompanySettings';
 import { buildServiceReportPdfFilename, canGenerateOsPmocDocuments } from '@/lib/osPmocDocuments';
 import { OsPmocDocumentsDialog } from '@/components/service-orders/OsPmocDocumentsDialog';
+import { resolveOsReportExecutionTimeline } from './osReportExecution';
 
 interface OSPhoto {
   id: string;
@@ -347,6 +348,7 @@ export function OSReport({ serviceOrder: rawServiceOrder, photos, forceReadOnly 
   // (reverse geocode no momento da captura — sem migration).
   const checkInLoc = serviceOrder.check_in_location as { lat: number; lng: number; address?: string } | null;
   const checkOutLoc = serviceOrder.check_out_location as { lat: number; lng: number; address?: string } | null;
+  const executionTimeline = resolveOsReportExecutionTimeline(serviceOrder);
 
   const signatureResponses = formResponses.filter(r => r.question?.question_type === 'signature');
   const otherResponses = formResponses.filter(r => r.question?.question_type !== 'signature');
@@ -1037,7 +1039,7 @@ export function OSReport({ serviceOrder: rawServiceOrder, photos, forceReadOnly 
               MESSAGES[locale].app.os.typeFallback,
               { genericLabel: MESSAGES[locale].app.os.typeGeneric },
             )}
-            checkOutTime={!partialReport && serviceOrder.check_out_time ? formatDateTime(serviceOrder.check_out_time, locale, timezone) : null}
+            checkOutTime={!partialReport && executionTimeline.checkOutAt ? formatDateTime(executionTimeline.checkOutAt, locale, timezone) : null}
             config={headerConfig}
           />
         </div>
@@ -1211,15 +1213,15 @@ export function OSReport({ serviceOrder: rawServiceOrder, photos, forceReadOnly 
           )}
 
           {/* Check-in / Check-out */}
-          {(serviceOrder.check_in_time || serviceOrder.check_out_time) && (
+          {(executionTimeline.checkInAt || (!partialReport && executionTimeline.checkOutAt)) && (
             <div data-pdf-section className="border border-slate-200 rounded-lg p-3 sm:p-4">
               <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-1.5">
                 <Clock className="h-3.5 w-3.5" /> {tR.sectionExecution}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {serviceOrder.check_in_time && (
+                {executionTimeline.checkInAt && (
                   <div className="flex items-start gap-3">
-                    {checkInExecutor?.photo_url && (
+                    {executionTimeline.checkInSource === 'check_in' && checkInExecutor?.photo_url && (
                       /* `data-pdf-gallery`: mesmo caso da foto do cliente acima.
                          Pai redondo de 48px com `overflow-hidden`, a ampliação do
                          renderer virava um recorte ampliado do canto da foto. */
@@ -1237,14 +1239,16 @@ export function OSReport({ serviceOrder: rawServiceOrder, photos, forceReadOnly 
                       </button>
                     )}
                     <div>
-                      <p className="text-xs text-slate-400 font-semibold">{tR.labelCheckin}</p>
-                      {checkInExecutor && (
+                      <p className="text-xs text-slate-400 font-semibold">
+                        {executionTimeline.checkInSource === 'check_in' ? tR.labelCheckin : tR.labelExecutionStart}
+                      </p>
+                      {executionTimeline.checkInSource === 'check_in' && checkInExecutor && (
                         <p className="text-sm font-semibold text-slate-700">{checkInExecutor.full_name}</p>
                       )}
                       <p className="text-sm font-medium text-slate-800">
-                        {formatDateTime(serviceOrder.check_in_time!, locale, timezone)}
+                        {formatDateTime(executionTimeline.checkInAt, locale, timezone)}
                       </p>
-                      {checkInLoc && (
+                      {executionTimeline.checkInSource === 'check_in' && checkInLoc && (
                         <div className="text-xs text-slate-400 mt-0.5">
                           {checkInLoc.address && (
                             <p className="flex items-start gap-0.5">
@@ -1261,9 +1265,9 @@ export function OSReport({ serviceOrder: rawServiceOrder, photos, forceReadOnly 
                     </div>
                   </div>
                 )}
-                {!partialReport && serviceOrder.check_out_time && (
+                {!partialReport && executionTimeline.checkOutAt && (
                   <div className="flex items-start gap-3">
-                    {checkOutExecutor?.photo_url && (
+                    {executionTimeline.checkOutSource === 'check_out' && checkOutExecutor?.photo_url && (
                       /* `data-pdf-gallery`: mesmo caso da foto do cliente acima.
                          Pai redondo de 48px com `overflow-hidden`, a ampliação do
                          renderer virava um recorte ampliado do canto da foto. */
@@ -1281,14 +1285,16 @@ export function OSReport({ serviceOrder: rawServiceOrder, photos, forceReadOnly 
                       </button>
                     )}
                     <div>
-                      <p className="text-xs text-slate-400 font-semibold">{tR.labelCheckout}</p>
-                      {checkOutExecutor && (
+                      <p className="text-xs text-slate-400 font-semibold">
+                        {executionTimeline.checkOutSource === 'check_out' ? tR.labelCheckout : tR.labelExecutionEnd}
+                      </p>
+                      {executionTimeline.checkOutSource === 'check_out' && checkOutExecutor && (
                         <p className="text-sm font-semibold text-slate-700">{checkOutExecutor.full_name}</p>
                       )}
                       <p className="text-sm font-medium text-slate-800">
-                        {formatDateTime(serviceOrder.check_out_time!, locale, timezone)}
+                        {formatDateTime(executionTimeline.checkOutAt, locale, timezone)}
                       </p>
-                      {checkOutLoc && (
+                      {executionTimeline.checkOutSource === 'check_out' && checkOutLoc && (
                         <div className="text-xs text-slate-400 mt-0.5">
                           {checkOutLoc.address && (
                             <p className="flex items-start gap-0.5">
@@ -1306,12 +1312,12 @@ export function OSReport({ serviceOrder: rawServiceOrder, photos, forceReadOnly 
                   </div>
                 )}
               </div>
-              {!partialReport && serviceOrder.check_in_time && serviceOrder.check_out_time && (
+              {!partialReport && executionTimeline.durationMs !== null && (
                 <div className="mt-3 pt-3 border-t border-slate-100">
                   <p className="text-xs text-slate-500">
                     <strong>{tR.labelDuration}</strong>{' '}
                     {(() => {
-                      const diff = new Date(serviceOrder.check_out_time!).getTime() - new Date(serviceOrder.check_in_time!).getTime();
+                      const diff = executionTimeline.durationMs!;
                       const hours = Math.floor(diff / 3600000);
                       const minutes = Math.floor((diff % 3600000) / 60000);
                       return tR.durationFormat.replace('{h}', String(hours)).replace('{m}', String(minutes));

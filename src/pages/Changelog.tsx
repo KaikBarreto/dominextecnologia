@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.43.10',
+    date: '4 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Horários de execução no histórico do equipamento',
+        category: 'correcao',
+        description: 'Ao abrir o relatório pelo histórico de um equipamento, agora são exibidos os horários de início e fim da execução do serviço. Quando a equipe registrou check-in e check-out, esses horários aparecem com os respectivos dados do atendimento.',
+      },
+    ],
+  },
+  {
     version: '1.43.9',
     date: '4 de dezembro de 2026',
     type: 'patch',
