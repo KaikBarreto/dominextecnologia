@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { LeadCaptureFormDialog } from './LeadCaptureFormDialog';
+import type { LeadCaptureForm } from '@/hooks/useLeadCaptureForms';
 
 vi.mock('@/contexts/AppLocaleContext', () => ({ useAppLocaleContext: () => ({ locale: 'pt-br' }) }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
@@ -52,5 +53,14 @@ describe('LeadCaptureFormDialog (wizard)', () => {
     expect(aside.textContent).toContain('17 de 17 campos ligados');
     expect(aside.textContent).toContain('Ainda sem perguntas');
     expect(aside.textContent).toContain('Link público');
+  });
+
+  it('identifica a ação de cadastro no resumo em vez de dizer só respostas', () => {
+    const form = { id: 'test-form', title: 'Cadastro da equipe', purpose: 'generic', registration_mode: 'supplier', field_config: { name: { enabled: true, required: true } } } as LeadCaptureForm;
+    render(<LeadCaptureFormDialog open onOpenChange={vi.fn()} form={form} onSubmit={vi.fn()} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Dados do cliente' }));
+    const aside = screen.getByRole('complementary', { name: 'Resumo do formulário' });
+    expect(aside.textContent).toContain('Cadastrar fornecedor');
+    expect(aside.textContent).not.toContain('Só respostas');
   });
 });

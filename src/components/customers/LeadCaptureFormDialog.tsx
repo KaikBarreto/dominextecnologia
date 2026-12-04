@@ -1,3 +1,4 @@
+import { REGISTRATION_MODES } from "@/lib/formRegistration";
 import { prepareRegistrationTemplate, type RegistrationTemplateState } from "@/lib/formRegistrationTemplate";
 import { useFormWorkflowText } from "@/hooks/useFormWorkflowText";
 import '@/components/forms/partner-forms.css';
@@ -328,9 +329,9 @@ export function LeadCaptureFormDialog({
           {title.trim() || t.sumUntitled}
         </p>
         {purpose === 'generic' ? (
-          <Badge variant="info" className="gap-1">
+          <Badge variant={registrationMode === 'none' ? 'info' : 'default'} className="gap-1">
             <ClipboardList className="h-3 w-3" />
-            {t.purposeGenericTitle}
+            {registrationMode === 'none' ? t.purposeGenericTitle : workflowText(REGISTRATION_MODES[registrationMode]?.label ?? t.purposeGenericTitle)}
           </Badge>
         ) : (
           <Badge variant="default" className="gap-1">
