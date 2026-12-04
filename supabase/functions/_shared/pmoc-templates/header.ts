@@ -25,6 +25,7 @@ import {
   rgb,
 } from "https://esm.sh/pdf-lib@1.17.1";
 import { A4_W, MARGIN_X } from "./html-renderer.ts";
+import { toPdfSafeText } from "./pdf-text.ts";
 
 // -----------------------------------------------------------------------------
 // Config — espelha DEFAULT_HEADER_CONFIG do front
@@ -91,7 +92,7 @@ function joinAddressLine(t: HeaderTenant): string {
 function safeText(font: PDFFont, raw: string): string {
   // WinAnsi (Helvetica) não tem todos os glifos Unicode. Substituímos os
   // problemáticos por equivalentes seguros pra não quebrar o render.
-  return raw
+  return toPdfSafeText(raw)
     .replace(/[–—]/g, "-") // en/em dash → hyphen
     .replace(/[‘’]/g, "'") // smart single quotes
     .replace(/[“”]/g, '"') // smart double quotes
@@ -209,7 +210,7 @@ export async function drawTenantHeader(
     textStartX = padX + drawW + 14;
   } else {
     // Fallback: quadrado discreto com inicial do tenant
-    const initial = (tenant.name || "E").trim()[0].toUpperCase();
+    const initial = (toPdfSafeText(tenant.name).trim() || "E")[0].toUpperCase();
     page.drawRectangle({
       x: padX,
       y: blockTopY - blockH / 2 - logoPx / 2,

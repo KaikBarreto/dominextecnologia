@@ -19,6 +19,7 @@ import {
   rgb,
 } from "https://esm.sh/pdf-lib@1.17.1";
 import { TemplateContext } from "./context.ts";
+import { toPdfSafeText } from "./pdf-text.ts";
 
 const A4_W = 595.28;
 const A4_H = 841.89;
@@ -212,8 +213,9 @@ function drawTenantName(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const f = font as { widthOfTextAtSize: (s: string, sz: number) => number };
   const SIZE = 24;
-  const w = f.widthOfTextAtSize(name, SIZE);
-  page.drawText(name, {
+  const safeName = toPdfSafeText(name);
+  const w = f.widthOfTextAtSize(safeName, SIZE);
+  page.drawText(safeName, {
     x: (A4_W - w) / 2,
     y,
     size: SIZE,

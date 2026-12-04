@@ -26,6 +26,7 @@ import {
   StandardFonts,
   rgb,
 } from "https://esm.sh/pdf-lib@1.17.1";
+import { toPdfSafeText } from "./pdf-text.ts";
 
 const BLACK = rgb(0, 0, 0);
 const GRAY = rgb(0.45, 0.45, 0.45);
@@ -118,9 +119,10 @@ function drawCenteredText(
   baselineY: number,
   color = BLACK,
 ) {
-  if (!text) return;
-  const w = font.widthOfTextAtSize(text, size);
-  page.drawText(text, {
+  const safe = toPdfSafeText(text);
+  if (!safe) return;
+  const w = font.widthOfTextAtSize(safe, size);
+  page.drawText(safe, {
     x: centerX - w / 2,
     y: baselineY,
     size,

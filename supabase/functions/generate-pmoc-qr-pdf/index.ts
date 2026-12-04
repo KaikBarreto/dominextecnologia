@@ -20,6 +20,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { PDFDocument, StandardFonts, rgb } from "https://esm.sh/pdf-lib@1.17.1";
 import QRCode from "https://esm.sh/qrcode@1.5.4";
 import { drawComplianceSeal } from "../_shared/pmoc-templates/assets/draw-compliance-seal.ts";
+import { toPdfSafeText } from "../_shared/pmoc-templates/pdf-text.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -251,7 +252,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    page.drawText(tenantName, {
+    page.drawText(toPdfSafeText(tenantName), {
       x: logoEmbedded ? margin + logoEmbedded.width + 16 : margin,
       y: cursorY - 30,
       size: 16,
@@ -274,7 +275,7 @@ Deno.serve(async (req) => {
     cursorY -= 36;
 
     // -- Subtítulo: nome da unidade
-    const unitName = customer?.name ?? "Unidade";
+    const unitName = toPdfSafeText(customer?.name) || "Unidade";
     const unitWidth = helvBold.widthOfTextAtSize(unitName, 14);
     page.drawText(unitName, {
       x: (PAGE_W - unitWidth) / 2,
@@ -290,7 +291,7 @@ Deno.serve(async (req) => {
       customer?.address,
       [customer?.city, customer?.state].filter(Boolean).join("/"),
     ].filter(Boolean) as string[];
-    const addressLine = addressParts.join(" — ");
+    const addressLine = toPdfSafeText(addressParts.join(" — "));
     if (addressLine) {
       const aw = helv.widthOfTextAtSize(addressLine, 11);
       page.drawText(addressLine, {
@@ -346,7 +347,7 @@ Deno.serve(async (req) => {
       if (rt.full_name) rtParts.push(`Responsável Técnico: ${rt.full_name}`);
       if (rt.cft_crea) rtParts.push(rt.cft_crea);
       if (rt.modality) rtParts.push(rt.modality);
-      const rtLine = rtParts.join("  •  ");
+      const rtLine = toPdfSafeText(rtParts.join("  •  "));
       if (rtLine) {
         const rw = helv.widthOfTextAtSize(rtLine, 11);
         page.drawText(rtLine, {

@@ -31,6 +31,7 @@ import {
   rgb,
 } from "https://esm.sh/pdf-lib@1.17.1";
 import { drawDominexFooterLine, embedDominexFooterLogo } from "./footer.ts";
+import { toPdfSafeText } from "./pdf-text.ts";
 
 // Faixa inferior reservada pro rodapé Dominex (linha + logo + URL). O conteúdo
 // nunca pode invadir essa região, então a paginação descansa o cursor acima
@@ -268,10 +269,11 @@ export interface PlanilhaData {
   whiteLabel: boolean;
 }
 
-// WinAnsi (Helvetica) não tem todos os glifos — normaliza os problemáticos.
+// WinAnsi (Helvetica) não tem todos os glifos. `toPdfSafeText` garante que
+// nada que chegue ao pdf-lib lance (TAB colado de planilha, quebra de linha,
+// emoji); as trocas abaixo são o padrão visual histórico da Planilha.
 function safe(raw: string | null | undefined): string {
-  if (!raw) return "";
-  return raw
+  return toPdfSafeText(raw)
     .replace(/[–—]/g, "-")
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')
@@ -1202,7 +1204,7 @@ function drawActivityRow(
   // FREQ
   drawRowCellBorder(g.freqX, g.freqW);
   const fLabel = a.freq_code
-    ? a.freq_code
+    ? toPdfSafeText(a.freq_code) || "—"
     : a.freq_months
       ? `${a.freq_months}m`
       : "—";
@@ -1495,7 +1497,7 @@ function drawPerQuestionRow(
   }
   // FREQ (sigla curta vinda da edge).
   drawRowCellBorder(g.freqX, g.freqW);
-  const fLabel = r.freqCode ?? "—";
+  const fLabel = toPdfSafeText(r.freqCode) || "—";
   const flw = helvBold.widthOfTextAtSize(fLabel, 7.5);
   p.drawText(fLabel, {
     x: g.freqX + (g.freqW - flw) / 2,

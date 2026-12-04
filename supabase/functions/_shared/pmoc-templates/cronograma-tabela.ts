@@ -22,6 +22,7 @@ import {
   rgb,
 } from "https://esm.sh/pdf-lib@1.17.1";
 import { TemplateContext } from "./context.ts";
+import { toPdfSafeText } from "./pdf-text.ts";
 
 const A4_W = 595.28;
 const A4_H = 841.89;
@@ -73,7 +74,7 @@ export interface DrawCronogramaTabelaParams {
 
 // Substitui glifos fora do WinAnsi (Helvetica) por equivalentes seguros.
 function safeText(raw: string): string {
-  return (raw ?? "")
+  return toPdfSafeText(raw)
     .replace(/[–—]/g, "-")
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')

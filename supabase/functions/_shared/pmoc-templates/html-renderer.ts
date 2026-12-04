@@ -19,6 +19,7 @@ import {
   rgb,
   StandardFonts,
 } from "https://esm.sh/pdf-lib@1.17.1";
+import { toPdfSafeText } from "./pdf-text.ts";
 
 // -----------------------------------------------------------------------------
 // Configurações de layout (A4 portrait, mm em pt)
@@ -105,7 +106,7 @@ function parseInline(html: string): InlineToken[] {
           // Colapsa whitespace (inclui \n, \r, \t vindos do HTML-fonte) num
           // espaço único — semântica HTML padrão. Sem isso, um \n cru chega
           // ao pdf-lib e o WinAnsi lança "cannot encode \n (0x000a)" → 500.
-          text: decodeEntities(part).replace(/\s+/g, " "),
+          text: toPdfSafeText(decodeEntities(part).replace(/\s+/g, " ")),
           bold: stack.includes("strong"),
           italic: stack.includes("em"),
           underline: stack.includes("u") || stack.includes("a"),

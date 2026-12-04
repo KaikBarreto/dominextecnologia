@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.43.9',
+    date: '4 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Dossiê e Planilha do PMOC com dados colados de planilha',
+        category: 'correcao',
+        description: 'Quando o nome ou o local de um equipamento era colado de uma planilha, o texto podia trazer uma tabulação invisível e o Dossiê e a Planilha do PMOC não eram gerados. Agora os documentos saem normalmente, e o mesmo vale para quebras de linha e símbolos especiais em qualquer dado do cadastro.',
+      },
+    ],
+  },
+  {
     version: '1.43.8',
     date: '3 de dezembro de 2026',
     type: 'patch',

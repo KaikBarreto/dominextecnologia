@@ -18,6 +18,7 @@ import {
   rgb,
 } from "https://esm.sh/pdf-lib@1.17.1";
 import { TemplateContext, ymdInTimeZone } from "./context.ts";
+import { toPdfSafeText } from "./pdf-text.ts";
 
 const A4_W = 595.28;
 const A4_H = 841.89;
@@ -157,7 +158,7 @@ export async function drawCronogramaMesPage(
   }
 
   // Título à direita do logo
-  const titleText = `PMOC — ${ctx.customer.name}`;
+  const titleText = toPdfSafeText(`PMOC — ${ctx.customer.name}`);
   page.drawText(titleText.slice(0, 50), {
     x: 130,
     y: cursorY - 10,
