@@ -366,7 +366,7 @@
   </figure>
 
   <h3>Registro manual</h3>
-  <p>Serve pra quando o funcionário esqueceu de bater ou o celular falhou. Campos: <span class="ui">Tipo de registro</span> (Entrada, Início intervalo, Fim intervalo, Saída), <span class="ui">Horário</span> e <span class="ui">Justificativa</span>, que é <b>obrigatória</b> ("Motivo do registro manual..."). Isso deixa rastro de quem lançou e por quê.</p>
+  <p>Serve pra quando o funcionário esqueceu de bater ou o celular falhou. Na sub-aba <span class="ui">Hoje</span>, abre com o dia atual preenchido. No <span class="ui">Histórico</span>, também permite escolher uma data anterior e corrigir um dia que ficou sem registro. Campos: <span class="ui">Tipo de registro</span> (Entrada, Início intervalo, Fim intervalo, Saída), <span class="ui">Data</span>, <span class="ui">Horário</span> e <span class="ui">Justificativa</span>, que é <b>obrigatória</b> ("Motivo do registro manual..."). Isso deixa rastro de quem lançou e por quê.</p>
 
   <h3>Histórico</h3>
   <ul>
@@ -374,9 +374,20 @@
     <li>Colunas: <span class="ui">Data</span>, <span class="ui">Funcionário</span>, <span class="ui">Entrada</span>, <span class="ui">Saída</span>, <span class="ui">Trabalhado</span>, <span class="ui">Saldo</span>, <span class="ui">Status</span> e <span class="ui">Ações</span>.</li>
     <li>Situações do dia: <span class="ui">Em andamento</span>, <span class="ui">Completo</span>, <span class="ui">Incompleto</span>, <span class="ui">Justificado</span>, <span class="ui">Feriado</span> e <span class="ui">Folga</span>.</li>
     <li>Dia com mais de uma jornada ganha o selo <span class="ui">N jornadas</span>, e a saída que empurrou a batida pro dia seguinte aparece marcada (ex.: "01:10 +1"), pra não parecer erro de digitação.</li>
+    <li>Quem tem permissão de gerenciar ponto ou funcionários pode abrir um dia e usar <span class="ui">Adicionar batida</span>, <span class="ui">Editar</span> ou <span class="ui">Excluir</span>. Ter somente acesso à tela de Funcionários não libera essas ações.</li>
     <li>Totais no rodapé: <span class="ui">Esperado</span>, <span class="ui">Trabalhado</span> e <span class="ui">Saldo</span>.</li>
     <li>Vazio: "Nenhum registro de ponto. Ainda não há registros de ponto no período."</li>
   </ul>
+
+  <h3>Corrigir e excluir batidas pelo Histórico</h3>
+  <ol>
+    <li>Abra <span class="ui">Funcionários</span>, entre em <span class="ui">Controle de Ponto</span> e escolha a sub-aba <span class="ui">Histórico</span>.</li>
+    <li>Use os filtros para localizar o funcionário e o período. Abra o dia pela ação <span class="ui">Ver detalhes</span>.</li>
+    <li>Para preencher um dia vazio ou completar uma jornada, use <span class="ui">Adicionar batida</span> e informe data, horário, tipo e justificativa.</li>
+    <li>Para corrigir uma batida, use <span class="ui">Editar</span>. Dá pra ajustar data, horário e tipo; a justificativa da correção é obrigatória.</li>
+    <li>Para remover uma batida incorreta, use <span class="ui">Excluir</span> e informe o motivo. A batida deixa de entrar nos totais, mas continua visível em <span class="ui">Histórico de exclusões</span> para conferência.</li>
+  </ol>
+  <div class="regra"><b>Toda correção fica registrada.</b> Uma exclusão não apaga o registro de forma definitiva, e uma edição guarda a data e o horário originais. Assim, o gestor consegue conferir o que mudou e a justificativa informada.</div>
 
   <h3>Relatório (o espelho de ponto)</h3>
   <ul>

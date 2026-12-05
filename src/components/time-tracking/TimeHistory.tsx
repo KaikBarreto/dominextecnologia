@@ -4,12 +4,13 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
-import { Download, Eye, Clock } from 'lucide-react';
+import { Download, Eye, Clock, Plus } from 'lucide-react';
 import { useTimeHistory, formatMinutes, type TimeSheet } from '@/hooks/useTimeRecords';
-import { useAdminTimeSheet } from '@/hooks/useTimeRecords';
+import { useAdminTimeSheet, useManualPunchMutation } from '@/hooks/useTimeRecords';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { exportToCSV } from '@/utils/exportTimesheets';
 import { TimeDayDetailModal } from './TimeDayDetailModal';
+import { ManualPunchModal } from './ManualPunchModal';
 import { DateRangeFilter, useDateRangeFilter } from '@/components/ui/DateRangeFilter';
 import { format } from 'date-fns';
 import { timeInTz, todayInTz } from '@/lib/timezone';
@@ -25,7 +26,13 @@ import { EmptyState } from '@/components/mobile/EmptyState';
 import { useAppLocaleContext } from '@/contexts/AppLocaleContext';
 import { MESSAGES } from '@/lib/i18n/messages';
 import { supabase } from '@/integrations/supabase/client';
-import { countShiftsPerDay, shiftCountKey, formatShiftOutTime, type ShiftCountRecord } from '@/lib/ponto/shifts';
+import {
+  auditOnlyDayKeys, countShiftsPerDay, shiftCountKey, formatShiftOutTime, type ShiftCountRecord,
+} from '@/lib/ponto/shifts';
+
+type HistorySheet = TimeSheet & { _auditOnly?: boolean };
+
+const historyStatusOf = (sheet: HistorySheet) => sheet._auditOnly ? 'audit_only' : sheet.status;
 
 export function TimeHistory() {
   const { locale, timezone } = useAppLocaleContext();
@@ -39,6 +46,7 @@ export function TimeHistory() {
     justified: { label: tc.historyStatus.justified, className: 'bg-muted text-muted-foreground' },
     holiday: { label: tc.historyStatus.holiday, className: 'bg-muted text-muted-foreground' },
     day_off: { label: tc.historyStatus.day_off, className: 'bg-muted text-muted-foreground' },
+    audit_only: { label: tc.historyStatus.auditOnly, className: 'bg-destructive/10 text-destructive border border-destructive/20' },
   };
 
   const { employees } = useAdminTimeSheet();
@@ -47,6 +55,8 @@ export function TimeHistory() {
   const [employeeIds, setEmployeeIds] = useState<string[]>([]);
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
   const [detailSheet, setDetailSheet] = useState<{ employeeId: string; employeeName: string; date: string } | null>(null);
+  const [manualPunchOpen, setManualPunchOpen] = useState(false);
+  const registerManualPunch = useManualPunchMutation();
   const { preset, range, setPreset, setRange } = useDateRangeFilter('this_month');
 
   const startDate = range.from ? format(range.from, 'yyyy-MM-dd') : undefined;
@@ -58,16 +68,15 @@ export function TimeHistory() {
     employeeId: employeeIds.length === 1 ? employeeIds[0] : undefined,
     startDate,
     endDate,
-    status: statusFilter.length === 1 ? statusFilter[0] : undefined,
+    status: statusFilter.length === 1 && statusFilter[0] !== 'audit_only' ? statusFilter[0] : undefined,
   });
 
-  const sheets = useMemo(() => {
+  const actualSheets = useMemo(() => {
     return rawSheets.filter(sh => {
       if (employeeIds.length > 1 && (!sh.employee_id || !employeeIds.includes(sh.employee_id))) return false;
-      if (statusFilter.length > 1 && !statusFilter.includes(sh.status)) return false;
       return true;
     });
-  }, [rawSheets, employeeIds, statusFilter]);
+  }, [rawSheets, employeeIds]);
 
   // ─── Contagem de jornadas por dia ───
   // Uma query ADICIONAL, com o MESMO recorte de período/funcionário que a
@@ -78,20 +87,77 @@ export function TimeHistory() {
   const { data: shiftCountRecords = [] } = useQuery({
     queryKey: ['timeRecordsShiftCounts', startDate, endDate, employeeIds.length === 1 ? employeeIds[0] : null],
     queryFn: async () => {
-      let query = supabase
-        .from('time_records')
-        .select('employee_id, date, type, recorded_at, is_valid');
-      if (startDate) query = query.gte('date', startDate);
-      if (endDate) query = query.lte('date', endDate);
-      if (employeeIds.length === 1) query = query.eq('employee_id', employeeIds[0]);
-      const { data, error } = await query;
-      if (error) throw error;
-      return (data ?? []) as ShiftCountRecord[];
+      const pageSize = 1000;
+      const records: ShiftCountRecord[] = [];
+
+      for (let from = 0; ; from += pageSize) {
+        let query = supabase
+          .from('time_records')
+          .select('id, employee_id, date, type, recorded_at, is_valid')
+          .order('date', { ascending: true })
+          .order('recorded_at', { ascending: true })
+          .order('id', { ascending: true });
+        if (startDate) query = query.gte('date', startDate);
+        if (endDate) query = query.lte('date', endDate);
+        if (employeeIds.length === 1) query = query.eq('employee_id', employeeIds[0]);
+
+        const { data, error } = await query.range(from, from + pageSize - 1);
+        if (error) throw error;
+        const page = (data ?? []) as ShiftCountRecord[];
+        records.push(...page);
+        if (page.length < pageSize) break;
+      }
+
+      return records;
     },
     enabled: !!startDate && !!endDate,
   });
 
   const shiftCounts = useMemo(() => countShiftsPerDay(shiftCountRecords), [shiftCountRecords]);
+  const auditDayKeys = useMemo(() => auditOnlyDayKeys(shiftCountRecords), [shiftCountRecords]);
+
+  const sheets = useMemo<HistorySheet[]>(() => {
+    const actualKeys = new Set(actualSheets.map(sheet => shiftCountKey(sheet.employee_id, sheet.date)));
+    const auditSheets: HistorySheet[] = [];
+
+    for (const key of auditDayKeys) {
+      if (actualKeys.has(key)) continue;
+      const separator = key.lastIndexOf('|');
+      const employeeId = key.slice(0, separator);
+      const date = key.slice(separator + 1);
+      if (!employeeId || !date) continue;
+      if (employeeIds.length > 0 && !employeeIds.includes(employeeId)) continue;
+
+      auditSheets.push({
+        id: `audit-only:${key}`,
+        company_id: '',
+        user_id: null,
+        employee_id: employeeId,
+        date,
+        first_clock_in: null,
+        last_clock_out: null,
+        total_worked_min: 0,
+        total_break_min: 0,
+        expected_min: 0,
+        balance_min: 0,
+        status: 'incomplete',
+        justified_by: null,
+        justification: null,
+        created_at: `${date}T00:00:00`,
+        _auditOnly: true,
+      });
+    }
+
+    return [...actualSheets, ...auditSheets].filter(sheet => (
+      statusFilter.length === 0 || statusFilter.includes(historyStatusOf(sheet))
+    ));
+  }, [actualSheets, auditDayKeys, employeeIds, statusFilter]);
+
+  const visibleActualSheets = useMemo(
+    () => sheets.filter(sheet => !sheet._auditOnly),
+    [sheets],
+  );
+
   const shiftsOf = (sh: TimeSheet) => shiftCounts.get(shiftCountKey(sh.employee_id, sh.date)) ?? 0;
 
   const getName = (empId: string | null) => employees.find(e => e.id === empId)?.name || '—';
@@ -109,6 +175,7 @@ export function TimeHistory() {
       _date_ts: new Date(sh.date + 'T12:00:00').getTime(),
       _in_ts: sh.first_clock_in ? new Date(sh.first_clock_in).getTime() : 0,
       _out_ts: sh.last_clock_out ? new Date(sh.last_clock_out).getTime() : 0,
+      _status_sort: historyStatusOf(sh),
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sheets, employees]);
@@ -116,10 +183,10 @@ export function TimeHistory() {
   const { sortedItems, sortConfig, handleSort } = useTableSort(sheetsForSort, '_date_ts', 'desc');
 
   const totals = useMemo(() => {
-    const totalExpected = sheets.reduce((s, sh) => s + (sh.expected_min || 0), 0);
-    const totalWorked = sheets.reduce((s, sh) => s + (sh.total_worked_min || 0), 0);
+    const totalExpected = visibleActualSheets.reduce((s, sh) => s + (sh.expected_min || 0), 0);
+    const totalWorked = visibleActualSheets.reduce((s, sh) => s + (sh.total_worked_min || 0), 0);
     return { totalExpected, totalWorked, balance: totalWorked - totalExpected };
-  }, [sheets]);
+  }, [visibleActualSheets]);
 
   const handleViewDetail = (sh: TimeSheet) => {
     const name = getName(sh.employee_id);
@@ -168,6 +235,7 @@ export function TimeHistory() {
           { value: 'complete', label: tf.statusComplete },
           { value: 'incomplete', label: tf.statusIncomplete },
           { value: 'justified', label: tf.statusJustified },
+          { value: 'audit_only', label: tf.statusAuditOnly },
         ]}
       />
     </>
@@ -186,15 +254,21 @@ export function TimeHistory() {
           <FilterSheet activeCount={activeFilterCount} onClear={clearFilters}>
             {filtersBody}
           </FilterSheet>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-2 h-9"
-            onClick={() => exportToCSV(sheets, employees, locale, timezone, shiftCounts)}
-            disabled={sheets.length === 0}
-          >
-            <Download className="h-4 w-4" /> CSV
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button size="sm" className="gap-2 h-9" onClick={() => setManualPunchOpen(true)}>
+              <Plus className="h-4 w-4" /> {tc.addPunch}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2 h-9"
+              onClick={() => exportToCSV(visibleActualSheets, employees, locale, timezone, shiftCounts)}
+              disabled={visibleActualSheets.length === 0}
+              aria-label="CSV"
+            >
+              <Download className="h-4 w-4" /> <span className="sr-only sm:not-sr-only">CSV</span>
+            </Button>
+          </div>
         </div>
       ) : (
         <div className="flex items-center justify-between gap-2">
@@ -202,6 +276,9 @@ export function TimeHistory() {
             {countLabel}
           </p>
           <div className="flex items-center gap-2">
+            <Button size="sm" className="gap-2 h-9" onClick={() => setManualPunchOpen(true)}>
+              <Plus className="h-4 w-4" /> {tc.addPunch}
+            </Button>
             <FilterButton activeCount={activeFilterCount} onClear={clearFilters}>
               {filtersBody}
             </FilterButton>
@@ -209,8 +286,8 @@ export function TimeHistory() {
               variant="outline"
               size="sm"
               className="gap-2 h-9"
-              onClick={() => exportToCSV(sheets, employees, locale, timezone, shiftCounts)}
-              disabled={sheets.length === 0}
+              onClick={() => exportToCSV(visibleActualSheets, employees, locale, timezone, shiftCounts)}
+              disabled={visibleActualSheets.length === 0}
             >
               <Download className="h-4 w-4" /> CSV
             </Button>
@@ -219,7 +296,7 @@ export function TimeHistory() {
       )}
 
       {/* Totals summary (mobile = sticky top compact, desktop = bottom of card) */}
-      {isMobile && sheets.length > 0 && (
+      {isMobile && visibleActualSheets.length > 0 && (
         <Card>
           <CardContent className="p-3 flex flex-wrap gap-3 text-xs">
             <span>{tot.expected}: <strong>{formatMinutes(totals.totalExpected)}</strong></span>
@@ -243,11 +320,12 @@ export function TimeHistory() {
                 ? em.descriptionFiltered
                 : em.descriptionEmpty
             }
+            action={activeFilterCount === 0 ? { label: tc.addPunch, onClick: () => setManualPunchOpen(true) } : undefined}
           />
         ) : (
           <div className="rounded-xl border bg-card overflow-hidden">
             {sheets.map(sh => {
-              const stCfg = STATUS_LABELS[sh.status] || STATUS_LABELS.open;
+              const stCfg = STATUS_LABELS[historyStatusOf(sh)] || STATUS_LABELS.open;
               const itemActions: ItemAction[] = [
                 {
                   key: 'view',
@@ -259,9 +337,13 @@ export function TimeHistory() {
 
               const shiftsCount = shiftsOf(sh);
               const subtitleParts: string[] = [];
-              subtitleParts.push(`${tc.todaySubtitle.clockIn} ${sh.first_clock_in ? timeInTz(sh.first_clock_in, timezone) : '—'}`);
-              subtitleParts.push(`${tc.todaySubtitle.clockOut} ${formatClockOut(sh)}`);
-              subtitleParts.push(sh.total_worked_min != null ? formatMinutes(sh.total_worked_min) : '—');
+              if (sh._auditOnly) {
+                subtitleParts.push(tc.historyAuditOnlyDescription);
+              } else {
+                subtitleParts.push(`${tc.todaySubtitle.clockIn} ${sh.first_clock_in ? timeInTz(sh.first_clock_in, timezone) : '—'}`);
+                subtitleParts.push(`${tc.todaySubtitle.clockOut} ${formatClockOut(sh)}`);
+                subtitleParts.push(sh.total_worked_min != null ? formatMinutes(sh.total_worked_min) : '—');
+              }
 
               return (
                 <MobileListItem
@@ -307,22 +389,25 @@ export function TimeHistory() {
                     <SortableTableHead sortKey="_out_ts" sortConfig={sortConfig} onSort={handleSort} className="hidden sm:table-cell">{tt.clockOut}</SortableTableHead>
                     <SortableTableHead sortKey="total_worked_min" sortConfig={sortConfig} onSort={handleSort}>{tt.worked}</SortableTableHead>
                     <SortableTableHead sortKey="balance_min" sortConfig={sortConfig} onSort={handleSort} className="hidden md:table-cell">{tt.balance}</SortableTableHead>
-                    <SortableTableHead sortKey="status" sortConfig={sortConfig} onSort={handleSort}>{tt.status}</SortableTableHead>
+                    <SortableTableHead sortKey="_status_sort" sortConfig={sortConfig} onSort={handleSort}>{tt.status}</SortableTableHead>
                     <SortableTableHead sortKey="" sortConfig={sortConfig} onSort={() => {}} className="text-right">{tt.actions}</SortableTableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {sortedItems.map(sh => {
-                    const stCfg = STATUS_LABELS[sh.status] || STATUS_LABELS.open;
+                    const stCfg = STATUS_LABELS[historyStatusOf(sh)] || STATUS_LABELS.open;
                     return (
                       <TableRow key={sh.id} className="hover:bg-muted/30">
                         <TableCell>{format(new Date(sh.date + 'T12:00:00'), 'dd/MM/yyyy')}</TableCell>
                         <TableCell className="font-medium">{sh._employee_name}</TableCell>
                         <TableCell className="hidden sm:table-cell">{sh.first_clock_in ? timeInTz(sh.first_clock_in, timezone) : '—'}</TableCell>
                         <TableCell className="hidden sm:table-cell">{formatClockOut(sh)}</TableCell>
-                        <TableCell>{sh.total_worked_min != null ? formatMinutes(sh.total_worked_min) : '—'}</TableCell>
-                        <TableCell className={cn('hidden md:table-cell font-medium', (sh.balance_min ?? 0) >= 0 ? 'text-success' : 'text-destructive')}>
-                          {sh.balance_min != null ? `${sh.balance_min >= 0 ? '+' : ''}${formatMinutes(sh.balance_min)}` : '—'}
+                        <TableCell>{!sh._auditOnly && sh.total_worked_min != null ? formatMinutes(sh.total_worked_min) : '—'}</TableCell>
+                        <TableCell className={cn(
+                          'hidden md:table-cell font-medium',
+                          !sh._auditOnly && ((sh.balance_min ?? 0) >= 0 ? 'text-success' : 'text-destructive'),
+                        )}>
+                          {!sh._auditOnly && sh.balance_min != null ? `${sh.balance_min >= 0 ? '+' : ''}${formatMinutes(sh.balance_min)}` : '—'}
                         </TableCell>
                         <TableCell>
                           <div className="flex flex-wrap items-center gap-1">
@@ -354,6 +439,7 @@ export function TimeHistory() {
                               ? em.descriptionFiltered
                               : em.descriptionEmpty
                           }
+                          action={activeFilterCount === 0 ? { label: tc.addPunch, onClick: () => setManualPunchOpen(true) } : undefined}
                         />
                       </TableCell>
                     </TableRow>
@@ -361,7 +447,7 @@ export function TimeHistory() {
                 </TableBody>
               </Table>
             </div>
-            {sheets.length > 0 && (
+            {visibleActualSheets.length > 0 && (
               <div className="border-t px-4 py-3 flex flex-wrap gap-4 text-sm">
                 <span>{tot.expected}: <strong>{formatMinutes(totals.totalExpected)}</strong></span>
                 <span>{tot.worked}: <strong>{formatMinutes(totals.totalWorked)}</strong></span>
@@ -380,6 +466,15 @@ export function TimeHistory() {
         employeeId={detailSheet?.employeeId || null}
         employeeName={detailSheet?.employeeName || ''}
         date={detailSheet?.date || todayInTz(timezone)}
+      />
+      <ManualPunchModal
+        open={manualPunchOpen}
+        onOpenChange={setManualPunchOpen}
+        employees={employees}
+        onSubmit={async (data) => {
+          await registerManualPunch.mutateAsync(data);
+          setManualPunchOpen(false);
+        }}
       />
     </div>
   );

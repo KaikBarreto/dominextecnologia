@@ -30,13 +30,14 @@ export interface TimeRecord {
   device_info: any;
   source: string;
   notes: string | null;
-  is_valid: boolean;
+  is_valid: boolean | null;
   created_at: string;
   edited_at: string | null;
   edited_by: string | null;
   original_recorded_at: string | null;
   invalidated_at: string | null;
   invalidated_by: string | null;
+  invalidation_reason: string | null;
 }
 
 export interface TimeSheet {
@@ -115,6 +116,9 @@ const PUNCH_ERROR_CODES = [
   'employee_not_linked',
   'employee_not_in_company',
   'not_authenticated',
+  'punch_notes_required',
+  'punch_recorded_at_required',
+  'time_punch_not_found',
   'forbidden_force_date',
   // `forbidden` é PREFIXO de `forbidden_force_date`: tem que vir DEPOIS, senão
   // a batida em outra data mostraria a mensagem errada.
@@ -136,7 +140,7 @@ export function punchErrorMessage(err: unknown, locale: LocaleCode): string {
 
 // ─── Helper: calculate worked minutes from records ───
 export function calculateWorkedMinutes(records: TimeRecord[]): { worked: number; breakMin: number } {
-  const sorted = [...records].filter(r => r.is_valid).sort(
+  const sorted = [...records].filter(r => r.is_valid !== false).sort(
     (a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime()
   );
 
@@ -462,7 +466,7 @@ export function useTimeRecord(userId: string | undefined) {
       queryClient.invalidateQueries({ queryKey: ['allowedPunchActions'] });
       queryClient.invalidateQueries({ queryKey: ['punchDay'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       toast({ title: 'Erro ao registrar ponto', description: punchErrorMessage(err, locale), variant: 'destructive' });
     },
   });
@@ -483,16 +487,58 @@ export function useTimeRecord(userId: string | undefined) {
   };
 }
 
-// ─── useAdminTimeSheet (for admin dashboard — uses employees) ───
-export function useAdminTimeSheet() {
-  const { user } = useAuth();
-  const { companyId } = useUserCompany();
-  // Mesma regra do useTimeRecord: o dia do painel é o dia da EMPRESA.
+// ─── useManualPunchMutation ───
+// Criação administrativa compartilhada entre Hoje, Histórico e detalhe do dia.
+export function useManualPunchMutation() {
   const { locale, timezone } = useAppLocaleContext();
-  const today = todayInTz(timezone);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const tPunchErrors = MESSAGES[locale].app.employees.timeclock.punchErrors;
+
+  return useMutation({
+    mutationFn: async ({ employeeId, type, recordedAt, notes }: {
+      employeeId: string; type: PunchType; recordedAt: string; notes: string;
+    }) => {
+      const punchDate = dateInTz(recordedAt, timezone);
+      const { error } = await supabase.rpc('register_time_punch', {
+        p_type: type,
+        p_recorded_at: recordedAt,
+        p_employee_id: employeeId,
+        p_source: 'admin',
+        p_notes: notes,
+        p_force_date: punchDate,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['adminTimeRecords'] });
+      queryClient.invalidateQueries({ queryKey: ['adminTimeSheets'] });
+      queryClient.invalidateQueries({ queryKey: ['timeRecordsDay'] });
+      queryClient.invalidateQueries({ queryKey: ['timeHistory'] });
+      queryClient.invalidateQueries({ queryKey: ['timeSheet'] });
+      queryClient.invalidateQueries({ queryKey: ['timeSheets'] });
+      queryClient.invalidateQueries({ queryKey: ['timeRecordsShiftCounts'] });
+      queryClient.invalidateQueries({ queryKey: ['allowedPunchActions'] });
+      queryClient.invalidateQueries({ queryKey: ['punchDay'] });
+    },
+    onError: (err: unknown) => {
+      toast({
+        title: tPunchErrors.title,
+        description: punchErrorMessage(err, locale),
+        variant: 'destructive',
+      });
+    },
+  });
+}
+
+// ─── useAdminTimeSheet (for admin dashboard — uses employees) ───
+export function useAdminTimeSheet() {
+  const { companyId } = useUserCompany();
+  // Mesma regra do useTimeRecord: o dia do painel é o dia da EMPRESA.
+  const { timezone } = useAppLocaleContext();
+  const today = todayInTz(timezone);
+  const queryClient = useQueryClient();
+  const registerManualPunch = useManualPunchMutation();
 
   // Fetch employees instead of profiles
   const { data: employees = [] } = useQuery({
@@ -586,63 +632,6 @@ export function useAdminTimeSheet() {
     });
     return { present, absent, onBreak, finished };
   }, [employees, getEmployeeStatus]);
-
-  const registerManualPunch = useMutation({
-    mutationFn: async ({ employeeId, type, recordedAt, notes }: {
-      employeeId: string; type: PunchType; recordedAt: string; notes: string;
-    }) => {
-      // Batida manual é lançamento em documento de jornada: o dia sai do fuso
-      // da EMPRESA no instante que o admin informou, não do fuso do aparelho
-      // dele. Admin em Lisboa lançando 00:30 pra empresa em Cuiabá grava o dia
-      // de Cuiabá, que ainda é o dia anterior, e não o dia de Lisboa.
-      const punchDate = dateInTz(recordedAt, timezone);
-
-      // `p_force_date` é o QUE DIFERENCIA o lançamento do gestor da batida do
-      // funcionário: com ele a RPC NÃO valida a ordem das ações, de propósito —
-      // é assim que o gestor grava a saída que alguém esqueceu de bater, mesmo
-      // que a sequência do dia fique "fora de ordem". Sem ele, corrigir dia
-      // fechado seria impossível.
-      //
-      // Quem pode: só admin/gestor. A RPC barra o resto com `forbidden_force_date`
-      // (não é gate de UI — é `is_admin_or_gestor` dentro do SECURITY DEFINER).
-      //
-      // `company_id` NÃO viaja mais no payload: a RPC o deriva de `auth.uid()`.
-      // E o `recompute_time_sheet` manual sumiu — a RPC recomputa o espelho na
-      // MESMA transação, então não existe mais a janela em que a batida está
-      // gravada e o Histórico ainda não sabe.
-      //
-      // ⚠️ `supabase.rpc` NÃO lança: o erro vem no retorno.
-      const { error } = await supabase.rpc('register_time_punch', {
-        p_type: type,
-        p_recorded_at: recordedAt,
-        p_employee_id: employeeId,
-        p_source: 'admin',
-        p_notes: notes,
-        p_force_date: punchDate,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['adminTimeRecords'] });
-      queryClient.invalidateQueries({ queryKey: ['adminTimeSheets'] });
-      queryClient.invalidateQueries({ queryKey: ['timeRecordsDay'] });
-      queryClient.invalidateQueries({ queryKey: ['timeHistory'] });
-      queryClient.invalidateQueries({ queryKey: ['timeSheet'] });
-      queryClient.invalidateQueries({ queryKey: ['timeSheets'] });
-      queryClient.invalidateQueries({ queryKey: ['allowedPunchActions'] });
-      queryClient.invalidateQueries({ queryKey: ['punchDay'] });
-    },
-    onError: (err: unknown) => {
-      // Antes este erro não tinha destino: `mutateAsync` rejeitava, o modal não
-      // capturava e o gestor via a tela parada sem explicação. Agora o código da
-      // RPC vira copy PT-BR (e nos outros 3 idiomas).
-      toast({
-        title: tPunchErrors.title,
-        description: punchErrorMessage(err, locale),
-        variant: 'destructive',
-      });
-    },
-  });
 
   return {
     employees, todayRecords, todaySheets, isLoading,
@@ -762,8 +751,6 @@ export function useTimeRecordsForDay(employeeId: string | null, date: string | n
         .select('*')
         .eq('employee_id', employeeId)
         .eq('date', date)
-        // is_valid é nullable — null conta como válida (batida nunca excluída).
-        .or('is_valid.is.null,is_valid.eq.true')
         .order('recorded_at');
       if (error) throw error;
       return (data || []) as TimeRecord[];
@@ -774,10 +761,9 @@ export function useTimeRecordsForDay(employeeId: string | null, date: string | n
 
 // ─── usePunchMutations (editar horário / excluir batida — TimeDayDetailModal) ───
 export function usePunchMutations() {
-  const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { locale, timezone } = useAppLocaleContext();
+  const { locale } = useAppLocaleContext();
   const t = MESSAGES[locale].app.employees.timeclock.dayDetail;
 
   const invalidateAfterPunchChange = () => {
@@ -787,6 +773,7 @@ export function usePunchMutations() {
     queryClient.invalidateQueries({ queryKey: ['timeHistory'] });
     queryClient.invalidateQueries({ queryKey: ['timeSheet'] });
     queryClient.invalidateQueries({ queryKey: ['timeSheets'] });
+    queryClient.invalidateQueries({ queryKey: ['timeRecordsShiftCounts'] });
   };
 
   const updatePunch = useMutation({
@@ -796,84 +783,37 @@ export function usePunchMutations() {
       recordedAt: string;
       notes: string;
     }) => {
-      if (!record.employee_id) throw new Error('Batida sem funcionário vinculado');
-      const employeeId = record.employee_id;
-      // Dia-calendário no fuso da EMPRESA, igual o lançamento manual — no fuso do
-      // aparelho do gestor a edição de fim de noite cairia no dia errado.
-      const newDate = dateInTz(recordedAt, timezone);
-      const oldDate = record.date;
-
-      // Conferir antes de recomputar o espelho: RLS barrando não dá erro, só
-      // altera zero linhas.
-      assertRowsAffected(
-        await supabase
-          .from('time_records')
-          .update({
-            recorded_at: recordedAt,
-            date: newDate,
-            type,
-            notes,
-            edited_at: new Date().toISOString(),
-            edited_by: user?.id ?? null,
-            original_recorded_at: record.original_recorded_at ?? record.recorded_at,
-          }, { count: 'exact' })
-          .eq('id', record.id),
-        'update',
-      );
-
-      // Recomputa o dia novo E o antigo quando a edição atravessa a virada do
-      // dia — recomputar só o novo deixa o espelho do dia antigo com saldo
-      // fantasma (a batida some de lá sem o time_sheets ser refeito).
-      const datesToRecompute = new Set([newDate, oldDate]);
-      for (const d of datesToRecompute) {
-        const { error: recomputeError } = await supabase.rpc('recompute_time_sheet', {
-          p_company_id: record.company_id,
-          p_employee_id: employeeId,
-          p_date: d,
-        });
-        if (recomputeError) throw recomputeError;
-      }
+      const { error } = await supabase.rpc('update_time_punch_admin', {
+        p_record_id: record.id,
+        p_type: type,
+        p_recorded_at: recordedAt,
+        p_notes: notes,
+      });
+      if (error) throw error;
     },
     onSuccess: () => {
       toast({ title: t.toastUpdated });
       invalidateAfterPunchChange();
     },
-    onError: (err: any) => {
-      toast({ title: t.toastUpdateError, description: getErrorMessage(err), variant: 'destructive' });
+    onError: (err: unknown) => {
+      toast({ title: t.toastUpdateError, description: punchErrorMessage(err, locale), variant: 'destructive' });
     },
   });
 
   const deletePunch = useMutation({
-    mutationFn: async (record: TimeRecord) => {
-      if (!record.employee_id) throw new Error('Batida sem funcionário vinculado');
-
-      // Excluir batida é invalidar (update). Conferir antes de recomputar: RLS
-      // barrando não dá erro, só altera zero linhas.
-      assertRowsAffected(
-        await supabase
-          .from('time_records')
-          .update({
-            is_valid: false,
-            invalidated_at: new Date().toISOString(),
-            invalidated_by: user?.id ?? null,
-          }, { count: 'exact' })
-          .eq('id', record.id),
-        'delete',
-      );
-
-      const { error: recomputeError } = await supabase.rpc('recompute_time_sheet', {
-        p_company_id: record.company_id,
-        p_employee_id: record.employee_id,
-        p_date: record.date,
+    mutationFn: async ({ record, notes }: { record: TimeRecord; notes: string }) => {
+      const { error } = await supabase.rpc('invalidate_time_punch_admin', {
+        p_record_id: record.id,
+        p_notes: notes,
       });
-      if (recomputeError) throw recomputeError;
+      if (error) throw error;
     },
     onSuccess: () => {
       toast({ title: t.toastDeleted });
       invalidateAfterPunchChange();
     },
-    onError: (err: any) => {
-      toast({ title: t.toastDeleteError, description: getErrorMessage(err), variant: 'destructive' });
+    onError: (err: unknown) => {
+      toast({ title: t.toastDeleteError, description: punchErrorMessage(err, locale), variant: 'destructive' });
     },
   });
 

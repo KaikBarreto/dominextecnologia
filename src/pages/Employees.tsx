@@ -384,13 +384,16 @@ export default function Employees() {
     [allAccounts]
   );
   const { toast } = useToast();
-  const { user, profile, isAdminOrGestor, hasPermission } = useAuth();
+  const { user, profile, isAdminOrGestor, hasPermission, hasPermissionRecord } = useAuth();
   const queryClient = useQueryClient();
   const { mutateAsync: createFaceEnrollmentLink } = useCreateFaceEnrollmentLink();
   const { settings: companySettings } = useCompanySettings();
   const { enabled: wlEnabled } = useWhiteLabel();
 
-  const canManageTime = isAdminOrGestor() || hasPermission('fn:manage_timeclock') || hasPermission('fn:manage_employees');
+  const canManageTime = isAdminOrGestor() || (
+    hasPermissionRecord
+    && (hasPermission('fn:manage_timeclock') || hasPermission('fn:manage_employees'))
+  );
 
   const tabs: SettingsTab[] = useMemo(() => {
     const base: SettingsTab[] = [
@@ -1496,7 +1499,7 @@ export default function Employees() {
             selectedEmployeeId={resolvedProfileEmployeeId}
             onSelectEmployee={handleSelectProfileEmployee}
           />
-        ) : activeTab === 'timeclock' ? (
+        ) : activeTab === 'timeclock' && canManageTime ? (
           <AdminTimePanel />
         ) : activeTab === 'organogram' ? (
           <OrgChartTab

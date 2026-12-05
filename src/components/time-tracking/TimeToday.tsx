@@ -227,6 +227,7 @@ export function TimeToday() {
         onOpenChange={() => setManualEmployee(null)}
         employeeId={manualEmployee?.id || ''}
         employeeName={manualEmployee?.name || ''}
+        initialDate={today}
         onSubmit={async (data) => {
           await registerManualPunch.mutateAsync(data);
           setManualEmployee(null);

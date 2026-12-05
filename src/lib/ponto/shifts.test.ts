@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  groupIntoShifts, shiftWorkedMinutes, countShifts, countShiftsPerDay, shiftCountKey,
+  groupIntoShifts, shiftWorkedMinutes, countShifts, countShiftsPerDay, shiftCountKey, auditOnlyDayKeys,
   formatShiftOutTime, type ShiftCountRecord,
 } from './shifts';
 import type { PunchType, TimeRecord } from '@/hooks/useTimeRecords';
@@ -34,6 +34,7 @@ function rec(type: PunchType, recordedAt: string, over: Partial<TimeRecord> = {}
     original_recorded_at: null,
     invalidated_at: null,
     invalidated_by: null,
+    invalidation_reason: null,
     ...over,
   };
 }
@@ -146,6 +147,28 @@ describe('countShifts / countShiftsPerDay', () => {
     expect(counts.get(shiftCountKey('emp-a', '2026-09-20'))).toBe(2);
     expect(counts.get(shiftCountKey('emp-a', '2026-09-21'))).toBe(1);
     expect(counts.get(shiftCountKey('emp-b', '2026-09-20'))).toBe(1);
+  });
+
+  it('identifica somente dias que ficaram apenas com registros invalidados', () => {
+    const onlyInvalid = rec('clock_in', '2026-09-20T11:00:00Z', {
+      employee_id: 'emp-a', date: '2026-09-20', is_valid: false,
+    });
+    const mixedInvalid = rec('clock_in', '2026-09-21T11:00:00Z', {
+      employee_id: 'emp-a', date: '2026-09-21', is_valid: false,
+    });
+    const mixedValid = rec('clock_out', '2026-09-21T20:00:00Z', {
+      employee_id: 'emp-a', date: '2026-09-21', is_valid: true,
+    });
+    const legacyValid = rec('clock_in', '2026-09-22T11:00:00Z', {
+      employee_id: 'emp-a', date: '2026-09-22', is_valid: null,
+    });
+    const withoutEmployee = rec('clock_in', '2026-09-23T11:00:00Z', {
+      employee_id: null, date: '2026-09-23', is_valid: false,
+    });
+
+    expect(auditOnlyDayKeys([
+      onlyInvalid, mixedInvalid, mixedValid, legacyValid, withoutEmployee,
+    ].map(toCountRecord))).toEqual(new Set(['emp-a|2026-09-20']));
   });
 });
 

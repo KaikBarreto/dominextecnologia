@@ -73,7 +73,7 @@ import { useCompraCotacoes } from './useCompraCotacoes';
 import { useDeleteAdvance, useDeletePayment } from './useSalespersonData';
 import { useOrgCharts } from './useOrgCharts';
 import { useRemoveTransactionAttachment } from './useTransactionAttachments';
-import { usePunchMutations } from './useTimeRecords';
+import { useManualPunchMutation, usePunchMutations, type TimeRecord } from './useTimeRecords';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>{children}</QueryClientProvider>
@@ -196,19 +196,69 @@ describe('sucesso falso barrado no Financeiro & RH', () => {
     expect(state.storageRemove).not.toHaveBeenCalled();
   });
 
-  it('excluir batida de ponto não recalcula o espelho', async () => {
+  it('excluir batida usa RPC transacional sem aceitar tenant ou funcionário do cliente', async () => {
     const { result } = renderHook(() => usePunchMutations(), { wrapper });
-    await expectBlocked(() => result.current.deletePunch.mutateAsync({ id: 'p-1', employee_id: 'emp-1', company_id: 'company-a', date: '2026-11-20' } as any));
-    expect(state.rpc).not.toHaveBeenCalled();
+    await act(async () => {
+      await result.current.deletePunch.mutateAsync({
+        record: { id: 'p-1', employee_id: 'emp-1', company_id: 'company-a', date: '2026-11-20' } as TimeRecord,
+        notes: 'Registro duplicado',
+      });
+    });
+    expect(state.rpc).toHaveBeenCalledWith('invalidate_time_punch_admin', {
+      p_record_id: 'p-1',
+      p_notes: 'Registro duplicado',
+    });
   });
 
-  it('editar batida de ponto não recalcula o espelho', async () => {
+  it('editar batida usa RPC transacional sem aceitar tenant, funcionário ou data antiga do cliente', async () => {
     const { result } = renderHook(() => usePunchMutations(), { wrapper });
-    await expectBlocked(() => result.current.updatePunch.mutateAsync({
-      record: { id: 'p-1', employee_id: 'emp-1', company_id: 'company-a', date: '2026-11-20', recorded_at: '2026-11-20T11:00:00Z' } as any,
-      type: 'entrada' as any, recordedAt: '2026-11-20T12:00:00Z', notes: '',
+    await act(async () => {
+      await result.current.updatePunch.mutateAsync({
+        record: { id: 'p-1', employee_id: 'emp-1', company_id: 'company-a', date: '2026-11-20', recorded_at: '2026-11-20T11:00:00Z' } as TimeRecord,
+        type: 'clock_in', recordedAt: '2026-11-20T12:00:00Z', notes: 'Correção solicitada',
+      });
+    });
+    expect(state.rpc).toHaveBeenCalledWith('update_time_punch_admin', {
+      p_record_id: 'p-1',
+      p_type: 'clock_in',
+      p_recorded_at: '2026-11-20T12:00:00Z',
+      p_notes: 'Correção solicitada',
+    });
+  });
+
+  it('criar batida manual envia somente o funcionário e os dados informados', async () => {
+    const { result } = renderHook(() => useManualPunchMutation(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({
+        employeeId: 'emp-1',
+        type: 'clock_out',
+        recordedAt: '2026-11-20T20:00:00Z',
+        notes: 'Saída lançada pelo RH',
+      });
+    });
+    expect(state.rpc).toHaveBeenCalledWith('register_time_punch', {
+      p_type: 'clock_out',
+      p_recorded_at: '2026-11-20T20:00:00Z',
+      p_employee_id: 'emp-1',
+      p_source: 'admin',
+      p_notes: 'Saída lançada pelo RH',
+      p_force_date: '2026-11-20',
+    });
+  });
+
+  it('traduz erro conhecido da RPC ao invalidar uma batida', async () => {
+    state.rpc.mockResolvedValueOnce({ data: null, error: { message: 'punch_notes_required' } });
+    const { result } = renderHook(() => usePunchMutations(), { wrapper });
+    await act(async () => {
+      await result.current.deletePunch.mutateAsync({
+        record: { id: 'p-1' } as TimeRecord,
+        notes: '',
+      }).catch(() => undefined);
+    });
+    expect(state.toast).toHaveBeenCalledWith(expect.objectContaining({
+      variant: 'destructive',
+      description: 'Informe uma justificativa para esta alteração.',
     }));
-    expect(state.rpc).not.toHaveBeenCalled();
   });
 
   it('com a linha alterada de fato, segue para o sucesso', async () => {

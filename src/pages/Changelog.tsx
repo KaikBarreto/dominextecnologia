@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.44.0',
+    date: '5 de dezembro de 2026',
+    type: 'minor',
+    changes: [
+      {
+        title: 'Histórico do ponto com lançamentos e correções',
+        category: 'recurso',
+        description: 'Quem tem permissão para gerenciar funcionários agora pode lançar batidas em dias sem registro, corrigir data, horário e tipo, e excluir lançamentos com uma justificativa. Todas as alterações permanecem disponíveis para conferência no histórico.',
+      },
+    ],
+  },
+  {
     version: '1.43.11',
     date: '5 de dezembro de 2026',
     type: 'patch',

@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.43.11";
+export const APP_VERSION = "1.44.0";
 
 export const VERSION_NOTES =
-  "O orçamento da OS agora respeita a permissão de preços, e edições comuns não tentam mais reagendar visitas sem alteração na agenda.";
+  "O histórico do ponto agora permite lançar, corrigir e excluir batidas com justificativa, mantendo todo o histórico das alterações para conferência.";

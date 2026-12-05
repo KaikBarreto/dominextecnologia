@@ -125,11 +125,39 @@ export function shiftWorkedMinutes(shift: Shift): number {
 // `Shift` completos só pra contar) e coberto pelo mesmo teste que compara
 // contra `groupIntoShifts`, pra nunca divergir.
 export interface ShiftCountRecord {
+  /** Desempate estável quando duas batidas possuem o mesmo instante. */
+  id?: string;
   employee_id: string | null;
   date: string;
   type: PunchType;
   recorded_at: string;
   is_valid: boolean | null;
+}
+
+/**
+ * Dias que possuem somente registros invalidados.
+ *
+ * O espelho (`time_sheets`) deixa de existir quando a última batida válida é
+ * excluída, mas os registros continuam em `time_records` para auditoria. Esta
+ * função identifica esses dias sem criar um espelho trabalhista fictício.
+ */
+export function auditOnlyDayKeys(records: ShiftCountRecord[]): Set<string> {
+  const days = new Map<string, { hasValid: boolean; hasInvalid: boolean }>();
+
+  for (const record of records) {
+    if (!record.employee_id) continue;
+    const key = shiftCountKey(record.employee_id, record.date);
+    const current = days.get(key) ?? { hasValid: false, hasInvalid: false };
+    if (record.is_valid === false) current.hasInvalid = true;
+    else current.hasValid = true;
+    days.set(key, current);
+  }
+
+  return new Set(
+    [...days.entries()]
+      .filter(([, state]) => state.hasInvalid && !state.hasValid)
+      .map(([key]) => key),
+  );
 }
 
 export function countShifts(records: ShiftCountRecord[]): number {

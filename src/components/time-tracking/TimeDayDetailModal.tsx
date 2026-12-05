@@ -1,25 +1,25 @@
 import { useMemo, useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Clock, History, MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
+import { ResponsiveDialog } from '@/components/ui/responsive-dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import {
-  useTimeRecordsForDay, usePunchMutations, calculateWorkedMinutes, formatMinutes,
+  useTimeRecordsForDay, usePunchMutations, useManualPunchMutation, calculateWorkedMinutes, formatMinutes,
   type TimeRecord,
 } from '@/hooks/useTimeRecords';
 import { ManualPunchModal } from './ManualPunchModal';
 import { Skeleton } from '@/components/ui/skeleton';
-import { MapPin } from 'lucide-react';
+import { EmptyState } from '@/components/mobile/EmptyState';
 import { cn } from '@/lib/utils';
 import { SignedImg } from '@/components/ui/SignedImg';
 import { useAppLocaleContext } from '@/contexts/AppLocaleContext';
-import { timeInTz, timeWithSecondsInTz } from '@/lib/timezone';
+import { safeTimeZone, timeInTz, timeWithSecondsInTz } from '@/lib/timezone';
 import { MESSAGES } from '@/lib/i18n/messages';
 import { groupIntoShifts, shiftWorkedMinutes, type Shift } from '@/lib/ponto/shifts';
+import { OVERLAY_PRIORITY } from '@/contexts/OverlayCoordinatorContext';
 
 const TYPE_COLORS: Record<string, string> = {
   clock_in: 'bg-success',
@@ -72,24 +72,40 @@ export function TimeDayDetailModal({ open, onOpenChange, employeeId, employeeNam
 
   const { data: records = [], isLoading } = useTimeRecordsForDay(employeeId, date);
   const { updatePunch, deletePunch } = usePunchMutations();
-  const { worked, breakMin } = calculateWorkedMinutes(records);
+  const registerManualPunch = useManualPunchMutation();
+  const validRecords = useMemo(() => records.filter(record => record.is_valid !== false), [records]);
+  const invalidRecords = useMemo(
+    () => records
+      .filter(record => record.is_valid === false)
+      .sort((a, b) => new Date(b.invalidated_at ?? b.recorded_at).getTime()
+        - new Date(a.invalidated_at ?? a.recorded_at).getTime()),
+    [records],
+  );
+  const { worked, breakMin } = calculateWorkedMinutes(validRecords);
   const balance = worked - 480;
 
   // ─── Agrupamento por jornada ───
   // Com jornada noturna (migration 20260930150000) um dia pode ter 2+ pares
   // entrada→saída. `groupIntoShifts` é a mesma régua usada por TimeHistory e
   // TimeReport pra contar jornadas — aqui ela também organiza a timeline.
-  const shifts = useMemo(() => groupIntoShifts(records), [records]);
+  const shifts = useMemo(() => groupIntoShifts(validRecords), [validRecords]);
   // Balde de registros (incluindo break_start/break_end) de cada jornada, na
   // mesma ordem de `shifts`. Usa igualdade de REFERÊNCIA com `shift.in`/
   // `shift.out` (o mesmo objeto que `groupIntoShifts` devolveu) pra saber onde
   // cada balde começa, sem duplicar a máquina de estados aqui.
-  const shiftBuckets = useMemo(() => bucketRecordsByShift(records, shifts), [records, shifts]);
+  const shiftBuckets = useMemo(() => bucketRecordsByShift(validRecords, shifts), [validRecords, shifts]);
 
   const [editingRecord, setEditingRecord] = useState<TimeRecord | null>(null);
   const [deletingRecord, setDeletingRecord] = useState<TimeRecord | null>(null);
+  const [addingPunch, setAddingPunch] = useState(false);
+  const [deleteNotes, setDeleteNotes] = useState('');
 
   const typeLabel = (type: string) => t.punchTypes[type as keyof typeof t.punchTypes] ?? type;
+  const formatAuditDateTime = (value: string) => new Intl.DateTimeFormat(locale, {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone: safeTimeZone(timezone),
+  }).format(new Date(value));
 
   const renderRecordRow = (rec: TimeRecord) => (
     <div key={rec.id} className="relative flex gap-3 pb-4">
@@ -98,12 +114,15 @@ export function TimeDayDetailModal({ open, onOpenChange, employeeId, employeeNam
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-semibold text-sm">{timeWithSecondsInTz(rec.recorded_at, timezone)}</span>
-            <span className="text-xs text-muted-foreground">— {typeLabel(rec.type)}</span>
+            <span className="text-xs text-muted-foreground">• {typeLabel(rec.type)}</span>
             {rec.edited_at && (
               <Badge
                 variant="outline"
                 className="text-[10px] px-1.5 py-0 h-4 font-normal text-muted-foreground"
-                title={t.editedTitle.replace('{{time}}', timeInTz(rec.original_recorded_at ?? rec.recorded_at, timezone))}
+                title={t.editedTitle.replace(
+                  '{{datetime}}',
+                  formatAuditDateTime(rec.original_recorded_at ?? rec.recorded_at),
+                )}
               >
                 {t.edited}
               </Badge>
@@ -145,55 +164,114 @@ export function TimeDayDetailModal({ open, onOpenChange, employeeId, employeeNam
     </div>
   );
 
+  const renderInvalidRecord = (rec: TimeRecord) => (
+    <div key={rec.id} className="rounded-lg border bg-muted/35 p-3 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-semibold text-sm">{timeWithSecondsInTz(rec.recorded_at, timezone)}</span>
+          <span className="text-xs text-muted-foreground">• {typeLabel(rec.type)}</span>
+        </div>
+        <Badge variant="outline" className="border-destructive/30 bg-destructive/5 text-destructive">
+          {t.audit.deletedBadge}
+        </Badge>
+      </div>
+      <dl className="grid gap-1 text-xs">
+        {rec.edited_at && rec.original_recorded_at && (
+          <div className="flex gap-1">
+            <dt className="text-muted-foreground">{t.audit.originalRecord}</dt>
+            <dd>{formatAuditDateTime(rec.original_recorded_at)}</dd>
+          </div>
+        )}
+        {rec.invalidated_at && (
+          <div className="flex gap-1">
+            <dt className="text-muted-foreground">{t.audit.deletedAt}</dt>
+            <dd>{formatAuditDateTime(rec.invalidated_at)}</dd>
+          </div>
+        )}
+        <div className="flex gap-1">
+          <dt className="text-muted-foreground">{t.audit.reason}</dt>
+          <dd className="break-words">{rec.invalidation_reason || t.audit.reasonUnavailable}</dd>
+        </div>
+      </dl>
+      {rec.notes && <p className="text-xs text-muted-foreground italic">{rec.notes}</p>}
+    </div>
+  );
+
   return (
     <>
       <ResponsiveModal open={open} onOpenChange={onOpenChange} title={`${t.titlePrefix} ${employeeName}`} className="sm:max-w-[500px]">
+        <div className="flex justify-end pb-2">
+          <Button type="button" size="sm" className="gap-2" onClick={() => setAddingPunch(true)} disabled={!employeeId}>
+            <Plus className="h-4 w-4" /> {t.actions.add}
+          </Button>
+        </div>
         {isLoading ? (
           <div className="space-y-3 py-4">{[1,2,3].map(i => <Skeleton key={i} className="h-12" />)}</div>
-        ) : records.length === 0 ? (
-          <p className="text-center text-muted-foreground py-8">{t.noRecords}</p>
         ) : (
           <div className="space-y-6 py-2">
-            {/* Timeline, agrupada por jornada. Com 1 jornada só (99% dos
-                dias) NENHUM cabeçalho aparece — não pode poluir o caso
-                normal. Com 2+, cada jornada ganha um cabeçalho com o total
-                trabalhado dela. */}
-            {shifts.map((shift, i) => (
-              <div key={i} className={i > 0 ? 'pt-2' : undefined}>
-                {shifts.length > 1 && (
-                  <div className="flex items-baseline justify-between mb-2 px-0.5">
-                    <h4 className="text-sm font-semibold">
-                      {t.shiftHeading.replace('{{n}}', String(i + 1))}
-                    </h4>
-                    <span className="text-xs text-muted-foreground">
-                      {formatMinutes(shiftWorkedMinutes(shift))}
-                    </span>
+            {validRecords.length === 0 ? (
+              <EmptyState
+                size="compact"
+                icon={<Clock className="h-10 w-10" />}
+                title={t.noRecords}
+              />
+            ) : (
+              <>
+                {/* Timeline, agrupada por jornada. Com 1 jornada só (99% dos
+                    dias) NENHUM cabeçalho aparece — não pode poluir o caso
+                    normal. Com 2+, cada jornada ganha um cabeçalho com o total
+                    trabalhado dela. */}
+                {shifts.map((shift, i) => (
+                  <div key={i} className={i > 0 ? 'pt-2' : undefined}>
+                    {shifts.length > 1 && (
+                      <div className="flex items-baseline justify-between mb-2 px-0.5">
+                        <h4 className="text-sm font-semibold">
+                          {t.shiftHeading.replace('{{n}}', String(i + 1))}
+                        </h4>
+                        <span className="text-xs text-muted-foreground">
+                          {formatMinutes(shiftWorkedMinutes(shift))}
+                        </span>
+                      </div>
+                    )}
+                    <div className="relative pl-6">
+                      <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-border" />
+                      {shiftBuckets[i].map(renderRecordRow)}
+                    </div>
                   </div>
-                )}
-                <div className="relative pl-6">
-                  <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-border" />
-                  {shiftBuckets[i].map(renderRecordRow)}
-                </div>
-              </div>
-            ))}
+                ))}
 
-            {/* Totals */}
-            <div className="border-t pt-4 grid grid-cols-3 gap-3 text-center">
-              <div>
-                <p className="text-xs text-muted-foreground">{t.totals.worked}</p>
-                <p className="font-semibold">{formatMinutes(worked)}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">{t.totals.break}</p>
-                <p className="font-semibold">{formatMinutes(breakMin)}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">{t.totals.balance}</p>
-                <p className={cn('font-semibold', balance >= 0 ? 'text-success' : 'text-destructive')}>
-                  {balance >= 0 ? '+' : ''}{formatMinutes(balance)}
-                </p>
-              </div>
-            </div>
+                {/* Totals */}
+                <div className="border-t pt-4 grid grid-cols-3 gap-3 text-center">
+                  <div>
+                    <p className="text-xs text-muted-foreground">{t.totals.worked}</p>
+                    <p className="font-semibold">{formatMinutes(worked)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">{t.totals.break}</p>
+                    <p className="font-semibold">{formatMinutes(breakMin)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">{t.totals.balance}</p>
+                    <p className={cn('font-semibold', balance >= 0 ? 'text-success' : 'text-destructive')}>
+                      {balance >= 0 ? '+' : ''}{formatMinutes(balance)}
+                    </p>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {invalidRecords.length > 0 && (
+              <section className="border-t pt-4 space-y-3" aria-labelledby="time-audit-title">
+                <div className="flex items-start gap-2">
+                  <History className="mt-0.5 h-4 w-4 text-muted-foreground" />
+                  <div>
+                    <h4 id="time-audit-title" className="text-sm font-semibold">{t.audit.title}</h4>
+                    <p className="text-xs text-muted-foreground">{t.audit.description}</p>
+                  </div>
+                </div>
+                <div className="space-y-2">{invalidRecords.map(renderInvalidRecord)}</div>
+              </section>
+            )}
           </div>
         )}
       </ResponsiveModal>
@@ -217,32 +295,73 @@ export function TimeDayDetailModal({ open, onOpenChange, employeeId, employeeNam
         />
       )}
 
-      <AlertDialog open={!!deletingRecord} onOpenChange={(o) => { if (!o) setDeletingRecord(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t.deleteConfirm.title}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {deletingRecord && t.deleteConfirm.description
-                .replace('{{type}}', typeLabel(deletingRecord.type))
-                .replace('{{time}}', timeInTz(deletingRecord.recorded_at, timezone))}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t.deleteConfirm.cancel}</AlertDialogCancel>
-            <AlertDialogAction
+      {addingPunch && employeeId && (
+        <ManualPunchModal
+          open={addingPunch}
+          onOpenChange={setAddingPunch}
+          employeeId={employeeId}
+          employeeName={employeeName}
+          initialDate={date}
+          onSubmit={async (data) => {
+            await registerManualPunch.mutateAsync(data);
+            setAddingPunch(false);
+          }}
+        />
+      )}
+
+      <ResponsiveDialog
+        open={!!deletingRecord}
+        onOpenChange={(o) => {
+          if (!o) {
+            setDeletingRecord(null);
+            setDeleteNotes('');
+          }
+        }}
+        title={t.deleteConfirm.title}
+        description={deletingRecord ? t.deleteConfirm.description
+          .replace('{{type}}', typeLabel(deletingRecord.type))
+          .replace('{{time}}', timeInTz(deletingRecord.recorded_at, timezone)) : undefined}
+        dismissible={false}
+        overlayPriority={OVERLAY_PRIORITY.destructive}
+        footer={(
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
               disabled={deletePunch.isPending}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                setDeletingRecord(null);
+                setDeleteNotes('');
+              }}
+            >
+              {t.deleteConfirm.cancel}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deletePunch.isPending || !deleteNotes.trim()}
               onClick={async () => {
                 if (!deletingRecord) return;
-                await deletePunch.mutateAsync(deletingRecord);
+                await deletePunch.mutateAsync({ record: deletingRecord, notes: deleteNotes.trim() });
                 setDeletingRecord(null);
+                setDeleteNotes('');
               }}
             >
               {t.deleteConfirm.confirm}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            </Button>
+          </div>
+        )}
+      >
+        <div className="space-y-2 py-2">
+          <Label htmlFor="delete-punch-notes">{t.deleteConfirm.notesLabel}</Label>
+          <Textarea
+            id="delete-punch-notes"
+            value={deleteNotes}
+            onChange={(event) => setDeleteNotes(event.target.value)}
+            placeholder={t.deleteConfirm.notesPlaceholder}
+          />
+        </div>
+      </ResponsiveDialog>
     </>
   );
 }

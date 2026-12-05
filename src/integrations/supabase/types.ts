@@ -17447,6 +17447,7 @@ export type Database = {
           id: string
           invalidated_at: string | null
           invalidated_by: string | null
+          invalidation_reason: string | null
           is_valid: boolean | null
           latitude: number | null
           longitude: number | null
@@ -17473,6 +17474,7 @@ export type Database = {
           id?: string
           invalidated_at?: string | null
           invalidated_by?: string | null
+          invalidation_reason?: string | null
           is_valid?: boolean | null
           latitude?: number | null
           longitude?: number | null
@@ -17499,6 +17501,7 @@ export type Database = {
           id?: string
           invalidated_at?: string | null
           invalidated_by?: string | null
+          invalidation_reason?: string | null
           is_valid?: boolean | null
           latitude?: number | null
           longitude?: number | null
@@ -19815,6 +19818,7 @@ export type Database = {
       can_manage_system: { Args: { _user_id: string }; Returns: boolean }
       can_manage_users: { Args: { _user_id: string }; Returns: boolean }
       can_manage_employees: { Args: { _user_id: string }; Returns: boolean }
+      can_manage_timeclock: { Args: { _user_id: string }; Returns: boolean }
       can_use_bank_accounts: { Args: { _user_id: string }; Returns: boolean }
       cash_flow_opening_balances: {
         Args: { p_today: string }
@@ -22566,6 +22570,19 @@ export type Database = {
           p_user_id?: string
         }
         Returns: Json
+      }
+      invalidate_time_punch_admin: {
+        Args: { p_notes: string; p_record_id: string }
+        Returns: Database["public"]["Tables"]["time_records"]["Row"]
+      }
+      update_time_punch_admin: {
+        Args: {
+          p_notes: string
+          p_record_id: string
+          p_recorded_at: string
+          p_type: string
+        }
+        Returns: Database["public"]["Tables"]["time_records"]["Row"]
       }
       registrar_compra_material_direta: {
         Args: {
