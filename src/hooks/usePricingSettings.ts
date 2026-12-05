@@ -11,7 +11,7 @@ export type PricingSettingsUpdate = Omit<
   'id' | 'company_id' | 'created_at' | 'updated_at'
 >;
 
-export function usePricingSettings() {
+export function usePricingSettings(enabled = true) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { profile } = useAuth();
@@ -20,7 +20,7 @@ export function usePricingSettings() {
 
   const settingsQuery = useQuery({
     queryKey: ['pricing-settings', companyId],
-    enabled: !!companyId,
+    enabled: enabled && !!companyId,
     queryFn: async () => {
       if (!companyId) return null;
 

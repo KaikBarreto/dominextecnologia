@@ -44,6 +44,29 @@ describe('ServiceOrderFormDialog — contrato do wizard', () => {
     expect(source.match(/<div className="border-t pt-5">\{scopeSummary\}<\/div>/g)).toHaveLength(2);
   });
 
+  it('protege todo o orçamento pela permissão comercial', () => {
+    expect(source).toContain("hasPermission('fn:os_edit_prices')");
+    expect(source).toContain('const canEditPrices = isAdminOrGestor()');
+    expect(source).toContain('usePricingSettings(canEditPrices)');
+    expect(source).toContain('canEditPrices,\n  );');
+    expect(source).toContain("STEPS_WITH_LABELS.filter(item => item.key !== 'budget')");
+    expect(source).toContain('showBudget: canEditPrices');
+    expect(source).toContain('{canEditPrices && currentStepKey === \'budget\' && (');
+    expect(source).toContain('{canEditPrices && budgetItems.length > 0 && (');
+    expect(source).toContain('...(canEditPrices ? {\n        show_values_to_customer: showValuesToCustomer,');
+    expect(source).toContain('if (canEditPrices && budget_items !== undefined)');
+  });
+
+  it('não reenvia agenda ou responsáveis quando a edição não mudou esses campos', () => {
+    expect(source).toContain('const scheduleChanged = JSON.stringify(schedule_plan) !== JSON.stringify(computedSchedulePlan)');
+    expect(source).toContain('const assigneeUsersChanged = loadedAssigneeUsersSigRef.current !== null');
+    expect(source).toContain('const assigneeTeamsChanged = loadedAssigneeTeamsSigRef.current !== null');
+    expect(source).toContain('...(scheduleChanged ? {');
+    expect(source).toContain('...(assigneeUsersChanged || assigneeTeamsChanged ? {');
+    expect(source).toContain('loadedAssigneeUsersSigRef.current = isEditing ? idsSignature(initialAssigneeIds) : null');
+    expect(source).toContain('loadedAssigneeTeamsSigRef.current = isEditing ? idsSignature(initialTeamIds) : null');
+  });
+
   it('expõe e hidrata as preferências de conclusão da OS', () => {
     expect(source).toContain('setRequireTechSignature(Boolean(so?.require_tech_signature))');
     expect(source).toContain('setRequireClientSignature(Boolean(so?.require_client_signature))');

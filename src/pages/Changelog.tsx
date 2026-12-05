@@ -31,6 +31,23 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.43.11',
+    date: '5 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Orçamento protegido pelas permissões da OS',
+        category: 'seguranca',
+        description: 'A área de orçamento da ordem de serviço agora só é exibida e carregada para quem tem permissão de alterar preços.',
+      },
+      {
+        title: 'Edição da OS sem reagendamento indevido',
+        category: 'correcao',
+        description: 'Editar descrição, observações ou outros dados da ordem de serviço não tenta mais alterar a agenda quando data, horário e responsáveis permanecem iguais.',
+      },
+    ],
+  },
+  {
     version: '1.43.10',
     date: '4 de dezembro de 2026',
     type: 'patch',

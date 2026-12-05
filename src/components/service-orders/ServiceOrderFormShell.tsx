@@ -43,6 +43,7 @@ export interface ServiceOrderFormSummaryData {
   scheduleLabel: string;
   scheduleCount: number;
   budgetItemCount: number;
+  showBudget?: boolean;
   recurrenceLabel?: string | null;
   description?: string | null;
   notes?: string | null;
@@ -116,10 +117,12 @@ export function ServiceOrderFormSummary({
           <dt className="text-muted-foreground">Agenda</dt>
           <dd className="max-w-[62%] text-right font-medium">{data.scheduleLabel || 'Não definida'}</dd>
         </div>
-        <div className="flex items-start justify-between gap-3">
-          <dt className="text-muted-foreground">Itens orçados</dt>
-          <dd className="font-medium tabular-nums">{data.budgetItemCount}</dd>
-        </div>
+        {data.showBudget !== false && (
+          <div className="flex items-start justify-between gap-3">
+            <dt className="text-muted-foreground">Itens orçados</dt>
+            <dd className="font-medium tabular-nums">{data.budgetItemCount}</dd>
+          </div>
+        )}
       </dl>
 
       {data.recurrenceLabel && (

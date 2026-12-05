@@ -50,10 +50,13 @@ export async function syncServiceOrderServiceTypes(
   return data;
 }
 
-export function useServiceOrderBudget(serviceOrderId?: string | null) {
+export function useServiceOrderBudget(
+  serviceOrderId?: string | null,
+  enabled = true,
+) {
   return useQuery({
     queryKey: [SERVICE_ORDER_BUDGET_KEY, serviceOrderId],
-    enabled: !!serviceOrderId,
+    enabled: enabled && !!serviceOrderId,
     queryFn: async (): Promise<ServiceOrderBudgetItem[]> => {
       const { data, error } = await supabase
         .from('service_order_budget_items')

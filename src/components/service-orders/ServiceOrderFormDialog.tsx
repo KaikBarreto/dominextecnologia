@@ -179,6 +179,8 @@ export const scopeSignature = (
     .sort()
     .join('|');
 
+const idsSignature = (ids: string[]) => JSON.stringify([...ids].sort());
+
 export function ServiceOrderFormDialog({
   open, onOpenChange, serviceOrder, onSubmit, isLoading, defaultDate, defaultTime, defaultCustomerId, defaultStatus,
   defaultDescription, defaultAssigneeUserIds, contractDateChangeScope = 'ask', contractPlanningMode = false,
@@ -239,6 +241,8 @@ export function ServiceOrderFormDialog({
   // não de editar escopo (técnico sem `fn:edit_os`) tomaria erro num save que
   // nem encosta em equipamento/checklist.
   const loadedScopeSigRef = useRef<string | null>(null);
+  const loadedAssigneeUsersSigRef = useRef<string | null>(null);
+  const loadedAssigneeTeamsSigRef = useRef<string | null>(null);
   // Equipamentos com o painel de checklists expandido (chevron) na etapa 2.
   const [expandedEquipmentIds, setExpandedEquipmentIds] = useState<string[]>([]);
   const [copySourceEquipmentId, setCopySourceEquipmentId] = useState<string | null>(null);
@@ -290,7 +294,8 @@ export function ServiceOrderFormDialog({
     mode?: 'continue' | 'recurrence_all';
   } | null>(null);
   const queryClient = useQueryClient();
-  const { user, profile } = useAuth();
+  const { user, profile, hasPermission, isAdminOrGestor } = useAuth();
+  const canEditPrices = isAdminOrGestor() || hasPermission('fn:os_edit_prices');
   const numberUserId = user?.id ?? profile?.user_id;
   const numberScope = profile?.company_id && numberUserId ? `${profile.company_id}:${numberUserId}` : null;
   const osDraftKey = numberScope ? `service-order-form:${numberScope}` : 'service-order-form:session';
@@ -349,8 +354,11 @@ export function ServiceOrderFormDialog({
       setIsAuthorizingScheduleConflict(false);
     }
   }, [open]);
-  const { settings: pricingSettings } = usePricingSettings();
-  const budgetQuery = useServiceOrderBudget(isEditing ? serviceOrder?.id : null);
+  const { settings: pricingSettings } = usePricingSettings(canEditPrices);
+  const budgetQuery = useServiceOrderBudget(
+    isEditing ? serviceOrder?.id : null,
+    canEditPrices,
+  );
   const serviceTypesQuery = useServiceOrderServiceTypes(isEditing ? serviceOrder?.id : null);
 
   // Onda B v1.9.1 — warning na descrição quando a OS pertence a contrato PMOC.
@@ -626,17 +634,18 @@ export function ServiceOrderFormDialog({
       setSvcCity(so?.service_city ?? '');
       setSvcState(so?.service_state ?? '');
       const existingAssigneeIds = (serviceOrder as any)?._assignee_user_ids as string[] | undefined;
-      if (existingAssigneeIds && existingAssigneeIds.length > 0) {
-        setSelectedAssigneeUserIds(existingAssigneeIds);
-      } else if (serviceOrder?.technician_id) {
-        setSelectedAssigneeUserIds([serviceOrder.technician_id]);
-      } else if (!isEditing && defaultAssigneeUserIds && defaultAssigneeUserIds.length > 0) {
-        // Só na criação (ex: vendedor responsável da oportunidade, ao criar OS a partir do CRM).
-        setSelectedAssigneeUserIds(defaultAssigneeUserIds);
-      } else {
-        setSelectedAssigneeUserIds([]);
-      }
-      setSelectedAssigneeTeamIds(serviceOrder?.team_id ? [serviceOrder.team_id] : []);
+      const initialAssigneeIds = existingAssigneeIds?.length
+        ? existingAssigneeIds
+        : serviceOrder?.technician_id
+          ? [serviceOrder.technician_id]
+          : !isEditing && defaultAssigneeUserIds?.length
+            ? defaultAssigneeUserIds
+            : [];
+      const initialTeamIds = serviceOrder?.team_id ? [serviceOrder.team_id] : [];
+      setSelectedAssigneeUserIds(initialAssigneeIds);
+      setSelectedAssigneeTeamIds(initialTeamIds);
+      loadedAssigneeUsersSigRef.current = isEditing ? idsSignature(initialAssigneeIds) : null;
+      loadedAssigneeTeamsSigRef.current = isEditing ? idsSignature(initialTeamIds) : null;
       setRecurrenceEnabled(false);
       setRecurrenceType('weekly');
       setRecurrenceInterval(1);
@@ -698,11 +707,11 @@ export function ServiceOrderFormDialog({
   }, [open, isEditing, pricingSettings]);
 
   useEffect(() => {
-    if (!open || !isEditing || !budgetQuery.data) return;
+    if (!open || !isEditing || !canEditPrices || !budgetQuery.data) return;
     setBudgetItems(budgetQuery.data);
     loadedBudgetSigRef.current = serviceOrderBudgetSignature(budgetQuery.data);
     loadedBudgetPricingSigRef.current = serviceOrderBudgetPricingSignature(loadedBudgetPricingValueRef.current, budgetQuery.data);
-  }, [open, isEditing, budgetQuery.data]);
+  }, [open, isEditing, canEditPrices, budgetQuery.data]);
 
   useEffect(() => {
     if (!open || !isEditing || !serviceTypesQuery.data) return;
@@ -920,7 +929,7 @@ export function ServiceOrderFormDialog({
         form_template_id: formTemplateId || null,
         require_tech_signature: requireTechSignature,
         require_client_signature: requireClientSignature,
-        show_values_to_customer: showValuesToCustomer,
+        ...(canEditPrices ? { show_values_to_customer: showValuesToCustomer } : {}),
         generate_nps_survey: generateNpsSurvey,
         // Quando criada via "+" de coluna do kanban, defaultStatus respeita aquela coluna.
         status: defaultStatus ?? 'pendente',
@@ -980,7 +989,9 @@ export function ServiceOrderFormDialog({
             if (scopeError) throw scopeError;
           }
           if (!currentSession()) return;
-          await syncServiceOrderBudget(row.id, budgetItems, budgetPricing);
+          if (canEditPrices) {
+            await syncServiceOrderBudget(row.id, budgetItems, budgetPricing);
+          }
         }));
       }
 
@@ -1003,9 +1014,11 @@ export function ServiceOrderFormDialog({
       team_id: teamId,
       service_type_id: data.service_type_id === 'none' ? undefined : (data.service_type_id || undefined),
       service_type_ids: selectedServiceTypeIds,
-      show_values_to_customer: showValuesToCustomer,
-      budget_items: budgetItems,
-      budget_pricing: budgetPricing,
+      ...(canEditPrices ? {
+        show_values_to_customer: showValuesToCustomer,
+        budget_items: budgetItems,
+        budget_pricing: budgetPricing,
+      } : {}),
       scheduled_date: data.scheduled_date || undefined,
       scheduled_time: data.scheduled_time || undefined,
       equipment_id: effectiveEquipmentIds[0] || undefined,
@@ -1089,8 +1102,19 @@ export function ServiceOrderFormDialog({
   };
 
   const buildEditPayload = async (data: ServiceOrderFormData) => {
-    const techId = selectedAssigneeUserIds[0] || undefined;
-    const teamId = selectedAssigneeTeamIds[0] || undefined;
+    const {
+      scheduled_date,
+      scheduled_time,
+      duration_minutes,
+      schedule_plan,
+      technician_id: _formTechnicianId,
+      ...nonScheduleData
+    } = data;
+    const scheduleChanged = JSON.stringify(schedule_plan) !== JSON.stringify(computedSchedulePlan);
+    const assigneeUsersChanged = loadedAssigneeUsersSigRef.current !== null
+      && idsSignature(selectedAssigneeUserIds) !== loadedAssigneeUsersSigRef.current;
+    const assigneeTeamsChanged = loadedAssigneeTeamsSigRef.current !== null
+      && idsSignature(selectedAssigneeTeamIds) !== loadedAssigneeTeamsSigRef.current;
     const serviceAddressPayload = await buildServiceAddressPayload();
     const equipItems = [
       ...selectedEquipmentIds.flatMap(eqId => {
@@ -1115,37 +1139,45 @@ export function ServiceOrderFormDialog({
       })),
     ];
     return {
-      ...data,
+      ...nonScheduleData,
+      ...(scheduleChanged ? {
+        scheduled_date: scheduled_date || undefined,
+        scheduled_time: scheduled_time || undefined,
+        duration_minutes,
+        schedule_plan,
+      } : {}),
+      ...(assigneeUsersChanged || assigneeTeamsChanged ? {
+        technician_id: selectedAssigneeUserIds[0] || null,
+        team_id: selectedAssigneeTeamIds[0] || null,
+        assignee_user_ids: selectedAssigneeUserIds,
+      } : {}),
       equipment_id: data.equipment_id || undefined,
-      technician_id: techId,
-      team_id: teamId,
       service_type_id: data.service_type_id === 'none' ? undefined : (data.service_type_id || undefined),
       service_type_ids:
         loadedServiceTypesSigRef.current !== null
         && JSON.stringify(selectedServiceTypeIds) !== loadedServiceTypesSigRef.current
           ? selectedServiceTypeIds
           : undefined,
-      show_values_to_customer: showValuesToCustomer,
-      budget_items: (
-        loadedBudgetSigRef.current !== null
-        && (
-          serviceOrderBudgetSignature(budgetItems) !== loadedBudgetSigRef.current
-          || serviceOrderBudgetPricingSignature(budgetPricing, budgetItems) !== loadedBudgetPricingSigRef.current
-        )
-      ) ? budgetItems : undefined,
-      budget_pricing: (
-        loadedBudgetSigRef.current !== null
-        && (
-          serviceOrderBudgetSignature(budgetItems) !== loadedBudgetSigRef.current
-          || serviceOrderBudgetPricingSignature(budgetPricing, budgetItems) !== loadedBudgetPricingSigRef.current
-        )
-      ) ? budgetPricing : undefined,
-      scheduled_date: data.scheduled_date || undefined,
-      scheduled_time: data.scheduled_time || undefined,
+      ...(canEditPrices ? {
+        show_values_to_customer: showValuesToCustomer,
+        budget_items: (
+          loadedBudgetSigRef.current !== null
+          && (
+            serviceOrderBudgetSignature(budgetItems) !== loadedBudgetSigRef.current
+            || serviceOrderBudgetPricingSignature(budgetPricing, budgetItems) !== loadedBudgetPricingSigRef.current
+          )
+        ) ? budgetItems : undefined,
+        budget_pricing: (
+          loadedBudgetSigRef.current !== null
+          && (
+            serviceOrderBudgetSignature(budgetItems) !== loadedBudgetSigRef.current
+            || serviceOrderBudgetPricingSignature(budgetPricing, budgetItems) !== loadedBudgetPricingSigRef.current
+          )
+        ) ? budgetPricing : undefined,
+      } : {}),
       form_template_id: equipmentTemplateMap[selectedEquipmentIds[0] || '']?.[0]
         || selectedStandaloneTemplateIds[0]
         || (data.form_template_id === 'none' ? undefined : (data.form_template_id || undefined)),
-      assignee_user_ids: selectedAssigneeUserIds,
       // Duas travas antes de mandar o escopo:
       // 1) `scopeLoaded` evita apagar o escopo real da OS (equipamentos +
       //    checklists + respostas já preenchidas) numa corrida: salvar antes de
@@ -1371,7 +1403,7 @@ export function ServiceOrderFormDialog({
                 });
                 if (scopeError) throw scopeError;
               }
-              if (budget_items !== undefined) {
+              if (canEditPrices && budget_items !== undefined) {
                 await syncServiceOrderBudget(os.id, budget_items, budget_pricing ?? budgetPricing);
               }
             }
@@ -1436,7 +1468,12 @@ export function ServiceOrderFormDialog({
   // A etapa "Equipamentos e Checklists" agora sempre aparece: além do CRUD de
   // equipamentos (condicional ao tipo de serviço), ela hospeda os "Checklists
   // avulsos", que são sempre relevantes. Nunca some por completo.
-  const activeSteps = useMemo(() => STEPS_WITH_LABELS, [STEPS_WITH_LABELS]);
+  const activeSteps = useMemo(
+    () => canEditPrices
+      ? STEPS_WITH_LABELS
+      : STEPS_WITH_LABELS.filter(item => item.key !== 'budget'),
+    [STEPS_WITH_LABELS, canEditPrices],
+  );
 
   const currentStepKey = activeSteps[step]?.key || 'client';
   const showDesktopSummary = currentStepKey !== 'review';
@@ -1510,6 +1547,7 @@ export function ServiceOrderFormDialog({
     scheduleLabel,
     scheduleCount: schedulePlan.length,
     budgetItemCount: budgetItems.length,
+    showBudget: canEditPrices,
     recurrenceLabel: recurrenceEnabled
       ? recurrencePreview?.text ?? recurrencePreview?.error ?? t.recurrenceLabel
       : null,
@@ -1535,14 +1573,14 @@ export function ServiceOrderFormDialog({
       optional: true,
       stepIndex: activeSteps.findIndex(item => item.key === 'client'),
     },
-    {
+    ...(canEditPrices ? [{
       key: 'budget',
       label: 'Orçamento',
       detail: budgetItems.length ? `${budgetItems.length} itens orçados` : 'Sem orçamento nesta OS',
       complete: budgetItems.length > 0,
       optional: true,
       stepIndex: activeSteps.findIndex(item => item.key === 'budget'),
-    },
+    }] : []),
     {
       key: 'scope',
       label: t.reviewScope,
@@ -1574,7 +1612,7 @@ export function ServiceOrderFormDialog({
     // senão o valor seria faturado sem levar seus checklists/equipamentos.
     const reconciledIds = mergeServiceTypeIds(
       ids,
-      budgetItems.map(item => item.service_type_id),
+      canEditPrices ? budgetItems.map(item => item.service_type_id) : [],
     );
     const addedIds = reconciledIds.filter(id => addMissingBudgetItems
       ? !budgetItems.some(item => item.service_type_id === id)
@@ -2600,7 +2638,7 @@ export function ServiceOrderFormDialog({
               </div>
             )}
 
-            {currentStepKey === 'budget' && (
+            {canEditPrices && currentStepKey === 'budget' && (
               <section id="os-service-budget" className="space-y-6">
                 <div className="space-y-2">
                   <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Orçamento da OS</h2>
@@ -2626,7 +2664,7 @@ export function ServiceOrderFormDialog({
               <div className="space-y-5">
                 <WizardReviewChecklist items={serviceOrderReviewItems} onEdit={setStep} />
                 <ServiceOrderReviewDetails data={formSummaryData} />
-                {budgetItems.length > 0 && (
+                {canEditPrices && budgetItems.length > 0 && (
                   <section className="space-y-3 border-t pt-5" aria-label={t.pricingReviewAria}>
                     <div>
                       <h3 className="text-sm font-semibold">{t.pricingReviewTitle}</h3>
@@ -3123,7 +3161,7 @@ export function ServiceOrderFormDialog({
             </div>
           )}
 
-          {currentStepKey === 'budget' && (
+          {canEditPrices && currentStepKey === 'budget' && (
               <section id="os-service-budget" className="space-y-6">
                 <div className="space-y-2">
                   <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Orçamento da OS</h2>
@@ -3149,7 +3187,7 @@ export function ServiceOrderFormDialog({
             <div className="space-y-5">
               <WizardReviewChecklist items={serviceOrderReviewItems} onEdit={setStep} />
               <ServiceOrderReviewDetails data={formSummaryData} />
-              {budgetItems.length > 0 && (
+              {canEditPrices && budgetItems.length > 0 && (
                 <section className="space-y-3 border-t pt-5" aria-label={t.pricingReviewAria}>
                   <div>
                     <h3 className="text-sm font-semibold">{t.pricingReviewTitle}</h3>

@@ -72,14 +72,15 @@ BEGIN
  IF public.can_price_os(u) THEN RAISE EXCEPTION 'Preço liberado sem permissão explícita'; END IF;
  items:=jsonb_build_array(jsonb_build_object('item_type','servico','description','Limpeza','quantity',2,'unit_price',100,'service_type_id',service));
  SELECT commercial_revision INTO rev FROM public.service_orders WHERE id=os;
+ BEGIN PERFORM public.get_os_field_budget(os); RAISE EXCEPTION 'Técnico leu orçamento sem permissão'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.save_os_field_budget(os,rev,op,items,true); RAISE EXCEPTION 'Técnico salvou orçamento sem permissão'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ UPDATE public.user_permissions SET permissions='["fn:os_edit_prices"]' WHERE user_id=u;
  result:=public.save_os_field_budget(os,rev,op,items,true);
  IF (result->>'total')::numeric<>200 THEN RAISE EXCEPTION 'Total não recalculado'; END IF;
  IF public.save_os_field_budget(os,rev,op,items,true)<>result THEN RAISE EXCEPTION 'Replay não idempotente'; END IF;
  BEGIN PERFORM public.save_os_field_budget(os,0,gen_random_uuid(),items,true); RAISE EXCEPTION 'Sobrescreveu versão nova'; EXCEPTION WHEN SQLSTATE 'OSC01' THEN NULL; END;
  rev:=(result->>'revision')::bigint;
  items:=jsonb_set(items,'{0,unit_price}','1');
- BEGIN PERFORM public.save_os_field_budget(os,rev,gen_random_uuid(),items,true); RAISE EXCEPTION 'Técnico mudou preço'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
- UPDATE public.user_permissions SET permissions='["fn:os_edit_prices"]' WHERE user_id=u;
  result:=public.save_os_field_budget(os,rev,gen_random_uuid(),items,false);
  IF (result->>'total')::numeric<>2 OR (result->>'show_values')::boolean THEN RAISE EXCEPTION 'Permissão de preço não aplicada'; END IF;
  UPDATE public.companies SET subscription_status='expired' WHERE id=c;
