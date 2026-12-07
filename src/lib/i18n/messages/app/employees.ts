@@ -165,6 +165,7 @@ export const employees = {
         justified: 'Justificado',
         holiday: 'Feriado',
         day_off: 'Folga',
+        missing: 'Falta',
         auditOnly: 'Somente excluídos',
       },
 
@@ -179,6 +180,7 @@ export const employees = {
         allStatuses: 'Todos',
         statusComplete: 'Completo',
         statusIncomplete: 'Incompleto',
+        statusMissing: 'Falta',
         statusJustified: 'Justificado',
         statusAuditOnly: 'Somente excluídos',
       },
@@ -245,6 +247,11 @@ export const employees = {
       reportCalendar: {
         title: 'Calendário',
         noRecord: 'Sem registro',
+        selectEmployee: 'Selecione um funcionário nos filtros para visualizar o calendário e as horas por dia.',
+        statusMissing: 'Falta',
+        statusFuture: 'Data futura',
+        statusDayOff: 'Folga',
+        statusHoliday: 'Feriado',
         weekdays: {
           sun: 'Dom',
           mon: 'Seg',
@@ -699,6 +706,7 @@ export const employees = {
       statusJustified: 'Justificado',
       statusHoliday: 'Feriado',
       statusDayOff: 'Folga',
+      statusMissing: 'Falta',
     },
 
     // ── Toasts ───────────────────────────────────────────────────────────────
@@ -1384,6 +1392,7 @@ export const employees = {
         justified: 'Justified',
         holiday: 'Holiday',
         day_off: 'Day off',
+        missing: 'Absence',
         auditOnly: 'Deleted records only',
       },
       historyAuditOnlyDescription: 'This day contains only deleted records preserved for audit.',
@@ -1395,6 +1404,7 @@ export const employees = {
         allStatuses: 'All',
         statusComplete: 'Complete',
         statusIncomplete: 'Incomplete',
+        statusMissing: 'Absence',
         statusJustified: 'Justified',
         statusAuditOnly: 'Deleted records only',
       },
@@ -1442,6 +1452,11 @@ export const employees = {
       reportCalendar: {
         title: 'Calendar',
         noRecord: 'No record',
+        selectEmployee: 'Select an employee in the filters to view the calendar and daily hours.',
+        statusMissing: 'Absence',
+        statusFuture: 'Future date',
+        statusDayOff: 'Day off',
+        statusHoliday: 'Holiday',
         weekdays: {
           sun: 'Sun',
           mon: 'Mon',
@@ -1857,6 +1872,7 @@ export const employees = {
       statusJustified: 'Justified',
       statusHoliday: 'Holiday',
       statusDayOff: 'Day off',
+      statusMissing: 'Absence',
     },
 
     toasts: {
@@ -2523,6 +2539,7 @@ export const employees = {
         justified: 'Justificado',
         holiday: 'Festivo',
         day_off: 'Libre',
+        missing: 'Falta',
         auditOnly: 'Solo registros eliminados',
       },
       historyAuditOnlyDescription: 'Este día contiene únicamente registros eliminados conservados para auditoría.',
@@ -2534,6 +2551,7 @@ export const employees = {
         allStatuses: 'Todos',
         statusComplete: 'Completo',
         statusIncomplete: 'Incompleto',
+        statusMissing: 'Falta',
         statusJustified: 'Justificado',
         statusAuditOnly: 'Solo registros eliminados',
       },
@@ -2581,6 +2599,11 @@ export const employees = {
       reportCalendar: {
         title: 'Calendario',
         noRecord: 'Sin registro',
+        selectEmployee: 'Selecciona un empleado en los filtros para ver el calendario y las horas por día.',
+        statusMissing: 'Falta',
+        statusFuture: 'Fecha futura',
+        statusDayOff: 'Libre',
+        statusHoliday: 'Festivo',
         weekdays: {
           sun: 'Dom',
           mon: 'Lun',
@@ -2996,6 +3019,7 @@ export const employees = {
       statusJustified: 'Justificado',
       statusHoliday: 'Festivo',
       statusDayOff: 'Libre',
+      statusMissing: 'Falta',
     },
 
     toasts: {
@@ -3662,6 +3686,7 @@ export const employees = {
         justified: 'Justifié',
         holiday: 'Férié',
         day_off: 'Repos',
+        missing: 'Absence',
         auditOnly: 'Pointages supprimés uniquement',
       },
       historyAuditOnlyDescription: 'Cette journée contient uniquement des pointages supprimés conservés pour audit.',
@@ -3673,6 +3698,7 @@ export const employees = {
         allStatuses: 'Tous',
         statusComplete: 'Complet',
         statusIncomplete: 'Incomplet',
+        statusMissing: 'Absence',
         statusJustified: 'Justifié',
         statusAuditOnly: 'Pointages supprimés uniquement',
       },
@@ -3720,6 +3746,11 @@ export const employees = {
       reportCalendar: {
         title: 'Calendrier',
         noRecord: 'Sans pointage',
+        selectEmployee: 'Sélectionnez un employé dans les filtres pour afficher le calendrier et les heures par jour.',
+        statusMissing: 'Absence',
+        statusFuture: 'Date future',
+        statusDayOff: 'Repos',
+        statusHoliday: 'Férié',
         weekdays: {
           sun: 'Dim',
           mon: 'Lun',
@@ -4135,6 +4166,7 @@ export const employees = {
       statusJustified: 'Justifié',
       statusHoliday: 'Férié',
       statusDayOff: 'Repos',
+      statusMissing: 'Absence',
     },
 
     toasts: {

@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { SignedAvatarImage } from '@/components/ui/SignedAvatarImage';
-import { useTimeHistory, formatMinutes } from '@/hooks/useTimeRecords';
+import { useTimeHistory, formatMinutes, type TimeSheet } from '@/hooks/useTimeRecords';
 import { useAdminTimeSheet } from '@/hooks/useTimeRecords';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -73,6 +73,7 @@ export function TimeReport() {
     employeeId: employeeIds.length === 1 ? employeeIds[0] : undefined,
     startDate,
     endDate,
+    includeCalendarDays: true,
   });
 
   const sheets = useMemo(() => {
@@ -104,17 +105,23 @@ export function TimeReport() {
   const employee = singleEmployeeId ? employees.find(e => e.id === singleEmployeeId) : undefined;
 
   const summary = useMemo(() => {
-    const workedDays = sheets.filter(s => s.status === 'complete' || s.status === 'open').length;
-    const totalWorked = sheets.reduce((s, sh) => s + (sh.total_worked_min || 0), 0);
-    const totalExpected = sheets.reduce((s, sh) => s + (sh.expected_min || 0), 0);
+    const countedSheets = sheets.filter(sheet => sheet._countsInTotals !== false);
+    const workedDays = countedSheets.filter(s => (s.total_worked_min ?? 0) > 0).length;
+    const totalWorked = countedSheets.reduce((s, sh) => s + (sh.total_worked_min || 0), 0);
+    const totalExpected = countedSheets.reduce((s, sh) => s + (sh.expected_min || 0), 0);
     const balance = totalWorked - totalExpected;
-    const absences = sheets.filter(s => s.status === 'incomplete').length;
-    const lateCount = sheets.filter(s => (s.balance_min ?? 0) < -10).length;
-    const overtimeMin = sheets.reduce((s, sh) => s + Math.max(0, (sh.balance_min || 0)), 0);
-    const allDays = eachDayOfInterval({ start: new Date(+year, +month, 1), end: endOfMonth(new Date(+year, +month)) });
-    const workDays = allDays.filter(d => getDay(d) !== 0 && getDay(d) !== 6).length;
+    const absences = countedSheets.filter(s => s.status === 'missing').length;
+    const lateCount = countedSheets.filter(s => (
+      s.status !== 'missing'
+      && s.status !== 'holiday'
+      && s.status !== 'day_off'
+      && s.status !== 'future'
+      && (s.balance_min ?? 0) < -10
+    )).length;
+    const overtimeMin = countedSheets.reduce((s, sh) => s + Math.max(0, (sh.balance_min || 0)), 0);
+    const workDays = sheets.filter(s => s._isWorkDay === true).length;
     return { workedDays, workDays, totalWorked, totalExpected, balance, absences, lateCount, overtimeMin };
-  }, [sheets, month, year]);
+  }, [sheets]);
 
   // Calendar grid
   const days = eachDayOfInterval({
@@ -122,13 +129,29 @@ export function TimeReport() {
     end: endOfMonth(new Date(+year, +month)),
   });
 
-  const getSheetForDate = (d: Date) => sheets.find(s => s.date === format(d, 'yyyy-MM-dd'));
+  const employeeSheets = useMemo(
+    () => singleEmployeeId ? sheets.filter(sheet => sheet.employee_id === singleEmployeeId) : [],
+    [sheets, singleEmployeeId],
+  );
+
+  const getSheetForDate = (d: Date) => employeeSheets.find(s => s.date === format(d, 'yyyy-MM-dd'));
+
+  const calendarStatusLabel = (sheet: TimeSheet) => {
+    if (sheet.status === 'missing') return cal.statusMissing;
+    if (sheet.status === 'future') return cal.statusFuture;
+    if (sheet.status === 'day_off') return cal.statusDayOff;
+    if (sheet.status === 'holiday') {
+      return sheet._holidayName ? `${cal.statusHoliday}: ${sheet._holidayName}` : cal.statusHoliday;
+    }
+    if (sheet.status === 'justified') return tc.historyStatus.justified;
+    return null;
+  };
 
   const getDayColor = (d: Date) => {
-    const dow = getDay(d);
-    if (dow === 0 || dow === 6) return 'bg-muted/50 text-muted-foreground';
     const sh = getSheetForDate(d);
-    if (!sh) return 'bg-destructive/20 text-destructive';
+    if (!sh) return 'bg-muted/30 text-muted-foreground';
+    if (sh.status === 'missing') return 'bg-destructive text-destructive-foreground';
+    if (sh.status === 'future') return 'bg-muted/30 text-muted-foreground';
     if (sh.status === 'holiday') return 'border-dashed border-2 border-muted-foreground bg-muted/30';
     if (sh.status === 'day_off') return 'bg-muted/50 text-muted-foreground';
     if (sh.status === 'justified') return 'bg-muted/50';
@@ -138,7 +161,7 @@ export function TimeReport() {
   };
 
   // Bar chart data
-  const chartData = days.filter(d => getDay(d) !== 0 && getDay(d) !== 6).map(d => {
+  const chartData = days.filter(d => getSheetForDate(d)?._isWorkDay === true).map(d => {
     const sh = getSheetForDate(d);
     return {
       day: format(d, 'dd'),
@@ -188,8 +211,8 @@ export function TimeReport() {
         </FilterButton>
       </div>
 
-      {/* Summary Card — só com exatamente 1 funcionário selecionado.
-          Com vários (ou todos), calendário e gráfico abaixo agregam o conjunto. */}
+      {/* Resumo, calendário e gráfico são individuais: misturar funcionários
+          no mesmo dia esconderia quem faltou e produziria um espelho incorreto. */}
       {employee && (
         <Card>
           <CardContent className="p-4">
@@ -214,7 +237,7 @@ export function TimeReport() {
       )}
 
       {/* Calendar */}
-      <Card>
+      {employee ? <Card>
         <CardContent className="p-4">
           <h4 className="font-semibold mb-3">{cal.title}</h4>
           <div className="grid grid-cols-7 gap-1 text-center text-xs">
@@ -234,21 +257,27 @@ export function TimeReport() {
                   <PopoverContent className="w-auto p-3 text-xs space-y-1">
                     <p className="font-semibold">{format(d, 'EEEE, dd MMM', { locale: ptBR })}</p>
                     {sh ? (
-                      <>
-                        <p>{cal.popoverClockIn}: {sh.first_clock_in ? timeInTz(sh.first_clock_in, timezone) : '—'}</p>
-                        <p>
-                          {cal.popoverClockOut}: {sh.last_clock_out ? formatShiftOutTime(sh.last_clock_out, sh.date, timezone, tc.shifts.nextDaySuffix) : '—'}
+                      calendarStatusLabel(sh) ? (
+                        <p className={cn('font-medium', sh.status === 'missing' && 'text-destructive')}>
+                          {calendarStatusLabel(sh)}
                         </p>
-                        <p>{cal.popoverWorked}: {sh.total_worked_min != null ? formatMinutes(sh.total_worked_min) : '—'}</p>
-                        {(shiftCounts.get(shiftCountKey(sh.employee_id, sh.date)) ?? 0) > 1 && (
-                          <p className="text-muted-foreground">
-                            {(() => {
-                              const n = shiftCounts.get(shiftCountKey(sh.employee_id, sh.date)) ?? 0;
-                              return (n === 1 ? tc.shifts.count.one : tc.shifts.count.other).replace('{{count}}', String(n));
-                            })()}
+                      ) : (
+                        <>
+                          <p>{cal.popoverClockIn}: {sh.first_clock_in ? timeInTz(sh.first_clock_in, timezone) : '—'}</p>
+                          <p>
+                            {cal.popoverClockOut}: {sh.last_clock_out ? formatShiftOutTime(sh.last_clock_out, sh.date, timezone, tc.shifts.nextDaySuffix) : '—'}
                           </p>
-                        )}
-                      </>
+                          <p>{cal.popoverWorked}: {sh.total_worked_min != null ? formatMinutes(sh.total_worked_min) : '—'}</p>
+                          {(shiftCounts.get(shiftCountKey(sh.employee_id, sh.date)) ?? 0) > 1 && (
+                            <p className="text-muted-foreground">
+                              {(() => {
+                                const n = shiftCounts.get(shiftCountKey(sh.employee_id, sh.date)) ?? 0;
+                                return (n === 1 ? tc.shifts.count.one : tc.shifts.count.other).replace('{{count}}', String(n));
+                              })()}
+                            </p>
+                          )}
+                        </>
+                      )
                     ) : <p className="text-muted-foreground">{cal.noRecord}</p>}
                   </PopoverContent>
                 </Popover>
@@ -256,10 +285,16 @@ export function TimeReport() {
             })}
           </div>
         </CardContent>
-      </Card>
+      </Card> : (
+        <Card>
+          <CardContent className="p-6 text-center text-sm text-muted-foreground">
+            {cal.selectEmployee}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Chart */}
-      <Card>
+      {employee && <Card>
         <CardContent className="p-4">
           <h4 className="font-semibold mb-3">{chart.title}</h4>
           <div className="h-[250px]">
@@ -282,7 +317,7 @@ export function TimeReport() {
             </ResponsiveContainer>
           </div>
         </CardContent>
-      </Card>
+      </Card>}
     </div>
   );
 }

@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.44.2',
+    date: '7 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Faltas identificadas nos dias sem batida',
+        category: 'correcao',
+        description: 'O Controle de Ponto agora marca como falta os dias úteis passados em que o funcionário não registrou nenhuma batida. A identificação respeita a jornada individual, a jornada padrão da empresa, a data de admissão e os feriados, e atualiza o saldo do Histórico, do Relatório e do arquivo CSV.',
+      },
+    ],
+  },
+  {
     version: '1.44.1',
     date: '7 de dezembro de 2026',
     type: 'patch',

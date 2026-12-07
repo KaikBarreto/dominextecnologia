@@ -36,6 +36,7 @@ export function exportToCSV(
     justified: t.statusJustified,
     holiday: t.statusHoliday,
     day_off: t.statusDayOff,
+    missing: t.statusMissing,
   };
 
   const header = [

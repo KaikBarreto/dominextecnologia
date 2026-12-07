@@ -46,6 +46,7 @@ export function TimeHistory() {
     justified: { label: tc.historyStatus.justified, className: 'bg-muted text-muted-foreground' },
     holiday: { label: tc.historyStatus.holiday, className: 'bg-muted text-muted-foreground' },
     day_off: { label: tc.historyStatus.day_off, className: 'bg-muted text-muted-foreground' },
+    missing: { label: tc.historyStatus.missing, className: 'bg-destructive text-destructive-foreground' },
     audit_only: { label: tc.historyStatus.auditOnly, className: 'bg-destructive/10 text-destructive border border-destructive/20' },
   };
 
@@ -153,7 +154,7 @@ export function TimeHistory() {
     ));
   }, [actualSheets, auditDayKeys, employeeIds, statusFilter]);
 
-  const visibleActualSheets = useMemo(
+  const visibleSheets = useMemo(
     () => sheets.filter(sheet => !sheet._auditOnly),
     [sheets],
   );
@@ -183,10 +184,11 @@ export function TimeHistory() {
   const { sortedItems, sortConfig, handleSort } = useTableSort(sheetsForSort, '_date_ts', 'desc');
 
   const totals = useMemo(() => {
-    const totalExpected = visibleActualSheets.reduce((s, sh) => s + (sh.expected_min || 0), 0);
-    const totalWorked = visibleActualSheets.reduce((s, sh) => s + (sh.total_worked_min || 0), 0);
+    const countedSheets = visibleSheets.filter(sheet => sheet._countsInTotals !== false);
+    const totalExpected = countedSheets.reduce((s, sh) => s + (sh.expected_min || 0), 0);
+    const totalWorked = countedSheets.reduce((s, sh) => s + (sh.total_worked_min || 0), 0);
     return { totalExpected, totalWorked, balance: totalWorked - totalExpected };
-  }, [visibleActualSheets]);
+  }, [visibleSheets]);
 
   const handleViewDetail = (sh: TimeSheet) => {
     const name = getName(sh.employee_id);
@@ -234,6 +236,7 @@ export function TimeHistory() {
         options={[
           { value: 'complete', label: tf.statusComplete },
           { value: 'incomplete', label: tf.statusIncomplete },
+          { value: 'missing', label: tf.statusMissing },
           { value: 'justified', label: tf.statusJustified },
           { value: 'audit_only', label: tf.statusAuditOnly },
         ]}
@@ -262,8 +265,8 @@ export function TimeHistory() {
               variant="outline"
               size="sm"
               className="gap-2 h-9"
-              onClick={() => exportToCSV(visibleActualSheets, employees, locale, timezone, shiftCounts)}
-              disabled={visibleActualSheets.length === 0}
+              onClick={() => exportToCSV(visibleSheets, employees, locale, timezone, shiftCounts)}
+              disabled={visibleSheets.length === 0}
               aria-label="CSV"
             >
               <Download className="h-4 w-4" /> <span className="sr-only sm:not-sr-only">CSV</span>
@@ -286,8 +289,8 @@ export function TimeHistory() {
               variant="outline"
               size="sm"
               className="gap-2 h-9"
-              onClick={() => exportToCSV(visibleActualSheets, employees, locale, timezone, shiftCounts)}
-              disabled={visibleActualSheets.length === 0}
+              onClick={() => exportToCSV(visibleSheets, employees, locale, timezone, shiftCounts)}
+              disabled={visibleSheets.length === 0}
             >
               <Download className="h-4 w-4" /> CSV
             </Button>
@@ -296,7 +299,7 @@ export function TimeHistory() {
       )}
 
       {/* Totals summary (mobile = sticky top compact, desktop = bottom of card) */}
-      {isMobile && visibleActualSheets.length > 0 && (
+      {isMobile && visibleSheets.length > 0 && (
         <Card>
           <CardContent className="p-3 flex flex-wrap gap-3 text-xs">
             <span>{tot.expected}: <strong>{formatMinutes(totals.totalExpected)}</strong></span>
@@ -339,6 +342,8 @@ export function TimeHistory() {
               const subtitleParts: string[] = [];
               if (sh._auditOnly) {
                 subtitleParts.push(tc.historyAuditOnlyDescription);
+              } else if (sh.status === 'missing') {
+                subtitleParts.push(tc.historyStatus.missing);
               } else {
                 subtitleParts.push(`${tc.todaySubtitle.clockIn} ${sh.first_clock_in ? timeInTz(sh.first_clock_in, timezone) : '—'}`);
                 subtitleParts.push(`${tc.todaySubtitle.clockOut} ${formatClockOut(sh)}`);
@@ -447,7 +452,7 @@ export function TimeHistory() {
                 </TableBody>
               </Table>
             </div>
-            {visibleActualSheets.length > 0 && (
+            {visibleSheets.length > 0 && (
               <div className="border-t px-4 py-3 flex flex-wrap gap-4 text-sm">
                 <span>{tot.expected}: <strong>{formatMinutes(totals.totalExpected)}</strong></span>
                 <span>{tot.worked}: <strong>{formatMinutes(totals.totalWorked)}</strong></span>

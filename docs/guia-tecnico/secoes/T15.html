@@ -370,9 +370,10 @@
 
   <h3>Histórico</h3>
   <ul>
-    <li>Filtros por <span class="ui">Funcionário</span>, <span class="ui">Período</span> e <span class="ui">Status</span> (Completo, Incompleto, Justificado).</li>
+    <li>Filtros por <span class="ui">Funcionário</span>, <span class="ui">Período</span> e <span class="ui">Status</span> (Completo, Incompleto, Falta, Justificado).</li>
     <li>Colunas: <span class="ui">Data</span>, <span class="ui">Funcionário</span>, <span class="ui">Entrada</span>, <span class="ui">Saída</span>, <span class="ui">Trabalhado</span>, <span class="ui">Saldo</span>, <span class="ui">Status</span> e <span class="ui">Ações</span>.</li>
-    <li>Situações do dia: <span class="ui">Em andamento</span>, <span class="ui">Completo</span>, <span class="ui">Incompleto</span>, <span class="ui">Justificado</span>, <span class="ui">Feriado</span> e <span class="ui">Folga</span>.</li>
+    <li>Situações do dia: <span class="ui">Em andamento</span>, <span class="ui">Completo</span>, <span class="ui">Incompleto</span>, <span class="ui">Falta</span>, <span class="ui">Justificado</span>, <span class="ui">Feriado</span> e <span class="ui">Folga</span>.</li>
+    <li>Um dia útil passado sem nenhuma batida aparece como <span class="ui">Falta</span> e desconta do saldo. O sistema respeita a data de admissão, os feriados e a jornada configurada; sábado só vira falta quando estiver marcado como dia de trabalho na jornada individual.</li>
     <li>Dia com mais de uma jornada ganha o selo <span class="ui">N jornadas</span>, e a saída que empurrou a batida pro dia seguinte aparece marcada (ex.: "01:10 +1"), pra não parecer erro de digitação.</li>
     <li>Quem tem permissão de gerenciar ponto ou funcionários pode abrir um dia e usar <span class="ui">Adicionar batida</span>, <span class="ui">Editar</span> ou <span class="ui">Excluir</span>. Ter somente acesso à tela de Funcionários não libera essas ações.</li>
     <li>Totais no rodapé: <span class="ui">Esperado</span>, <span class="ui">Trabalhado</span> e <span class="ui">Saldo</span>.</li>
@@ -391,8 +392,8 @@
 
   <h3>Relatório (o espelho de ponto)</h3>
   <ul>
-    <li>Filtros de <span class="ui">Mês</span>, <span class="ui">Ano</span> e <span class="ui">Funcionário</span>. Escolhendo todos, o título vira "Visão geral de todos os funcionários"; escolhendo um, "Relatório de [nome]".</li>
-    <li><span class="ui">Calendário</span> do mês, com cada dia mostrando entrada, saída e trabalhado ao toque. Dias sem batida ficam como <span class="ui">Sem registro</span>.</li>
+    <li>Filtros de <span class="ui">Mês</span>, <span class="ui">Ano</span> e <span class="ui">Funcionário</span>. Selecione um funcionário para abrir o calendário e o gráfico individuais, sem misturar jornadas de pessoas diferentes.</li>
+    <li><span class="ui">Calendário</span> do mês, com cada dia mostrando entrada, saída e trabalhado ao toque. Dias úteis passados sem batida aparecem em vermelho como <span class="ui">Falta</span>; feriados, folgas, datas futuras e dias anteriores à admissão não são contados como falta.</li>
     <li>Resumo com <span class="ui">Dias trabalhados</span>, <span class="ui">Total trabalhado</span>, <span class="ui">Saldo do mês</span> e <span class="ui">Faltas / Atrasos</span>.</li>
     <li>Gráfico <span class="ui">Horas por dia</span>.</li>
     <li>Exportação em CSV, com as colunas Funcionário, Data, Dia da semana, Entrada, Saída, Trabalhado, Intervalo, Saldo e Status.</li>

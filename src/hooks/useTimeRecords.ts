@@ -10,10 +10,11 @@ import { getErrorMessage } from '@/utils/errorMessages';
 import { assertRowsAffected } from '@/lib/supabaseMutation';
 import { MESSAGES } from '@/lib/i18n/messages';
 import type { LocaleCode } from '@/lib/i18n/locales';
+import { buildCalendarSheets } from '@/lib/ponto/folha';
 
 // ─── Types ───────────────────────────────────────────
 export type PunchType = 'clock_in' | 'break_start' | 'break_end' | 'clock_out';
-export type SheetStatus = 'open' | 'complete' | 'incomplete' | 'justified' | 'holiday' | 'day_off';
+export type SheetStatus = 'open' | 'complete' | 'incomplete' | 'justified' | 'holiday' | 'day_off' | 'missing' | 'future';
 
 export interface TimeRecord {
   id: string;
@@ -56,6 +57,11 @@ export interface TimeSheet {
   justified_by: string | null;
   justification: string | null;
   created_at: string;
+  /** Metadados somente de leitura para dias que não possuem linha no banco. */
+  _synthetic?: boolean;
+  _countsInTotals?: boolean;
+  _isWorkDay?: boolean;
+  _holidayName?: string | null;
 }
 
 export interface TimeSettings {
@@ -95,6 +101,7 @@ export interface EmployeeBasic {
   position: string | null;
   photo_url: string | null;
   is_active: boolean;
+  hire_date: string | null;
 }
 
 // ─── Dia canônico da batida ───
@@ -546,7 +553,7 @@ export function useAdminTimeSheet() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('employees')
-        .select('id, name, position, photo_url, is_active')
+        .select('id, name, position, photo_url, is_active, hire_date')
         .eq('is_active', true)
         .order('name');
       if (error) throw error;
@@ -646,19 +653,89 @@ export function useTimeHistory(filters: {
   startDate?: string;
   endDate?: string;
   status?: string;
+  includeCalendarDays?: boolean;
 }) {
+  const { companyId } = useUserCompany();
+  const { timezone } = useAppLocaleContext();
+
   return useQuery({
-    queryKey: ['timeHistory', filters],
+    queryKey: ['timeHistory', companyId, timezone, filters],
     queryFn: async () => {
-      let query = supabase.from('time_sheets').select('*').order('date', { ascending: false });
-      if (filters.employeeId) query = query.eq('employee_id', filters.employeeId);
-      if (filters.startDate) query = query.gte('date', filters.startDate);
-      if (filters.endDate) query = query.lte('date', filters.endDate);
-      if (filters.status && filters.status !== 'all') query = query.eq('status', filters.status);
-      const { data, error } = await query.limit(500);
-      if (error) throw error;
-      return (data || []) as TimeSheet[];
+      if (!companyId) return [];
+
+      const pageSize = 1000;
+      const sheets: TimeSheet[] = [];
+      for (let from = 0; ; from += pageSize) {
+        let query = supabase
+          .from('time_sheets')
+          .select('*')
+          .eq('company_id', companyId)
+          .order('date', { ascending: false });
+        if (filters.employeeId) query = query.eq('employee_id', filters.employeeId);
+        if (filters.startDate) query = query.gte('date', filters.startDate);
+        if (filters.endDate) query = query.lte('date', filters.endDate);
+        const { data, error } = await query.range(from, from + pageSize - 1);
+        if (error) throw error;
+        sheets.push(...((data || []) as TimeSheet[]));
+        if (!data || data.length < pageSize) break;
+      }
+
+      // Sem intervalo fechado, não é seguro inventar dias. Mantém somente as
+      // folhas reais, como antes, e aplica o filtro normalmente.
+      if (!filters.startDate || !filters.endDate) {
+        return filters.status && filters.status !== 'all'
+          ? sheets.filter((sheet) => sheet.status === filters.status)
+          : sheets;
+      }
+
+      const [employeesResult, schedulesResult, settingsResult, holidaysResult] = await Promise.all([
+        (() => {
+          let query = supabase
+            .from('employees')
+            .select('id, hire_date')
+            .eq('company_id', companyId)
+            .eq('is_active', true);
+          if (filters.employeeId) query = query.eq('id', filters.employeeId);
+          return query;
+        })(),
+        supabase
+          .from('time_schedules')
+          .select('employee_id, weekday, expected_in, expected_out, break_minutes, is_work_day')
+          .eq('company_id', companyId),
+        supabase
+          .from('time_settings')
+          .select('default_in, default_out, default_break_min')
+          .eq('company_id', companyId)
+          .maybeSingle(),
+        supabase
+          .from('holidays')
+          .select('date, name, is_recurring')
+          .or(`company_id.is.null,company_id.eq.${companyId}`),
+      ]);
+
+      if (employeesResult.error) throw employeesResult.error;
+      if (schedulesResult.error) throw schedulesResult.error;
+      if (settingsResult.error) throw settingsResult.error;
+      if (holidaysResult.error) throw holidaysResult.error;
+
+      const expanded = buildCalendarSheets({
+        startDate: filters.startDate,
+        endDate: filters.endDate,
+        today: todayInTz(timezone),
+        companyId,
+        employees: employeesResult.data ?? [],
+        sheets,
+        schedules: schedulesResult.data ?? [],
+        defaults: settingsResult.data,
+        holidays: holidaysResult.data ?? [],
+        includeCalendarDays: filters.includeCalendarDays,
+      });
+
+      return filters.status && filters.status !== 'all'
+        ? expanded.filter((sheet) => sheet.status === filters.status)
+        : expanded;
     },
+    enabled: !!companyId,
   });
 }
 
