@@ -31,9 +31,9 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
-    version: '1.45.0',
+    version: '1.44.1',
     date: '7 de dezembro de 2026',
-    type: 'minor',
+    type: 'patch',
     changes: [
       {
         title: 'Configurações fiscais mais organizadas',
