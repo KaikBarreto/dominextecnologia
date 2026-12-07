@@ -305,43 +305,63 @@
     "hash_regioes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "t14-como-funciona.png": {
-    "auditado_em": "2026-10-18",
-    "hash": "2f99dcbdb64b18a96e505d2e32463fcceccebe0bdda4606186f3e1f7f95195ed",
+    "auditado_em": "2026-12-07",
+    "hash": "758368f7b551560ac48c266bde0cdeea4630045b7ddf137a6781676799642d42",
+    "hash_regioes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "t14-config-fiscal-cenarios.png": {
+    "auditado_em": "2026-12-07",
+    "hash": "2740a0c2bb5eaa77f1657a09c849aa034b8cdef32802bbf40924d1eda54c5443",
     "hash_regioes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "t14-config-fiscal-certificado.png": {
-    "auditado_em": "2026-10-18",
-    "hash": "354e70d6adb6b67dd978e38506147ceb0278300e31efb8cbb2b18b869a85b4bc",
+    "auditado_em": "2026-12-07",
+    "hash": "ca637b270f7b22920a3a07df9b0465936cb58e22790fd58be4a1369e79b44783",
     "hash_regioes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "t14-config-fiscal-empresa.png": {
-    "auditado_em": "2026-10-18",
-    "hash": "699d92560702dea1b71106fabaf3586c5ef890ebf885a881796037533f8d236d",
+    "auditado_em": "2026-12-07",
+    "hash": "c0f52c69a709c7f97c773856b74fb2684436d167313f5e73bfb25455bc24a7ae",
+    "hash_regioes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "t14-config-fiscal-ibscbs.png": {
+    "auditado_em": "2026-12-07",
+    "hash": "4dff420c08ca9c1ff7f0d8bc6cbb965b42b053e75e322c47c1f75b9471fb00b4",
+    "hash_regioes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "t14-config-fiscal-numeracao.png": {
+    "auditado_em": "2026-12-07",
+    "hash": "fa75dec19d067836c19ec411d98a2fbfc63e633f468657275b78bca60dcf58d0",
     "hash_regioes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "t14-config-fiscal-tributacao.png": {
-    "auditado_em": "2026-10-18",
-    "hash": "7a2ad9a408381731020599ed824f9b3046efea0cf5b1bd26a36a6f59280df630",
+    "auditado_em": "2026-12-07",
+    "hash": "b17ab07cde4db29ec5f40ba1d4681fc9343d235479d0189df7a95e5f34622ffa",
     "hash_regioes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "t14-emissoes-automaticas.png": {
-    "auditado_em": "2026-10-18",
-    "hash": "33b60fdfb2600991562f22acdab7f9309876b610f5d86c6d1d0ff7f1d66bf829",
+    "auditado_em": "2026-12-07",
+    "hash": "19ed35b0f65526ba68339bbbafb965519384d530358766c387b6d1419f92f2a9",
+    "hash_regioes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "t14-estoque-fiscal.png": {
+    "auditado_em": "2026-12-07",
+    "hash": "2b24fedca479bffa794af3a2bb76d97ce3182929a0134b3060221e1abf9c1830",
     "hash_regioes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "t14-notas-fiscais.png": {
-    "auditado_em": "2026-10-18",
-    "hash": "ea8e697a9d31ea32623710b1f6c54719b7120e1057397f389224dd4b357e7696",
-    "hash_regioes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    "auditado_em": "2026-12-07",
+    "hash": "6abf2f1709b80bbf5f67e3378a174e6e96bfc230e14cd75d1df3fe71768b7bca",
+    "hash_regioes": "8ae05ef70d471bd9abab672f4fc08b3c091edfb1de292164b5c975d65da2924c"
   },
   "t14-notas-recebidas.png": {
-    "auditado_em": "2026-10-18",
-    "hash": "705e1ea2ef7b94cd15067c39a2b01e34a16f0a1b807db7cb578d67dc0fb5ecae",
+    "auditado_em": "2026-12-07",
+    "hash": "97bd37fa10f5c7e466bd5b911b19b36177eca8425c5dba4e42392e76379210c1",
     "hash_regioes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "t14-nova-nota-stepper.png": {
-    "auditado_em": "2026-10-18",
-    "hash": "b81bf9f198e628889c79ccdfe0e8dc540e266278ba7a81f3b893a4680e34da53",
+    "auditado_em": "2026-12-07",
+    "hash": "65bac9ecda55183c2bed3c92495ab75e76d8576967a0233d490d5e35c162a1a6",
     "hash_regioes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "t15-funcionarios.png": {

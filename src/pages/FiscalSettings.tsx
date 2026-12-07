@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ArrowLeft, Building2, CheckCircle2, AlertCircle, AlertTriangle, Info, Landmark, Loader2, MapPin, RefreshCw, Shield, Wrench, ReceiptText, Receipt } from 'lucide-react';
+import { ArrowLeft, Building2, CheckCircle2, AlertCircle, AlertTriangle, Info, Landmark, Loader2, MapPin, RefreshCw, Shield, Wrench, ReceiptText, Hash, Truck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { MobilePageHeader } from '@/components/mobile/MobilePageHeader';
@@ -37,17 +37,44 @@ import { ImpostosSection, type IeHint, type RegimeHint } from '@/components/fisc
 import { ServicosSection } from '@/components/fiscal/ServicosSection';
 import { automaticCoverageCheckKey } from '@/lib/fiscal/automaticCoverage';
 import { GoodsSettingsSection } from '@/components/fiscal/GoodsSettingsSection';
+import { FiscalNumberingSection } from '@/components/fiscal/FiscalNumberingSection';
 import { resolveAppSlug } from '@/lib/i18n/appRouteSlugs';
 import { NfseIbsCbsFields } from '@/components/fiscal/nova-nota/NfseIbsCbsFields';
 
 export { FISCAL_SCREEN_PERMISSION };
 
 /** Seções da tela de Configurações fiscais. */
-export type FiscalSettingsSection = 'empresa' | 'certificado' | 'mercadorias' | 'impostos' | 'ibscbs' | 'servicos';
+export type FiscalSettingsSection =
+  | 'certificado'
+  | 'empresa'
+  | 'impostos'
+  | 'numeracao'
+  | 'cenarios'
+  | 'transportadora'
+  | 'servicos'
+  // Aliases mantidos para deep-links antigos.
+  | 'mercadorias'
+  | 'ibscbs';
 
 function normalizeSection(raw: string | null, scenariosPage: boolean): FiscalSettingsSection {
-  if (scenariosPage) return raw === 'impostos' ? 'impostos' : 'mercadorias';
-  return raw === 'certificado' || raw === 'mercadorias' || raw === 'ibscbs' || raw === 'servicos' ? raw : 'empresa';
+  if (scenariosPage) return 'cenarios';
+  if (raw === 'mercadorias') return 'cenarios';
+  if (raw === 'ibscbs') return 'impostos';
+  return raw === 'certificado'
+    || raw === 'empresa'
+    || raw === 'impostos'
+    || raw === 'numeracao'
+    || raw === 'cenarios'
+    || raw === 'transportadora'
+    || raw === 'servicos'
+    ? raw
+    : 'certificado';
+}
+
+interface FiscalSettingsProps {
+  embedded?: boolean;
+  activeSection?: FiscalSettingsSection;
+  onSectionChange?: (section: FiscalSettingsSection) => void;
 }
 
 /** Form local — strings cruas pra inputs controlados (evita o "0" preso). */
@@ -133,7 +160,7 @@ function percentualTribSnFromDisplay(s: string): number | null {
  *
  * Para emitir: dados fiscais salvos + município no Padrão Nacional + A1 válido.
  */
-export default function FiscalSettings() {
+export default function FiscalSettings({ embedded = false, activeSection, onSectionChange }: FiscalSettingsProps) {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const location = useLocation();
@@ -160,22 +187,30 @@ export default function FiscalSettings() {
   } = useCompanySettings();
 
   const [section, setSectionState] = useState<FiscalSettingsSection>(() =>
-    normalizeSection(searchParams.get('tab'), scenariosPage),
+    normalizeSection(activeSection ?? searchParams.get('tab'), scenariosPage),
+  );
+  const [taxTab, setTaxTab] = useState<'empresa' | 'ibscbs'>(() =>
+    activeSection === 'ibscbs' || searchParams.get('tab') === 'ibscbs' ? 'ibscbs' : 'empresa',
   );
   const setSection = useCallback(
     (next: FiscalSettingsSection) => {
-      setSectionState(next);
+      const normalized = normalizeSection(next, scenariosPage);
+      setSectionState(normalized);
+      if (next === 'ibscbs') setTaxTab('ibscbs');
+      onSectionChange?.(normalized);
+      if (embedded) return;
       const nextParams = new URLSearchParams(searchParams);
-      nextParams.set('tab', next);
+      nextParams.set('tab', normalized);
       setSearchParams(nextParams, { replace: true });
     },
-    [searchParams, setSearchParams],
+    [embedded, onSectionChange, scenariosPage, searchParams, setSearchParams],
   );
 
   useEffect(() => {
-    const next = normalizeSection(searchParams.get('tab'), scenariosPage);
+    const next = normalizeSection(activeSection ?? searchParams.get('tab'), scenariosPage);
     if (next !== section) setSectionState(next);
-  }, [scenariosPage, searchParams, section]);
+    if (activeSection === 'ibscbs') setTaxTab('ibscbs');
+  }, [activeSection, scenariosPage, searchParams, section]);
 
   const [form, setForm] = useState<FiscalForm>(EMPTY_FORM);
   const setField = useCallback((patch: Partial<FiscalForm>) => {
@@ -390,7 +425,8 @@ export default function FiscalSettings() {
       || !/^\d{6}$/.test(form.nfse_ibscbs_cclasstrib)
     )) {
       toast.error('Complete a classificação IBS/CBS: cIndOp (6 dígitos), CST (3) e cClassTrib (6).');
-      setSection('ibscbs');
+      setTaxTab('ibscbs');
+      setSection('impostos');
       return;
     }
     const payload: Partial<FiscalSettingsEditable> = {
@@ -706,25 +742,22 @@ export default function FiscalSettings() {
     regime_tributario: form.regime_tributario,
   });
 
-  const navTabs: SettingsTab[] = scenariosPage
-    ? [
-        { value: 'mercadorias', label: 'Cenários NF-e/NFC-e', icon: ReceiptText },
-        { value: 'impostos', label: 'Tributação empresarial', icon: Landmark },
-      ]
-    : [
-        { value: 'empresa', label: t.settings.sections.empresa, icon: Building2 },
-        { value: 'certificado', label: t.settings.sections.certificado, icon: Shield },
-        { value: 'mercadorias', label: 'NF-e e NFC-e', icon: ReceiptText },
-        { value: 'ibscbs', label: 'NFS-e · IBS/CBS', icon: Receipt },
-        { value: 'servicos', label: t.settings.sections.servicos, icon: Wrench },
-      ];
+  const navTabs: SettingsTab[] = [
+    { value: 'certificado', label: t.settings.sections.certificado, icon: Shield, group: 'Emissão' },
+    { value: 'empresa', label: t.settings.sections.empresa, icon: Building2, group: 'Emissão' },
+    { value: 'impostos', label: 'Impostos', icon: Landmark, group: 'Regras fiscais' },
+    { value: 'cenarios', label: 'Cenários Fiscais', icon: ReceiptText, group: 'Regras fiscais' },
+    { value: 'numeracao', label: 'Numeração', icon: Hash, group: 'Documentos' },
+    { value: 'transportadora', label: 'Transportadora', icon: Truck, group: 'Documentos' },
+    { value: 'servicos', label: t.settings.sections.servicos, icon: Wrench, group: 'Documentos' },
+  ];
 
   const anyLoading = isLoading || isLoadingCompany;
   const loadError = isError || isCompanyError;
 
   return (
-    <div className={cn('space-y-4 min-w-0 w-full max-w-full overflow-x-hidden', isMobile && 'pb-24')}>
-      <div className="mb-1">
+    <div className={cn('space-y-4 min-w-0 w-full max-w-full overflow-x-hidden', isMobile && !embedded && 'pb-24')}>
+      {!embedded && <div className="mb-1">
         <Button
           variant="ghost"
           size="sm"
@@ -734,15 +767,15 @@ export default function FiscalSettings() {
           <ArrowLeft className="h-4 w-4" />
           {t.settings.back}
         </Button>
-      </div>
+      </div>}
 
-      <MobilePageHeader
-        title={scenariosPage ? 'Cenários e Tributação' : t.settings.title}
-        subtitle={scenariosPage ? 'Regras fiscais de mercadorias e tributação da empresa, separadas das configurações de emissão.' : t.settings.pageSubtitle}
-        icon={scenariosPage ? Landmark : Shield}
-      />
+      {!embedded && <MobilePageHeader
+        title={t.settings.title}
+        subtitle={t.settings.pageSubtitle}
+        icon={Shield}
+      />}
 
-      {!scenariosPage && !anyLoading && !loadError && (
+      {!embedded && !anyLoading && !loadError && (
         <div className="rounded-lg border border-border p-3 space-y-3">
           <div className="flex items-center gap-2 text-sm font-semibold">
             {readyToEmit ? (
@@ -826,7 +859,13 @@ export default function FiscalSettings() {
           </Button>
         </div>
       ) : (
-        <SettingsSidebarLayout tabs={navTabs} activeTab={section} onTabChange={(v) => setSection(v as FiscalSettingsSection)}>
+        <SettingsSidebarLayout
+          variant="sidebar"
+          mobileNativeScroll={embedded}
+          tabs={navTabs}
+          activeTab={section}
+          onTabChange={(v) => setSection(v as FiscalSettingsSection)}
+        >
           <div className="space-y-4">
             {/* Dica do passo atual — reforça a ordem empresa → certificado. */}
             {(section === 'empresa' || section === 'certificado') && (
@@ -882,56 +921,74 @@ export default function FiscalSettings() {
               />
             )}
 
-            {section === 'mercadorias' && (
+            {section === 'cenarios' && (
               <GoodsSettingsSection
                 environment={form.fiscal_ambiente}
                 certificateReady={certificateReady}
-                mode={scenariosPage ? 'scenarios' : 'configuration'}
+                mode="scenarios"
+                compact
               />
             )}
 
             {section === 'impostos' && (
-              <ImpostosSection
-                t={t}
-                form={form}
-                onChange={setField}
-                onSave={handleSave}
-                saving={isSaving}
-                ieHint={ieHint}
-                onUseSintegraIe={handleUseSintegraIe}
-                regimeHint={regimeHint}
-                onUseSuggestedRegime={handleUseSuggestedRegime}
-              />
+              <div className="space-y-5">
+                  <div className="flex gap-6 overflow-x-auto border-b" role="tablist" aria-label="Seções de impostos">
+                    <button type="button" role="tab" aria-selected={taxTab === 'empresa'} onClick={() => setTaxTab('empresa')} className={cn('shrink-0 border-b-2 px-1 py-3 text-sm font-semibold transition-colors', taxTab === 'empresa' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>Empresa</button>
+                    <button type="button" role="tab" aria-selected={taxTab === 'ibscbs'} onClick={() => setTaxTab('ibscbs')} className={cn('shrink-0 border-b-2 px-1 py-3 text-sm font-semibold transition-colors', taxTab === 'ibscbs' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>NFS-e · IBS/CBS</button>
+                  </div>
+                  {taxTab === 'empresa' ? (
+                    <ImpostosSection
+                      t={t}
+                      form={form}
+                      onChange={setField}
+                      onSave={handleSave}
+                      saving={isSaving}
+                      ieHint={ieHint}
+                      onUseSintegraIe={handleUseSintegraIe}
+                      regimeHint={regimeHint}
+                      onUseSuggestedRegime={handleUseSuggestedRegime}
+                    />
+                  ) : (
+                    <div className="mx-auto w-full max-w-4xl space-y-8 py-2">
+                      <NfseIbsCbsFields
+                        value={{
+                          ativo: form.nfse_ibscbs_ativo,
+                          codigoIndicadorOperacao: form.nfse_ibscbs_cindop,
+                          cst: form.nfse_ibscbs_cst,
+                          classificacaoTributaria: form.nfse_ibscbs_cclasstrib,
+                          consumidorFinal: form.nfse_ibscbs_indfinal,
+                          destinatarioDiferente: form.nfse_ibscbs_inddest,
+                        }}
+                        onChange={(patch) => setForm((prev) => ({
+                          ...prev,
+                          ...(patch.ativo !== undefined ? { nfse_ibscbs_ativo: patch.ativo } : {}),
+                          ...(patch.codigoIndicadorOperacao !== undefined ? { nfse_ibscbs_cindop: patch.codigoIndicadorOperacao } : {}),
+                          ...(patch.cst !== undefined ? { nfse_ibscbs_cst: patch.cst } : {}),
+                          ...(patch.classificacaoTributaria !== undefined ? { nfse_ibscbs_cclasstrib: patch.classificacaoTributaria } : {}),
+                          ...(patch.consumidorFinal !== undefined ? { nfse_ibscbs_indfinal: patch.consumidorFinal } : {}),
+                          ...(patch.destinatarioDiferente !== undefined ? { nfse_ibscbs_inddest: patch.destinatarioDiferente } : {}),
+                        }))}
+                      />
+                      <div className="flex justify-end border-t border-border pt-5">
+                        <Button type="button" onClick={handleSave} disabled={isSaving} className="min-w-40">
+                          {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                          Salvar configuração
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+              </div>
             )}
 
-            {section === 'ibscbs' && (
-              <div className="mx-auto w-full max-w-4xl space-y-8 py-2">
-                <NfseIbsCbsFields
-                  value={{
-                    ativo: form.nfse_ibscbs_ativo,
-                    codigoIndicadorOperacao: form.nfse_ibscbs_cindop,
-                    cst: form.nfse_ibscbs_cst,
-                    classificacaoTributaria: form.nfse_ibscbs_cclasstrib,
-                    consumidorFinal: form.nfse_ibscbs_indfinal,
-                    destinatarioDiferente: form.nfse_ibscbs_inddest,
-                  }}
-                  onChange={(patch) => setForm((prev) => ({
-                    ...prev,
-                    ...(patch.ativo !== undefined ? { nfse_ibscbs_ativo: patch.ativo } : {}),
-                    ...(patch.codigoIndicadorOperacao !== undefined ? { nfse_ibscbs_cindop: patch.codigoIndicadorOperacao } : {}),
-                    ...(patch.cst !== undefined ? { nfse_ibscbs_cst: patch.cst } : {}),
-                    ...(patch.classificacaoTributaria !== undefined ? { nfse_ibscbs_cclasstrib: patch.classificacaoTributaria } : {}),
-                    ...(patch.consumidorFinal !== undefined ? { nfse_ibscbs_indfinal: patch.consumidorFinal } : {}),
-                    ...(patch.destinatarioDiferente !== undefined ? { nfse_ibscbs_inddest: patch.destinatarioDiferente } : {}),
-                  }))}
-                />
-                <div className="flex justify-end border-t border-border pt-5">
-                  <Button type="button" onClick={handleSave} disabled={isSaving} className="min-w-40">
-                    {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Salvar configuração
-                  </Button>
-                </div>
-              </div>
+            {section === 'numeracao' && <FiscalNumberingSection />}
+
+            {section === 'transportadora' && (
+              <GoodsSettingsSection
+                environment={form.fiscal_ambiente}
+                certificateReady={certificateReady}
+                visibleTabs={['carriers']}
+                compact
+              />
             )}
 
             {section === 'servicos' && <ServicosSection t={t} />}

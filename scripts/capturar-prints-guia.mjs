@@ -123,6 +123,8 @@ const TARGETS = [
 // CSS pra tirar o que polui o print (toasts, banners residuais)
 const HIDE_CSS = `
   [data-sonner-toaster], [role="status"] { display: none !important; }
+  [aria-label="Aula inicial recomendada"] { display: none !important; }
+  body { overflow: auto !important; }
   * { animation: none !important; transition: none !important; }
 `;
 

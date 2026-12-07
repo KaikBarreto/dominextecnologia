@@ -1,11 +1,11 @@
 <section class="tutorial" id="t14">
-  <h1><span class="tcode">T14</span> Notas Fiscais (NFS-e)</h1>
+  <h1><span class="tcode">T14</span> Fiscal: NF-e, NFC-e, NFS-e e Estoque Fiscal</h1>
 
-  <p class="lead">A NFS-e é a nota fiscal do serviço que a sua empresa presta: instalação, manutenção, limpeza, contrato de PMOC. Quem recebe é a prefeitura da cidade onde o serviço foi feito, e o imposto dela é o ISS. No Dominex você configura o certificado digital uma vez e passa a emitir, acompanhar, cancelar e baixar o documento sem sair do sistema.</p>
+  <p class="lead">A área fiscal reúne documentos de produto e serviço no mesmo lugar. No Dominex você emite e acompanha NF-e, NFC-e e NFS-e, recebe notas destinadas ao seu CNPJ, consulta o estoque fiscal e mantém certificado, impostos, cenários e numeração em uma configuração própria.</p>
 
   <div class="meta">
     <span><b>Onde fica:</b> Menu lateral, <span class="ui">Notas Fiscais</span>. A configuração fiscal é uma <b>tela própria</b>, aberta pelo botão <span class="ui">Configurações fiscais</span> dentro dessa mesma tela</span>
-    <span><b>Rotas:</b> <code>/notas-fiscais</code>, com as abas <span class="ui">Notas Fiscais</span>, <span class="ui">Relatório fiscal</span>, <span class="ui">Emissões automáticas</span> e <span class="ui">Notas recebidas</span>. A configuração fica em <code>/notas-fiscais/configuracoes</code></span>
+    <span><b>Rotas:</b> <code>/notas-fiscais/nfe</code>, <code>/notas-fiscais/nfce</code>, <code>/notas-fiscais/nfse</code> e <code>/notas-fiscais/estoque-fiscal</code>. A configuração fica em <code>/notas-fiscais/configuracoes</code></span>
     <span><b>Depende de:</b> T13 (Financeiro)</span>
     <span><b>Depende do módulo:</b> Emissão de Notas Fiscais</span>
     <span><b>Quem enxerga:</b> quem tem a permissão de tela <span class="ui">Notas Fiscais</span> e a empresa tem o módulo contratado. Sem uma das duas coisas, a tela mostra "Você não tem acesso ao módulo de Notas Fiscais. Fale com o administrador da sua empresa."</span>
@@ -36,14 +36,15 @@
     <figcaption>Notas Fiscais antes da configuração: estado guiado com o atalho para as Configurações fiscais e o medidor de cota no topo.</figcaption>
   </figure>
 
-  <h3>A tela depois de configurada</h3>
+  <h3>Como a área fiscal se organiza</h3>
   <ul>
-    <li>Quatro indicadores no topo: <span class="ui">Autorizadas</span>, <span class="ui">Processando</span>, <span class="ui">Rejeitadas</span> e <span class="ui">Canceladas</span>. Notas com cancelamento em andamento contam junto das autorizadas, porque ainda têm efeito fiscal. Eles só valem para as abas de emissão, não para <span class="ui">Notas recebidas</span>.</li>
-    <li>Quatro abas: <span class="ui">Notas Fiscais</span>, com a listagem completa das notas que a sua empresa emite, busca e filtro por situação (é a primeira aba, a tela abre direto nela); <span class="ui">Relatório fiscal</span>, com as <span class="ui">Últimas emissões</span> (as 5 mais recentes); <span class="ui">Emissões automáticas</span>, descrita no capítulo 11; e <span class="ui">Notas recebidas</span>, descrita no capítulo 12.</li>
+    <li>As áreas principais são <span class="ui">NF-e</span>, <span class="ui">NFC-e</span>, <span class="ui">NFS-e</span> e <span class="ui">Relatório/Estoque Fiscal</span>. Cada documento mantém suas ações e informações específicas sem misturar produto e serviço.</li>
+    <li>Dentro de NFS-e ficam a emissão manual e as <span class="ui">Emissões automáticas</span>. Em NF-e, a área de <span class="ui">Notas recebidas</span> concentra os documentos destinados ao CNPJ.</li>
+    <li>Os indicadores <span class="ui">Autorizadas</span>, <span class="ui">Processando</span>, <span class="ui">Rejeitadas</span> e <span class="ui">Canceladas</span> acompanham o tipo de documento aberto.</li>
     <li>Um seletor de período no topo, que abre em <span class="ui">Todos os tempos</span> de propósito: quem tem poucas notas no mês não pode achar que a tela está vazia.</li>
-    <li>O botão flutuante <span class="ui">Nova Nota</span>, sempre ao alcance, mesmo com a lista rolada.</li>
+    <li>O botão <span class="ui">Nova Nota</span> abre o fluxo correspondente ao documento atual.</li>
   </ul>
-  <div class="dica">A aba <span class="ui">Notas Fiscais</span> já se chamou <span class="ui">NFS-e</span>, e a <span class="ui">Relatório fiscal</span> já se chamou <span class="ui">Visão Geral</span>. Se um cliente antigo ainda falar pelos nomes velhos, é a mesma tela.</div>
+  <div class="dica">Ao entrar por <code>/notas-fiscais</code>, o sistema direciona para NF-e. Use as rotas específicas acima em favoritos, treinamentos e links de suporte.</div>
 
   <h3>As situações que uma nota pode ter</h3>
   <table class="dados">
@@ -58,11 +59,11 @@
     </tbody>
   </table>
 
-  <h2>2. Abrindo Configurações (é uma tela própria, não um modal), passo Empresa</h2>
+  <h2>2. Configurações fiscais em tela cheia</h2>
 
   <div class="regra"><b>A configuração fiscal é uma tela própria, no endereço <code>/notas-fiscais/configuracoes</code>.</b> Ela já foi um modal que abria por cima de Notas Fiscais, mas isso mudou: hoje o botão <span class="ui">Configurações fiscais</span> no topo (ou o botão do estado guiado) <b>navega</b> pra essa tela, com um botão <span class="ui">Voltar</span> para retornar a Notas Fiscais. Não procure um item "Configurações fiscais" no menu lateral: ele não existe, você chega lá pelo botão de dentro de Notas Fiscais.</div>
 
-  <p>A tela tem quatro abas: <span class="ui">Empresa</span>, <span class="ui">Certificado A1</span>, <span class="ui">Tributação</span> e <span class="ui">Serviços</span>. No cabeçalho aparece um resumo com a situação atual: <span class="ui">Apto a emitir</span> ou <span class="ui">Configuração incompleta</span>, e um botão <span class="ui">Voltar</span> para retornar a Notas Fiscais.</p>
+  <p>A navegação lateral é dividida em três grupos. Em <b>Emissão</b> ficam <span class="ui">Certificado A1</span> e <span class="ui">Empresa</span>. Em <b>Regras fiscais</b> ficam <span class="ui">Impostos</span> e <span class="ui">Cenários Fiscais</span>. Em <b>Documentos</b> ficam <span class="ui">Numeração</span>, <span class="ui">Transportadora</span> e <span class="ui">Serviços</span>. No cabeçalho aparece <span class="ui">Apto a emitir</span> ou <span class="ui">Configuração incompleta</span>, junto do status do município e do certificado.</p>
 
   <div class="aviso">Preencha e salve os dados fiscais da empresa, confirme a cobertura do município e envie o certificado A1. Não existe uma etapa de registro externo: os dados ficam na Dominex e o certificado é guardado de forma criptografada para assinar somente as operações autorizadas pela empresa.</div>
 
@@ -72,7 +73,7 @@
     <tbody>
       <tr><td><span class="ui">Razão social / Nome</span></td><td>Como consta no CNPJ.</td></tr>
       <tr><td><span class="ui">CNPJ</span></td><td>Formato 00.000.000/0000-00.</td></tr>
-      <tr><td><span class="ui">Inscrição Municipal</span></td><td>É o cadastro municipal usado pela prefeitura na emissão. É o mesmo campo da aba Tributação; preencher aqui ou lá dá no mesmo.</td></tr>
+      <tr><td><span class="ui">Inscrição Municipal</span></td><td>É o cadastro municipal usado pela prefeitura na emissão. É o mesmo campo da seção Impostos; preencher aqui ou lá dá no mesmo.</td></tr>
       <tr><td><span class="ui">CEP</span></td><td>Chave do endereço. A dica é "Preenche endereço, cidade e o código do município automaticamente."</td></tr>
       <tr><td><span class="ui">Logradouro</span>, <span class="ui">Número</span>, <span class="ui">Complemento</span>, <span class="ui">Bairro</span>, <span class="ui">Cidade / UF</span></td><td>Endereço fiscal. Cidade e UF também podem ser escolhidas manualmente.</td></tr>
       <tr><td><span class="ui">Ambiente de emissão de NFS-e</span></td><td>Chave entre <span class="ui">Homologação</span> ("notas de teste, sem valor fiscal") e <span class="ui">Produção</span> ("as notas valem de verdade, têm efeito fiscal").</td></tr>
@@ -96,7 +97,10 @@
   </ul>
   <div class="aviso"><b>Município sem cobertura bloqueia a emissão mesmo com todo o resto certo.</b> Verifique a cobertura ANTES de comprar certificado ou prometer nota pro cliente. Se o município não estiver apto, o passo final da emissão mostra "Emissão bloqueada, o município ainda não está liberado para emitir NFS-e. Verifique nas Configurações Fiscais." Não há o que fazer do lado do sistema: depende da prefeitura aderir ao padrão nacional.</div>
 
-  <!-- PRINT FALTANDO: recapturar Configurações fiscais, seção Empresa, depois da remoção do registro externo. O print antigo mostra três estados e não representa mais o fluxo do motor próprio. -->
+  <figure>
+    <img src="img/t14-config-fiscal-empresa.png" alt="Configurações fiscais em tela cheia, com navegação lateral agrupada, resumo Apto a emitir e a seção Empresa aberta">
+    <figcaption>Configurações fiscais, seção Empresa: a navegação lateral mantém emissão, regras e documentos no mesmo contexto.</figcaption>
+  </figure>
 
   <h3>Salvar os dados fiscais</h3>
   <p>O botão é <span class="ui">Salvar dados da empresa</span>. Ele grava os dados fiscais na Dominex, sem enviar cadastro para outro sistema. Deu certo, aparece "Dados da empresa salvos.". Se houver campo obrigatório incompleto ou falha ao salvar, a tela mantém os dados preenchidos e orienta a correção antes de tentar novamente.</p>
@@ -115,7 +119,10 @@
     <li>Clique em <span class="ui">Enviar certificado</span>. A confirmação é "Certificado enviado com sucesso."</li>
   </ol>
 
-  <!-- PRINT FALTANDO: recapturar Configurações fiscais, seção Certificado A1, sem o aviso de registro externo e com o fluxo direto do motor próprio. -->
+  <figure>
+    <img src="img/t14-config-fiscal-certificado.png" alt="Configurações fiscais em tela cheia na seção Certificado A1, com validade e registro de uso do certificado">
+    <figcaption>Certificado A1: validade e histórico de uso ficam visíveis sem abrir um modal.</figcaption>
+  </figure>
 
   <h3>Mensagens de erro nesse passo</h3>
   <ul>
@@ -135,11 +142,11 @@
   </ul>
   <div class="dica">Certificado A1 vale um ano. Coloque um lembrete no seu calendário 30 dias antes do vencimento, porque no dia em que ele vence a emissão para sem aviso prévio, e renovar leva alguns dias na certificadora.</div>
 
-  <h2>4. Passo Impostos: regime tributário, inscrição municipal, município (IBGE) e alíquota do ISS</h2>
+  <h2>4. Impostos: empresa e NFS-e · IBS/CBS</h2>
 
-  <div class="aviso">Na tela, esta seção se chama <span class="ui">3. Tributação</span>, não "Impostos". E ela é mais enxuta do que o nome sugere: o <b>código do município (IBGE)</b> não é digitado aqui, ele vem sozinho do CEP na seção Empresa; e a <b>alíquota do ISS</b> também não fica aqui, ela é definida no cadastro de cada serviço (seção Serviços) ou digitada na hora de emitir a nota.</div>
+  <div class="aviso">A seção <span class="ui">Impostos</span> tem duas subabas: <span class="ui">Empresa</span>, para regime tributário e inscrições, e <span class="ui">NFS-e · IBS/CBS</span>, para os parâmetros da Reforma Tributária usados na emissão de serviços. O código do município vem do endereço da Empresa; a alíquota do ISS continua no cadastro do serviço ou na própria nota.</div>
 
-  <h3>O que existe na seção Tributação</h3>
+  <h3>Subaba Empresa</h3>
   <table class="dados">
     <thead><tr><th>Campo</th><th>Opções e significado</th></tr></thead>
     <tbody>
@@ -149,11 +156,18 @@
       <tr><td><span class="ui">Inscrição Estadual</span></td><td>Preencha se a sua empresa tiver.</td></tr>
     </tbody>
   </table>
-  <p>O botão é <span class="ui">Salvar tributação</span>. A confirmação é "Configurações fiscais salvas." e o erro é "Não foi possível salvar as configurações fiscais."</p>
+  <p>O botão salva a configuração fiscal da empresa. A confirmação é "Configurações fiscais salvas." e o erro é "Não foi possível salvar as configurações fiscais."</p>
 
   <figure>
-    <img src="img/t14-config-fiscal-tributacao.png" alt="Tela Configurações fiscais na seção 3. Tributação, com o campo Regime tributário em Simples Nacional, o campo Apuração de tributos no Simples Nacional já preenchido com a primeira opção sugerida, os campos Inscrição Municipal e Inscrição Estadual lado a lado, e o botão Salvar tributação">
-    <figcaption>Configurações fiscais, seção Tributação: regime tributário, apuração no Simples e as inscrições.</figcaption>
+    <img src="img/t14-config-fiscal-tributacao.png" alt="Tela Configurações fiscais na seção Impostos e subaba Empresa, com regime tributário e inscrições municipal e estadual">
+    <figcaption>Impostos, subaba Empresa: regime tributário, apuração no Simples e inscrições.</figcaption>
+  </figure>
+
+  <h3>Subaba NFS-e · IBS/CBS</h3>
+  <p>Use esta subaba quando o contador orientar a ativação da Reforma Tributária na NFS-e. Ela reúne o indicador da operação, CST, classificação tributária e os indicadores de consumidor final e destinatário. Não ative ou invente códigos por conta própria: esses valores afetam o documento enviado ao governo.</p>
+  <figure>
+    <img src="img/t14-config-fiscal-ibscbs.png" alt="Seção Impostos com a subaba NFS-e IBS/CBS aberta e os campos da Reforma Tributária">
+    <figcaption>NFS-e · IBS/CBS: parâmetros específicos da Reforma Tributária ficam separados dos dados gerais da empresa.</figcaption>
   </figure>
 
   <h3>Sobre a alíquota do ISS</h3>
@@ -163,9 +177,28 @@
     <li>Digitada direto no passo <span class="ui">Valores</span> da emissão, no campo <span class="ui">Alíquota ISS %</span>, que é opcional.</li>
   </ul>
 
-  <h2>5. Passo Serviços: código de serviço padrão e NBS</h2>
+  <h2>5. Regras e documentos fiscais</h2>
 
-  <p>A seção <span class="ui">4. Serviços</span> da tela de configuração é o seu catálogo de serviços, o <b>mesmo</b> usado nas ordens de serviço e na agenda, aberto direto na aba fiscal do cadastro. A explicação na tela é: "Cadastre aqui os serviços que você fatura, com os códigos fiscais de cada um. É a mesma lista usada nas ordens de serviço e na agenda: preenchendo os códigos uma vez, toda nota nova já sai preenchida."</p>
+  <h3>Cenários Fiscais</h3>
+  <p>Os cenários fiscais guardam combinações reutilizáveis de operação para NF-e e NFC-e. Cadastre um cenário por situação real de venda, devolução ou entrada, escolha-o no documento e mantenha apenas os cenários ativos. Isso reduz digitação repetida e evita que uma natureza de operação seja reaproveitada no contexto errado.</p>
+  <figure>
+    <img src="img/t14-config-fiscal-cenarios.png" alt="Configurações fiscais na seção Cenários Fiscais, com a lista e a ação de criar um cenário">
+    <figcaption>Cenários Fiscais: regras de operação reutilizáveis para documentos de produto.</figcaption>
+  </figure>
+
+  <h3>Numeração</h3>
+  <p>A seção <span class="ui">Numeração</span> usa subabas por documento. Em <span class="ui">NF-e</span>, mantenha séries de entrada e saída e os últimos números utilizados. Em <span class="ui">NFS-e</span>, ajuste a numeração da DPS quando houver necessidade de continuar uma sequência existente. Nunca retroceda uma sequência já usada.</p>
+  <figure>
+    <img src="img/t14-config-fiscal-numeracao.png" alt="Configurações fiscais na seção Numeração, com as subabas NF-e e NFS-e">
+    <figcaption>Numeração: séries e sequências ficam separadas por tipo de documento.</figcaption>
+  </figure>
+
+  <h3>Transportadora</h3>
+  <p>Cadastre as transportadoras usadas nas operações de produto para poder selecioná-las na NF-e. O cadastro fica no grupo Documentos e é compartilhado pelos fluxos fiscais de mercadorias.</p>
+
+  <h3>Serviços: código fiscal e NBS</h3>
+
+  <p>A seção <span class="ui">Serviços</span> é o seu catálogo de serviços, o <b>mesmo</b> usado nas ordens de serviço e na agenda, aberto direto na aba fiscal do cadastro. A explicação na tela é: "Cadastre aqui os serviços que você fatura, com os códigos fiscais de cada um. É a mesma lista usada nas ordens de serviço e na agenda: preenchendo os códigos uma vez, toda nota nova já sai preenchida."</p>
 
   <h3>Os códigos fiscais de cada serviço</h3>
   <table class="dados">
@@ -352,7 +385,10 @@
 
   <p>Para os casos bloqueados, com falha ou cancelados, a ação <span class="ui">Tentar de novo</span> reenvia o agendamento para a fila. A nota, quando sai, pode ser aberta por <span class="ui">Ver nota</span>, que leva ao mesmo detalhe de qualquer outra NFS-e.</p>
 
-  <!-- PRINT FALTANDO: t14-emissoes-automaticas — aba "Emissões automáticas" em /notas-fiscais?tab=automaticas, com os agendamentos agrupados por situação (Bloqueadas, Falharam, Aguardando decisão, Em andamento, Emitidas, Canceladas). Precisa de pelo menos um contrato da empresa demo com "Nota fiscal automática" ligada e algum agendamento gerado, o que hoje não existe no tenant demo. Declarado em prints/T14.json. -->
+  <figure>
+    <img src="img/t14-emissoes-automaticas.png" alt="Subaba Emissões automáticas dentro de NFS-e, com os estados dos agendamentos fiscais">
+    <figcaption>Emissões automáticas: acompanhamento dos agendamentos de NFS-e gerados por contratos recorrentes.</figcaption>
+  </figure>
 
   <h2>12. Notas recebidas: NF-e e NFS-e que fornecedores emitem contra o seu CNPJ</h2>
 
@@ -372,7 +408,19 @@
     <li>A ação <span class="ui">Lançar conta a pagar</span> cria a despesa no Financeiro já preenchida com os dados da nota. Se a nota trouxer mais de uma parcela combinada com o fornecedor, o sistema avisa antes e cria uma conta a pagar por parcela, nas datas e valores da nota (o campo Valor do formulário de despesa é só um resumo, não governa as parcelas). Nota já lançada mostra o selo <span class="ui">Lançada</span> com o atalho <span class="ui">Ver lançamento</span>.</li>
   </ul>
 
-  <!-- PRINT FALTANDO: t14-notas-recebidas — aba "Notas recebidas" em /notas-fiscais?tab=recebidas, sub-aba NF-e ou NFS-e, com a listagem de notas de fornecedor/prestador e o botão Sincronizar. Precisa de certificado A1 configurado e recebimento automático ligado no tenant demo, e depende de a Receita/ADN terem alguma nota real contra o CNPJ demo — pode não dar pra reproduzir num ambiente de teste. Declarado em prints/T14.json. -->
+  <figure>
+    <img src="img/t14-notas-recebidas.png" alt="Subaba Notas recebidas dentro de NF-e, com sincronização de documentos destinados ao CNPJ">
+    <figcaption>Notas recebidas: documentos destinados ao CNPJ ficam dentro da área de NF-e, inclusive quando ainda não há documentos sincronizados.</figcaption>
+  </figure>
+
+  <h2>13. Relatório/Estoque Fiscal</h2>
+
+  <p>A área de <span class="ui">Relatório/Estoque Fiscal</span> separa a visão fiscal de estoque das telas de emissão. Use-a para conferir a posição dos itens, as movimentações fiscais e as divergências que precisam de conciliação antes do fechamento.</p>
+  <div class="aviso">O estoque fiscal não substitui a contagem física nem a orientação do contador. Divergências devem ser investigadas pela origem da movimentação antes de qualquer ajuste.</div>
+  <figure>
+    <img src="img/t14-estoque-fiscal.png" alt="Tela Relatório e Estoque Fiscal, com posição e movimentações fiscais">
+    <figcaption>Relatório/Estoque Fiscal: posição, movimentações e conciliação ficam fora das telas de emissão.</figcaption>
+  </figure>
 
   <h2 class="suporte">Suporte: problemas comuns</h2>
   <table class="faq">
@@ -454,7 +502,7 @@
   <h2 class="suporte">Perguntas frequentes</h2>
   <dl class="qa">
     <dt>Onde fica a configuração fiscal?</dt>
-    <dd>É uma tela própria, com quatro seções: Empresa, Certificado A1, Tributação e Serviços. Você chega lá pelo botão Configurações fiscais, dentro da tela Notas Fiscais. Não existe item de menu próprio para ela.</dd>
+    <dd>É uma tela própria, com navegação agrupada: Emissão (Certificado A1 e Empresa), Regras fiscais (Impostos e Cenários Fiscais) e Documentos (Numeração, Transportadora e Serviços). Você chega lá pelo botão Configurações fiscais, dentro de Notas Fiscais.</dd>
 
     <dt>Preciso de certificado digital pra emitir?</dt>
     <dd>Sim, um certificado A1 (arquivo .pfx ou .p12, com senha). É o mesmo que o seu contador usa. Sem certificado enviado, a tela volta pro estado guiado e não emite.</dd>

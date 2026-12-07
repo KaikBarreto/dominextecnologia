@@ -24,6 +24,69 @@ export const nfse = {
       received: 'Notas recebidas',
       automatic: 'Emissões automáticas',
     },
+    experience: {
+      certificate: {
+        expiredTitle: 'Certificado digital vencido em {date}',
+        expiringTitle: 'Certificado digital vence em {days} {dayLabel}, em {date}',
+        expiredDescription: 'As emissões ficam bloqueadas até a renovação do certificado A1.',
+        expiringDescription: 'Renove antes do vencimento para não interromper as emissões.',
+        day: 'dia',
+        days: 'dias',
+        renew: 'Renovar certificado',
+        dismiss: 'Dispensar aviso',
+      },
+      guide: {
+        title: 'Como funciona?',
+        stepLabel: 'Passo {number}',
+        contexts: {
+          nfe: {
+            summary: 'Do preenchimento ao XML e DANFE autorizados pela SEFAZ.',
+            steps: [
+              { title: 'Crie a NF-e', description: 'Informe destinatário, itens, valores e dados fiscais da operação.' },
+              { title: 'Revise os dados', description: 'Confira impostos, transporte e totais antes de transmitir.' },
+              { title: 'Envie à SEFAZ', description: 'Acompanhe o processamento até a autorização ou rejeição.' },
+              { title: 'Consulte os documentos', description: 'Após a autorização, abra ou baixe o XML e o DANFE.' },
+            ],
+          },
+          nfce: {
+            summary: 'Da venda concluída no PDV à autorização do documento modelo 65.',
+            steps: [
+              { title: 'Prepare o ambiente', description: 'Mantenha certificado, série e cenário fiscal do PDV configurados.' },
+              { title: 'Conclua a venda', description: 'Registre os itens e a forma de pagamento normalmente no PDV.' },
+              { title: 'Transmita a NFC-e', description: 'A venda envia o documento e mostra o retorno da autorização.' },
+              { title: 'Consulte o resultado', description: 'Use a listagem para acompanhar situação e documentos disponíveis.' },
+            ],
+          },
+          nfse: {
+            summary: 'Do serviço prestado à autorização e aos documentos da NFS-e.',
+            steps: [
+              { title: 'Crie a NFS-e', description: 'Selecione o tomador, descreva o serviço e informe a competência.' },
+              { title: 'Revise os tributos', description: 'Confira município, retenções e valores antes de emitir.' },
+              { title: 'Acompanhe a emissão', description: 'A situação é atualizada enquanto o ambiente nacional processa a nota.' },
+              { title: 'Abra os documentos', description: 'Após a autorização, visualize ou baixe o PDF e o XML.' },
+            ],
+          },
+          received: {
+            summary: 'Da sincronização das notas destinadas ao lançamento na operação.',
+            steps: [
+              { title: 'Sincronize as notas', description: 'Consulte os documentos emitidos por fornecedores contra o seu CNPJ.' },
+              { title: 'Revise o documento', description: 'Confira fornecedor, valores e o resumo ou conteúdo completo disponível.' },
+              { title: 'Registre a manifestação', description: 'Na NF-e, confirme a operação ou informe o evento adequado quando necessário.' },
+              { title: 'Vincule à operação', description: 'Associe a despesa, pedido ou estoque quando a nota se aplicar a esses fluxos.' },
+            ],
+          },
+          inventory: {
+            summary: 'Da posição fiscal à identificação e correção rastreável de divergências.',
+            steps: [
+              { title: 'Escolha a referência', description: 'Consulte a posição atual ou uma data histórica do estoque fiscal.' },
+              { title: 'Revise a posição', description: 'Analise quantidades, valores e movimentos que compõem cada saldo.' },
+              { title: 'Compare os saldos', description: 'Use a conciliação para localizar diferenças entre o operacional e o fiscal.' },
+              { title: 'Ajuste com evidência', description: 'Registre correções justificadas sem apagar o histórico dos movimentos.' },
+            ],
+          },
+        },
+      },
+    },
     // ── Emissões automáticas (fila `nfse_auto_jobs`, NFS-e por contrato
     // recorrente) ────────────────────────────────────────────────────────────
     auto: {
@@ -1028,6 +1091,69 @@ export const nfse = {
       received: 'Received invoices',
       automatic: 'Automatic invoicing',
     },
+    experience: {
+      certificate: {
+        expiredTitle: 'Digital certificate expired on {date}',
+        expiringTitle: 'Digital certificate expires in {days} {dayLabel}, on {date}',
+        expiredDescription: 'Issuance is blocked until the A1 certificate is renewed.',
+        expiringDescription: 'Renew it before expiration to avoid interrupting issuance.',
+        day: 'day',
+        days: 'days',
+        renew: 'Renew certificate',
+        dismiss: 'Dismiss notice',
+      },
+      guide: {
+        title: 'How does it work?',
+        stepLabel: 'Step {number}',
+        contexts: {
+          nfe: {
+            summary: 'From data entry to the XML and DANFE authorized by SEFAZ.',
+            steps: [
+              { title: 'Create the NF-e', description: 'Enter the recipient, items, amounts, and tax details for the transaction.' },
+              { title: 'Review the data', description: 'Check taxes, shipping, and totals before submitting.' },
+              { title: 'Send it to SEFAZ', description: 'Follow processing until authorization or rejection.' },
+              { title: 'View the documents', description: 'After authorization, open or download the XML and DANFE.' },
+            ],
+          },
+          nfce: {
+            summary: 'From the completed POS sale to authorization of the model 65 document.',
+            steps: [
+              { title: 'Prepare the environment', description: 'Keep the certificate, series, and POS tax scenario configured.' },
+              { title: 'Complete the sale', description: 'Record the items and payment method as usual in the POS.' },
+              { title: 'Submit the NFC-e', description: 'The sale sends the document and displays the authorization response.' },
+              { title: 'View the result', description: 'Use the list to follow its status and available documents.' },
+            ],
+          },
+          nfse: {
+            summary: 'From the service provided to authorization and NFS-e documents.',
+            steps: [
+              { title: 'Create the NFS-e', description: 'Select the customer, describe the service, and enter the accounting period.' },
+              { title: 'Review taxes', description: 'Check the municipality, withholdings, and amounts before issuing.' },
+              { title: 'Follow issuance', description: 'The status updates while the national environment processes the invoice.' },
+              { title: 'Open the documents', description: 'After authorization, view or download the PDF and XML.' },
+            ],
+          },
+          received: {
+            summary: 'From syncing inbound invoices to recording them in the operation.',
+            steps: [
+              { title: 'Sync invoices', description: 'Retrieve documents issued by suppliers against your tax ID.' },
+              { title: 'Review the document', description: 'Check the supplier, amounts, and the available summary or full content.' },
+              { title: 'Record the acknowledgment', description: 'For NF-e, confirm the transaction or record the appropriate event when needed.' },
+              { title: 'Link the operation', description: 'Link the expense, order, or inventory when the invoice applies to those flows.' },
+            ],
+          },
+          inventory: {
+            summary: 'From the tax inventory position to traceable discrepancy correction.',
+            steps: [
+              { title: 'Choose the reference', description: 'View the current position or a historical tax inventory date.' },
+              { title: 'Review the position', description: 'Analyze quantities, amounts, and movements that make up each balance.' },
+              { title: 'Compare balances', description: 'Use reconciliation to find differences between operational and tax inventory.' },
+              { title: 'Adjust with evidence', description: 'Record justified corrections without erasing movement history.' },
+            ],
+          },
+        },
+      },
+    },
     // ── Automatic invoicing (`nfse_auto_jobs` queue, recurring-contract
     // service invoices) ───────────────────────────────────────────────────
     auto: {
@@ -2010,6 +2136,69 @@ export const nfse = {
       list: 'Facturas',
       received: 'Facturas recibidas',
       automatic: 'Facturación automática',
+    },
+    experience: {
+      certificate: {
+        expiredTitle: 'Certificado digital vencido el {date}',
+        expiringTitle: 'El certificado digital vence en {days} {dayLabel}, el {date}',
+        expiredDescription: 'La emisión queda bloqueada hasta renovar el certificado A1.',
+        expiringDescription: 'Renuévalo antes del vencimiento para no interrumpir la emisión.',
+        day: 'día',
+        days: 'días',
+        renew: 'Renovar certificado',
+        dismiss: 'Descartar aviso',
+      },
+      guide: {
+        title: '¿Cómo funciona?',
+        stepLabel: 'Paso {number}',
+        contexts: {
+          nfe: {
+            summary: 'Desde el llenado hasta el XML y DANFE autorizados por SEFAZ.',
+            steps: [
+              { title: 'Crea la NF-e', description: 'Informa destinatario, artículos, importes y datos fiscales de la operación.' },
+              { title: 'Revisa los datos', description: 'Comprueba impuestos, transporte y totales antes de transmitir.' },
+              { title: 'Envía a SEFAZ', description: 'Sigue el procesamiento hasta la autorización o el rechazo.' },
+              { title: 'Consulta los documentos', description: 'Tras la autorización, abre o descarga el XML y el DANFE.' },
+            ],
+          },
+          nfce: {
+            summary: 'Desde la venta finalizada en el PDV hasta la autorización del documento modelo 65.',
+            steps: [
+              { title: 'Prepara el entorno', description: 'Mantén configurados el certificado, la serie y el escenario fiscal del PDV.' },
+              { title: 'Finaliza la venta', description: 'Registra los artículos y el medio de pago normalmente en el PDV.' },
+              { title: 'Transmite la NFC-e', description: 'La venta envía el documento y muestra la respuesta de autorización.' },
+              { title: 'Consulta el resultado', description: 'Usa el listado para seguir el estado y los documentos disponibles.' },
+            ],
+          },
+          nfse: {
+            summary: 'Desde el servicio prestado hasta la autorización y los documentos de la NFS-e.',
+            steps: [
+              { title: 'Crea la NFS-e', description: 'Selecciona el cliente, describe el servicio e informa el período.' },
+              { title: 'Revisa los tributos', description: 'Comprueba municipio, retenciones e importes antes de emitir.' },
+              { title: 'Sigue la emisión', description: 'El estado se actualiza mientras el entorno nacional procesa la factura.' },
+              { title: 'Abre los documentos', description: 'Tras la autorización, visualiza o descarga el PDF y el XML.' },
+            ],
+          },
+          received: {
+            summary: 'Desde la sincronización de facturas destinadas hasta su registro en la operación.',
+            steps: [
+              { title: 'Sincroniza las facturas', description: 'Consulta los documentos emitidos por proveedores contra tu identificación fiscal.' },
+              { title: 'Revisa el documento', description: 'Comprueba proveedor, importes y el resumen o contenido completo disponible.' },
+              { title: 'Registra la manifestación', description: 'En la NF-e, confirma la operación o informa el evento adecuado cuando sea necesario.' },
+              { title: 'Vincula la operación', description: 'Asocia gasto, pedido o inventario cuando la factura se aplique a esos flujos.' },
+            ],
+          },
+          inventory: {
+            summary: 'Desde la posición fiscal hasta la corrección trazable de diferencias.',
+            steps: [
+              { title: 'Elige la referencia', description: 'Consulta la posición actual o una fecha histórica del inventario fiscal.' },
+              { title: 'Revisa la posición', description: 'Analiza cantidades, importes y movimientos que componen cada saldo.' },
+              { title: 'Compara los saldos', description: 'Usa la conciliación para localizar diferencias entre inventario operativo y fiscal.' },
+              { title: 'Ajusta con evidencia', description: 'Registra correcciones justificadas sin borrar el historial de movimientos.' },
+            ],
+          },
+        },
+      },
     },
     // ── Facturación automática (cola `nfse_auto_jobs`, facturas de servicio
     // por contrato recurrente) ──────────────────────────────────────────────
@@ -2995,6 +3184,69 @@ export const nfse = {
       list: 'Factures',
       received: 'Factures reçues',
       automatic: 'Facturation automatique',
+    },
+    experience: {
+      certificate: {
+        expiredTitle: 'Certificat numérique expiré le {date}',
+        expiringTitle: 'Le certificat numérique expire dans {days} {dayLabel}, le {date}',
+        expiredDescription: "L'émission est bloquée jusqu'au renouvellement du certificat A1.",
+        expiringDescription: "Renouvelez-le avant l'expiration pour ne pas interrompre l'émission.",
+        day: 'jour',
+        days: 'jours',
+        renew: 'Renouveler le certificat',
+        dismiss: "Masquer l'avis",
+      },
+      guide: {
+        title: 'Comment ça marche ?',
+        stepLabel: 'Étape {number}',
+        contexts: {
+          nfe: {
+            summary: 'De la saisie au XML et au DANFE autorisés par la SEFAZ.',
+            steps: [
+              { title: 'Créez la NF-e', description: "Renseignez le destinataire, les articles, les montants et les données fiscales de l'opération." },
+              { title: 'Vérifiez les données', description: "Contrôlez les taxes, le transport et les totaux avant l'envoi." },
+              { title: 'Envoyez à la SEFAZ', description: "Suivez le traitement jusqu'à l'autorisation ou au rejet." },
+              { title: 'Consultez les documents', description: "Après autorisation, ouvrez ou téléchargez le XML et le DANFE." },
+            ],
+          },
+          nfce: {
+            summary: "De la vente finalisée au PDV à l'autorisation du document modèle 65.",
+            steps: [
+              { title: "Préparez l'environnement", description: 'Maintenez configurés le certificat, la série et le scénario fiscal du PDV.' },
+              { title: 'Finalisez la vente', description: 'Enregistrez normalement les articles et le mode de paiement dans le PDV.' },
+              { title: 'Transmettez la NFC-e', description: "La vente envoie le document et affiche la réponse d'autorisation." },
+              { title: 'Consultez le résultat', description: "Utilisez la liste pour suivre l'état et les documents disponibles." },
+            ],
+          },
+          nfse: {
+            summary: "Du service fourni à l'autorisation et aux documents de la NFS-e.",
+            steps: [
+              { title: 'Créez la NFS-e', description: 'Sélectionnez le client, décrivez le service et renseignez la période.' },
+              { title: 'Vérifiez les taxes', description: "Contrôlez la commune, les retenues et les montants avant l'émission." },
+              { title: "Suivez l'émission", description: "L'état se met à jour pendant le traitement par l'environnement national." },
+              { title: 'Ouvrez les documents', description: "Après autorisation, affichez ou téléchargez le PDF et le XML." },
+            ],
+          },
+          received: {
+            summary: "De la synchronisation des factures reçues à leur enregistrement dans l'opération.",
+            steps: [
+              { title: 'Synchronisez les factures', description: 'Consultez les documents émis par les fournisseurs pour votre identifiant fiscal.' },
+              { title: 'Vérifiez le document', description: 'Contrôlez le fournisseur, les montants et le résumé ou contenu complet disponible.' },
+              { title: 'Enregistrez la manifestation', description: "Pour la NF-e, confirmez l'opération ou renseignez l'événement approprié si nécessaire." },
+              { title: "Liez l'opération", description: 'Associez la dépense, la commande ou le stock lorsque la facture concerne ces flux.' },
+            ],
+          },
+          inventory: {
+            summary: "De la position fiscale à la correction traçable des écarts.",
+            steps: [
+              { title: 'Choisissez la référence', description: 'Consultez la position actuelle ou une date historique du stock fiscal.' },
+              { title: 'Vérifiez la position', description: 'Analysez les quantités, les montants et les mouvements de chaque solde.' },
+              { title: 'Comparez les soldes', description: 'Utilisez le rapprochement pour trouver les écarts entre stocks opérationnel et fiscal.' },
+              { title: 'Ajustez avec preuve', description: "Enregistrez les corrections justifiées sans effacer l'historique des mouvements." },
+            ],
+          },
+        },
+      },
     },
     // ── Facturation automatique (file `nfse_auto_jobs`, factures de service
     // par contrat récurrent) ────────────────────────────────────────────────

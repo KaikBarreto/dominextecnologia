@@ -1435,31 +1435,6 @@ Na barra pontilhada de baixo você digita em Nova origem..., escolhe um ícone n
 
 Em Novo Cliente ou Novo Fornecedor, inclusive nos cadastros rápidos, clique em Gerar link ao lado de Fechar. O editor de Formulários abre com o tipo de cadastro preparado. Revise, salve e copie o link na confirmação. Nenhum cadastro vazio é criado: o cadastro é criado após o envio da resposta. Os dados digitados no cadastro manual continuam disponíveis ao voltar. O link aceita múltiplas respostas por padrão; altere o limite ou pause o recebimento em Formulários. Na tela CRM/Kanban, o botão Formulários e a seção Formulários das configurações abrem a mesma gestão usada em Clientes e Fornecedores. Títulos, perguntas, links e respostas são compartilhados entre essas entradas.
 
-#### Perguntas prontas para cadastro
-
-Ao escolher a ação de cadastro ou atualização, as perguntas, os vínculos e um campo opcional de documento são preparados automaticamente. Revise e personalize em Perguntas. Para recuperar perguntas removidas, use Completar perguntas do cadastro. Ao trocar a ação, perguntas personalizadas são preservadas e campos automáticos não alterados são ajustados ao novo modelo. Os anexos ficam disponíveis na resposta e podem ser marcados como obrigatórios. Os seletores de ação e vínculo usam o visual do aplicativo. Novos formulários de cadastro de cliente já oferecem os campos padrão para revisão; apenas o nome é obrigatório por padrão.
-
-#### Como a pessoa preenche e envia
-
-O link abre um banner com o título e as instruções do formulário, seguido das etapas de preenchimento e conferência. O indicador de progresso acompanha as respostas. Depois de preencher, clique em Conferir respostas. Revise os dados e, se precisar corrigir, use Voltar ao preenchimento: as respostas e os anexos continuam na tela. Confirme a autorização quando solicitada e clique em Enviar respostas (ou no botão de envio do cadastro). Aguarde a confirmação de recebimento. Se houver falha de conexão, tente novamente sem fechar a página.
-
-![Preenchimento do formulário com dados fictícios](img/t3-formulario-preenchimento.jpg)
-
-
-#### Preencher ou atualizar um cadastro existente
-
-Abra a ficha do cliente ou fornecedor e entre em Formulários. Crie um formulário e, em O que acontece após o envio?, escolha Atualizar este cliente ou Atualizar este fornecedor. A opção aparece nos formulários vinculados a uma ficha.
-
-Ao escolher a ação, as perguntas e os vínculos são preparados automaticamente. Revise o Vínculo das perguntas. Escolha nome, CPF/CNPJ, telefone, e-mail e endereço. Remova os vínculos que não deseja usar. Campos em branco ou sem vínculo preservam os dados atuais.
-
-Salve e compartilhe o link. Cada envio atualiza os campos escolhidos do cadastro vinculado e mantém a resposta para conferência. O link público não mostra dados atuais. Na ficha, clique no título para expandir instruções e ações; abra as respostas no painel próprio.
-
-Os ícones Filtros e Ordenar ficam dentro da busca das listas. Passe o mouse ou use o teclado para ver o texto. Combine status, Não vistas e Somente editadas nas respostas; ordene pelos envios mais recentes, mais antigos ou pelas últimas alterações. Busca e filtros consideram todas as páginas.
-
-O badge laranja EDITADO, com lápis branco, identifica respostas corrigidas na lista e no detalhe. O histórico fica em Editado após envio. Corrigir a resposta não altera novamente o cadastro: abra a ficha ou envie um novo preenchimento para outra atualização cadastral.
-
-
-
 Na tela Clientes e Fornecedores, abra Formulários. Crie um formulário de captação para receber novos clientes ou um formulário genérico para perguntas personalizadas. Na ficha de um cliente ou fornecedor, a última aba Formulários permite criar links e acompanhar respostas vinculadas àquele cadastro.
 
 #### Criar, configurar e compartilhar
@@ -7252,17 +7227,13 @@ Emitir NFS-e e acompanhar notas de serviço ou produto recebidas contra o CNPJ d
 
 Vídeo na trilha ~35minPré-requisito T13Capítulos 12Módulo Emissão de Notas Fiscais
 
-A NFS-e é a nota fiscal do serviço que a sua empresa presta: instalação, manutenção, limpeza, contrato de PMOC. Quem recebe é a prefeitura da cidade onde o serviço foi feito, e o imposto dela é o ISS. No Dominex você configura o certificado digital uma vez e passa a emitir, acompanhar, cancelar e baixar o documento sem sair do sistema.
+A área fiscal reúne documentos de produto e serviço no mesmo lugar. No Dominex você emite e acompanha NF-e, NFC-e e NFS-e, recebe notas destinadas ao seu CNPJ, consulta o estoque fiscal e mantém certificado, impostos, cenários e numeração em uma configuração própria.
 
 Módulo Depende do módulo Emissão de Notas Fiscais
 Onde fica: Menu lateral,
 Notas Fiscais. A configuração fiscal é uma tela própria, aberta pelo botão
 Configurações fiscais dentro dessa mesma tela
-Rotas:/notas-fiscais, com as abas
-Notas Fiscais,
-Relatório fiscal,
-Emissões automáticas e
-Notas recebidas. A configuração fica em /notas-fiscais/configuracoes
+Rotas:/notas-fiscais/nfe, /notas-fiscais/nfce, /notas-fiscais/nfse e /notas-fiscais/estoque-fiscal. A configuração fica em /notas-fiscais/configuracoes
 Depende de: T13 (Financeiro)
 Depende do módulo: Emissão de Notas Fiscais
 Quem enxerga: quem tem a permissão de tela
@@ -7294,17 +7265,19 @@ O sistema só libera a emissão quando duas coisas estão prontas ao mesmo tempo
 
 Notas Fiscais antes da configuração: estado guiado com o atalho para as Configurações fiscais e o medidor de cota no topo.
 
-#### A tela depois de configurada
+#### Como a área fiscal se organiza
 
-- Quatro indicadores no topo: Autorizadas, Processando, Rejeitadas e Canceladas. Notas com cancelamento em andamento contam junto das autorizadas, porque ainda têm efeito fiscal. Eles só valem para as abas de emissão, não para Notas recebidas.
+- As áreas principais são NF-e, NFC-e, NFS-e e Relatório/Estoque Fiscal. Cada documento mantém suas ações e informações específicas sem misturar produto e serviço.
 
-- Quatro abas: Notas Fiscais, com a listagem completa das notas que a sua empresa emite, busca e filtro por situação (é a primeira aba, a tela abre direto nela); Relatório fiscal, com as Últimas emissões (as 5 mais recentes); Emissões automáticas, descrita no capítulo 11; e Notas recebidas, descrita no capítulo 12.
+- Dentro de NFS-e ficam a emissão manual e as Emissões automáticas. Em NF-e, a área de Notas recebidas concentra os documentos destinados ao CNPJ.
+
+- Os indicadores Autorizadas, Processando, Rejeitadas e Canceladas acompanham o tipo de documento aberto.
 
 - Um seletor de período no topo, que abre em Todos os tempos de propósito: quem tem poucas notas no mês não pode achar que a tela está vazia.
 
-- O botão flutuante Nova Nota, sempre ao alcance, mesmo com a lista rolada.
+- O botão Nova Nota abre o fluxo correspondente ao documento atual.
 
-A aba Notas Fiscais já se chamou NFS-e, e a Relatório fiscal já se chamou Visão Geral. Se um cliente antigo ainda falar pelos nomes velhos, é a mesma tela.
+Ao entrar por /notas-fiscais, o sistema direciona para NF-e. Use as rotas específicas acima em favoritos, treinamentos e links de suporte.
 
 #### As situações que uma nota pode ter
 
@@ -7316,11 +7289,11 @@ A aba Notas Fiscais já se chamou NFS-e, e a Relatório fiscal já se chamou Vis
 | Cancelamento em andamento | Você pediu o cancelamento e ele ainda não foi efetivado. A nota continua válida nesse meio-tempo. |
 | Cancelada | Cancelamento efetivado. O documento continua existindo (número e chave são preservados por lei), mas não vale mais para cobrança. |
 
-### 2. Abrindo Configurações (é uma tela própria, não um modal), passo Empresa
+### 2. Configurações fiscais em tela cheia
 
 A configuração fiscal é uma tela própria, no endereço /notas-fiscais/configuracoes. Ela já foi um modal que abria por cima de Notas Fiscais, mas isso mudou: hoje o botão Configurações fiscais no topo (ou o botão do estado guiado) navega pra essa tela, com um botão Voltar para retornar a Notas Fiscais. Não procure um item "Configurações fiscais" no menu lateral: ele não existe, você chega lá pelo botão de dentro de Notas Fiscais.
 
-A tela tem quatro abas: Empresa, Certificado A1, Tributação e Serviços. No cabeçalho aparece um resumo com a situação atual: Apto a emitir ou Configuração incompleta, e um botão Voltar para retornar a Notas Fiscais.
+A navegação lateral é dividida em três grupos. Em Emissão ficam Certificado A1 e Empresa. Em Regras fiscais ficam Impostos e Cenários Fiscais. Em Documentos ficam Numeração, Transportadora e Serviços. No cabeçalho aparece Apto a emitir ou Configuração incompleta, junto do status do município e do certificado.
 
 Preencha e salve os dados fiscais da empresa, confirme a cobertura do município e envie o certificado A1. Não existe uma etapa de registro externo: os dados ficam na Dominex e o certificado é guardado de forma criptografada para assinar somente as operações autorizadas pela empresa.
 
@@ -7329,7 +7302,7 @@ Preencha e salve os dados fiscais da empresa, confirme a cobertura do município
 | Campo | Observação |
 | Razão social / Nome | Como consta no CNPJ. |
 | CNPJ | Formato 00.000.000/0000-00. |
-| Inscrição Municipal | É o cadastro municipal usado pela prefeitura na emissão. É o mesmo campo da aba Tributação; preencher aqui ou lá dá no mesmo. |
+| Inscrição Municipal | É o cadastro municipal usado pela prefeitura na emissão. É o mesmo campo da seção Impostos; preencher aqui ou lá dá no mesmo. |
 | CEP | Chave do endereço. A dica é "Preenche endereço, cidade e o código do município automaticamente." |
 | Logradouro, Número, Complemento, Bairro, Cidade / UF | Endereço fiscal. Cidade e UF também podem ser escolhidas manualmente. |
 | Ambiente de emissão de NFS-e | Chave entre Homologação ("notas de teste, sem valor fiscal") e Produção ("as notas valem de verdade, têm efeito fiscal"). |
@@ -7356,6 +7329,10 @@ Mensagens possíveis:
 
 Município sem cobertura bloqueia a emissão mesmo com todo o resto certo. Verifique a cobertura ANTES de comprar certificado ou prometer nota pro cliente. Se o município não estiver apto, o passo final da emissão mostra "Emissão bloqueada, o município ainda não está liberado para emitir NFS-e. Verifique nas Configurações Fiscais." Não há o que fazer do lado do sistema: depende da prefeitura aderir ao padrão nacional.
 
+[Print da tela: Configurações fiscais em tela cheia, com navegação lateral agrupada, resumo Apto a emitir e a seção Empresa aberta]
+
+Configurações fiscais, seção Empresa: a navegação lateral mantém emissão, regras e documentos no mesmo contexto.
+
 #### Salvar os dados fiscais
 
 O botão é Salvar dados da empresa. Ele grava os dados fiscais na Dominex, sem enviar cadastro para outro sistema. Deu certo, aparece "Dados da empresa salvos.". Se houver campo obrigatório incompleto ou falha ao salvar, a tela mantém os dados preenchidos e orienta a correção antes de tentar novamente.
@@ -7377,6 +7354,10 @@ O certificado digital A1 é o arquivo que assina as suas notas. Sem ele, o siste
 - Marque a autorização de guarda: "Autorizo o Dominex a guardar meu certificado digital de forma criptografada e a usá-lo somente para assinar as notas fiscais que a minha empresa mandar emitir." Ao lado há o link Ler a Seção 12 dos Termos de Uso.
 
 - Clique em Enviar certificado. A confirmação é "Certificado enviado com sucesso."
+
+[Print da tela: Configurações fiscais em tela cheia na seção Certificado A1, com validade e registro de uso do certificado]
+
+Certificado A1: validade e histórico de uso ficam visíveis sem abrir um modal.
 
 #### Mensagens de erro nesse passo
 
@@ -7402,11 +7383,11 @@ O certificado digital A1 é o arquivo que assina as suas notas. Sem ele, o siste
 
 Certificado A1 vale um ano. Coloque um lembrete no seu calendário 30 dias antes do vencimento, porque no dia em que ele vence a emissão para sem aviso prévio, e renovar leva alguns dias na certificadora.
 
-### 4. Passo Impostos: regime tributário, inscrição municipal, município (IBGE) e alíquota do ISS
+### 4. Impostos: empresa e NFS-e · IBS/CBS
 
-Na tela, esta seção se chama 3. Tributação, não "Impostos". E ela é mais enxuta do que o nome sugere: o código do município (IBGE) não é digitado aqui, ele vem sozinho do CEP na seção Empresa; e a alíquota do ISS também não fica aqui, ela é definida no cadastro de cada serviço (seção Serviços) ou digitada na hora de emitir a nota.
+A seção Impostos tem duas subabas: Empresa, para regime tributário e inscrições, e NFS-e · IBS/CBS, para os parâmetros da Reforma Tributária usados na emissão de serviços. O código do município vem do endereço da Empresa; a alíquota do ISS continua no cadastro do serviço ou na própria nota.
 
-#### O que existe na seção Tributação
+#### Subaba Empresa
 
 | Campo | Opções e significado |
 | Regime tributário | Simples Nacional, Lucro Presumido, Lucro Real ou MEI. É o regime da sua empresa, o mesmo que consta no cartão CNPJ. Na dúvida, pergunte ao contador. |
@@ -7414,11 +7395,19 @@ Na tela, esta seção se chama 3. Tributação, não "Impostos". E ela é mais e
 | Inscrição Municipal | O número que a prefeitura deu à sua empresa. É o mesmo campo que aparece na seção Empresa. |
 | Inscrição Estadual | Preencha se a sua empresa tiver. |
 
-O botão é Salvar tributação. A confirmação é "Configurações fiscais salvas." e o erro é "Não foi possível salvar as configurações fiscais."
+O botão salva a configuração fiscal da empresa. A confirmação é "Configurações fiscais salvas." e o erro é "Não foi possível salvar as configurações fiscais."
 
-[Print da tela: Tela Configurações fiscais na seção 3. Tributação, com o campo Regime tributário em Simples Nacional, o campo Apuração de tributos no Simples Nacional já preenchido com a primeira opção sugerida, os campos Inscrição Municipal e Inscrição Estadual lado a lado, e o botão Salvar tributação]
+[Print da tela: Tela Configurações fiscais na seção Impostos e subaba Empresa, com regime tributário e inscrições municipal e estadual]
 
-Configurações fiscais, seção Tributação: regime tributário, apuração no Simples e as inscrições.
+Impostos, subaba Empresa: regime tributário, apuração no Simples e inscrições.
+
+#### Subaba NFS-e · IBS/CBS
+
+Use esta subaba quando o contador orientar a ativação da Reforma Tributária na NFS-e. Ela reúne o indicador da operação, CST, classificação tributária e os indicadores de consumidor final e destinatário. Não ative ou invente códigos por conta própria: esses valores afetam o documento enviado ao governo.
+
+[Print da tela: Seção Impostos com a subaba NFS-e IBS/CBS aberta e os campos da Reforma Tributária]
+
+NFS-e · IBS/CBS: parâmetros específicos da Reforma Tributária ficam separados dos dados gerais da empresa.
 
 #### Sobre a alíquota do ISS
 
@@ -7428,9 +7417,31 @@ A alíquota é a porcentagem do valor do serviço que vai pra prefeitura. Ela va
 
 - Digitada direto no passo Valores da emissão, no campo Alíquota ISS %, que é opcional.
 
-### 5. Passo Serviços: código de serviço padrão e NBS
+### 5. Regras e documentos fiscais
 
-A seção 4. Serviços da tela de configuração é o seu catálogo de serviços, o mesmo usado nas ordens de serviço e na agenda, aberto direto na aba fiscal do cadastro. A explicação na tela é: "Cadastre aqui os serviços que você fatura, com os códigos fiscais de cada um. É a mesma lista usada nas ordens de serviço e na agenda: preenchendo os códigos uma vez, toda nota nova já sai preenchida."
+#### Cenários Fiscais
+
+Os cenários fiscais guardam combinações reutilizáveis de operação para NF-e e NFC-e. Cadastre um cenário por situação real de venda, devolução ou entrada, escolha-o no documento e mantenha apenas os cenários ativos. Isso reduz digitação repetida e evita que uma natureza de operação seja reaproveitada no contexto errado.
+
+[Print da tela: Configurações fiscais na seção Cenários Fiscais, com a lista e a ação de criar um cenário]
+
+Cenários Fiscais: regras de operação reutilizáveis para documentos de produto.
+
+#### Numeração
+
+A seção Numeração usa subabas por documento. Em NF-e, mantenha séries de entrada e saída e os últimos números utilizados. Em NFS-e, ajuste a numeração da DPS quando houver necessidade de continuar uma sequência existente. Nunca retroceda uma sequência já usada.
+
+[Print da tela: Configurações fiscais na seção Numeração, com as subabas NF-e e NFS-e]
+
+Numeração: séries e sequências ficam separadas por tipo de documento.
+
+#### Transportadora
+
+Cadastre as transportadoras usadas nas operações de produto para poder selecioná-las na NF-e. O cadastro fica no grupo Documentos e é compartilhado pelos fluxos fiscais de mercadorias.
+
+#### Serviços: código fiscal e NBS
+
+A seção Serviços é o seu catálogo de serviços, o mesmo usado nas ordens de serviço e na agenda, aberto direto na aba fiscal do cadastro. A explicação na tela é: "Cadastre aqui os serviços que você fatura, com os códigos fiscais de cada um. É a mesma lista usada nas ordens de serviço e na agenda: preenchendo os códigos uma vez, toda nota nova já sai preenchida."
 
 #### Os códigos fiscais de cada serviço
 
@@ -7638,6 +7649,10 @@ Competência de mês já fechado não emite sozinha. Se o atraso empurrar a tent
 
 Para os casos bloqueados, com falha ou cancelados, a ação Tentar de novo reenvia o agendamento para a fila. A nota, quando sai, pode ser aberta por Ver nota, que leva ao mesmo detalhe de qualquer outra NFS-e.
 
+[Print da tela: Subaba Emissões automáticas dentro de NFS-e, com os estados dos agendamentos fiscais]
+
+Emissões automáticas: acompanhamento dos agendamentos de NFS-e gerados por contratos recorrentes.
+
 ### 12. Notas recebidas: NF-e e NFS-e que fornecedores emitem contra o seu CNPJ
 
 É o inverso da emissão: aqui aparecem as notas que outras empresas emitiram tendo a sua empresa como cliente, consultadas direto do governo. A aba tem dois sub-grupos, NF-e (nota de mercadoria, de um fornecedor que vendeu produto) e NFS-e (nota de serviço, de um prestador que atendeu a sua empresa).
@@ -7657,6 +7672,20 @@ Depois de ligado, o botão Sincronizar busca notas novas a qualquer momento, mos
 - Em NF-e existe também a Manifestação do destinatário, uma obrigação do comprador junto à Receita: dar Ciência da operação (libera o documento completo), Confirmar a operação, declarar Desconheço esta operação ou Operação não realizada. É irreversível e exige uma justificativa de 15 a 255 caracteres nos três últimos casos. Antes de dar ciência, a nota aparece com o selo Resumo, com menos dados.
 
 - A ação Lançar conta a pagar cria a despesa no Financeiro já preenchida com os dados da nota. Se a nota trouxer mais de uma parcela combinada com o fornecedor, o sistema avisa antes e cria uma conta a pagar por parcela, nas datas e valores da nota (o campo Valor do formulário de despesa é só um resumo, não governa as parcelas). Nota já lançada mostra o selo Lançada com o atalho Ver lançamento.
+
+[Print da tela: Subaba Notas recebidas dentro de NF-e, com sincronização de documentos destinados ao CNPJ]
+
+Notas recebidas: documentos destinados ao CNPJ ficam dentro da área de NF-e, inclusive quando ainda não há documentos sincronizados.
+
+### 13. Relatório/Estoque Fiscal
+
+A área de Relatório/Estoque Fiscal separa a visão fiscal de estoque das telas de emissão. Use-a para conferir a posição dos itens, as movimentações fiscais e as divergências que precisam de conciliação antes do fechamento.
+
+O estoque fiscal não substitui a contagem física nem a orientação do contador. Divergências devem ser investigadas pela origem da movimentação antes de qualquer ajuste.
+
+[Print da tela: Tela Relatório e Estoque Fiscal, com posição e movimentações fiscais]
+
+Relatório/Estoque Fiscal: posição, movimentações e conciliação ficam fora das telas de emissão.
 
 ### Suporte: problemas comuns
 
@@ -7679,7 +7708,7 @@ Depois de ligado, o botão Sincronizar busca notas novas a qualquer momento, mos
 ### Perguntas frequentes
 
 **P:** Onde fica a configuração fiscal?
-**R:** É uma tela própria, com quatro seções: Empresa, Certificado A1, Tributação e Serviços. Você chega lá pelo botão Configurações fiscais, dentro da tela Notas Fiscais. Não existe item de menu próprio para ela.
+**R:** É uma tela própria, com navegação agrupada: Emissão (Certificado A1 e Empresa), Regras fiscais (Impostos e Cenários Fiscais) e Documentos (Numeração, Transportadora e Serviços). Você chega lá pelo botão Configurações fiscais, dentro de Notas Fiscais.
 
 **P:** Preciso de certificado digital pra emitir?
 **R:** Sim, um certificado A1 (arquivo .pfx ou .p12, com senha). É o mesmo que o seu contador usa. Sem certificado enviado, a tela volta pro estado guiado e não emite.
@@ -8153,7 +8182,7 @@ Controle de Ponto, sub-aba Hoje: os indicadores do dia e a tabela de batidas de 
 
 #### Registro manual
 
-Serve pra quando o funcionário esqueceu de bater ou o celular falhou. Campos: Tipo de registro (Entrada, Início intervalo, Fim intervalo, Saída), Horário e Justificativa, que é obrigatória ("Motivo do registro manual..."). Isso deixa rastro de quem lançou e por quê.
+Serve pra quando o funcionário esqueceu de bater ou o celular falhou. Na sub-aba Hoje, abre com o dia atual preenchido. No Histórico, também permite escolher uma data anterior e corrigir um dia que ficou sem registro. Campos: Tipo de registro (Entrada, Início intervalo, Fim intervalo, Saída), Data, Horário e Justificativa, que é obrigatória ("Motivo do registro manual..."). Isso deixa rastro de quem lançou e por quê.
 
 #### Histórico
 
@@ -8165,9 +8194,25 @@ Serve pra quando o funcionário esqueceu de bater ou o celular falhou. Campos: T
 
 - Dia com mais de uma jornada ganha o selo N jornadas, e a saída que empurrou a batida pro dia seguinte aparece marcada (ex.: "01:10 +1"), pra não parecer erro de digitação.
 
+- Quem tem permissão de gerenciar ponto ou funcionários pode abrir um dia e usar Adicionar batida, Editar ou Excluir. Ter somente acesso à tela de Funcionários não libera essas ações.
+
 - Totais no rodapé: Esperado, Trabalhado e Saldo.
 
 - Vazio: "Nenhum registro de ponto. Ainda não há registros de ponto no período."
+
+#### Corrigir e excluir batidas pelo Histórico
+
+- Abra Funcionários, entre em Controle de Ponto e escolha a sub-aba Histórico.
+
+- Use os filtros para localizar o funcionário e o período. Abra o dia pela ação Ver detalhes.
+
+- Para preencher um dia vazio ou completar uma jornada, use Adicionar batida e informe data, horário, tipo e justificativa.
+
+- Para corrigir uma batida, use Editar. Dá pra ajustar data, horário e tipo; a justificativa da correção é obrigatória.
+
+- Para remover uma batida incorreta, use Excluir e informe o motivo. A batida deixa de entrar nos totais, mas continua visível em Histórico de exclusões para conferência.
+
+Toda correção fica registrada. Uma exclusão não apaga o registro de forma definitiva, e uma edição guarda a data e o horário originais. Assim, o gestor consegue conferir o que mudou e a justificativa informada.
 
 #### Relatório (o espelho de ponto)
 

@@ -63,6 +63,12 @@ interface SettingsSidebarLayoutProps {
    * dependa de grupos, cores por item ou rodapés dentro do menu.
    */
   variant?: 'sidebar' | 'underline';
+  /**
+   * No mobile, usa apenas o gesto de rolagem horizontal e oculta os botões
+   * laterais de navegação. Útil em modais estreitos, onde as setas roubariam
+   * espaço dos rótulos das seções.
+   */
+  mobileNativeScroll?: boolean;
 }
 
 export function SettingsSidebarLayout({
@@ -75,6 +81,7 @@ export function SettingsSidebarLayout({
   groupFooters,
   placeholderGroups,
   variant = 'underline',
+  mobileNativeScroll = false,
 }: SettingsSidebarLayoutProps) {
   const isMobile = useIsMobile();
 
@@ -106,7 +113,10 @@ export function SettingsSidebarLayout({
         <MobilePillTabs
           variant="underline"
           level={variant === 'underline' ? 'screen' : 'section'}
-          className={variant === 'underline' ? '[&_[aria-selected=true]]:font-bold' : undefined}
+          className={cn(
+            variant === 'underline' && '[&_[aria-selected=true]]:font-bold',
+            mobileNativeScroll && '[&>button]:hidden',
+          )}
           tabs={tabs.map((t) => ({ value: t.value, label: t.label, icon: <t.icon className="h-4 w-4 shrink-0" />, sublabel: t.mobileSublabel ?? t.sublabel, accentColor: t.accentColor, useColorBackground: t.useColorBackground }))}
           activeTab={activeTab}
           onTabChange={onTabChange}

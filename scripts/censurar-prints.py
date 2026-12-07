@@ -238,6 +238,16 @@ MANIFESTO_PATH = "docs/guia-tecnico/prints-auditados.json"
 # visual de TODOS os 26 PNGs, um por um). Coordenadas medidas com régua/grade
 # sobreposta ao PNG real (ver processo no relatório da captura).
 REGIOES = {
+    # ── Notas Fiscais — 07/12/2026 ───────────────────────────────────────
+    # A listagem principal capturada para o guia exibiu o nome completo de
+    # uma pessoa física nas duas NFS-e de exemplo. O restante dos dados da
+    # conta é mock, mas nome real continua exigindo tarja no guia público.
+    # Medidas em fração de 1376x784 (tamanho real conferido com PIL).
+    "t14-notas-fiscais.png": [
+        (0.215, 0.765, 0.320, 0.815),   # tomador da NFS-e #2
+        (0.215, 0.840, 0.320, 0.895),   # tomador da NFS-e #1
+    ],
+
     # ── 18/10/2026: VAZAMENTO DE CREDENCIAL (o caso 3 do cabeçalho, de novo) ──
     # Os dois prints abaixo mostram a caixa "Portal do Contrato" com a URL
     # pública do portal PMOC em TEXTO PURO, e o token de acesso faz parte do

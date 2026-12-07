@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   emissaoNacionalObrigatoriaSimples,
   isFiscalReadyToEmit,
+  validateDpsNumbering,
   type FiscalSettings,
 } from './useFiscalSettings';
 
@@ -71,5 +72,25 @@ describe('isFiscalReadyToEmit', () => {
         '2026-10-31',
       ),
     ).toBe(false);
+  });
+});
+
+describe('validateDpsNumbering', () => {
+  it('aceita a faixa de integração própria/API e avanço do sequencial', () => {
+    expect(validateDpsNumbering({ serieDps: '1', ultimoNumeroDps: 0 }, 0)).toBeNull();
+    expect(validateDpsNumbering({ serieDps: '49999', ultimoNumeroDps: 150 }, 149)).toBeNull();
+  });
+
+  it.each(['0', '50000', 'abc', ''])('rejeita a série inválida %s', (serieDps) => {
+    expect(validateDpsNumbering({ serieDps, ultimoNumeroDps: 0 }, 0)).toContain('entre 1 e 49.999');
+  });
+
+  it('nunca permite regredir um sequencial já reservado', () => {
+    expect(validateDpsNumbering({ serieDps: '1', ultimoNumeroDps: 41 }, 42)).toContain('só pode avançar');
+  });
+
+  it('rejeita sequenciais fora dos 15 dígitos da DPS', () => {
+    expect(validateDpsNumbering({ serieDps: '1', ultimoNumeroDps: -1 }, 0)).toContain('entre 0');
+    expect(validateDpsNumbering({ serieDps: '1', ultimoNumeroDps: 1_000_000_000_000_000 }, 0)).toContain('entre 0');
   });
 });

@@ -351,15 +351,19 @@ export function NotasRecebidasTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="grid gap-3 sm:flex sm:items-center sm:justify-between">
         <SegmentedControl<Subtab>
           options={[
-            { value: 'nfe', label: t.nfeSubtab },
-            { value: 'nfse', label: t.nfseSubtab },
+            { value: 'nfe', label: `${t.nfeSubtab} (${nfe.notes.length})` },
+            { value: 'nfse', label: `${t.nfseSubtab} (${nfse.notes.length})` },
           ]}
           value={subtab}
-          onValueChange={setSubtab}
+          onValueChange={(value) => {
+            setSubtab(value);
+            setSearch('');
+          }}
           aria-label={`${t.nfeSubtab} / ${t.nfseSubtab}`}
+          className="w-full sm:w-auto"
         />
         <input
           ref={fileInputRef}
@@ -370,7 +374,7 @@ export function NotasRecebidasTab() {
         />
         <Button
           variant="outline"
-          className="gap-2"
+          className="min-h-11 w-full gap-2 sm:w-auto"
           onClick={() => fileInputRef.current?.click()}
           disabled={xmlImport.isImporting}
         >
@@ -381,9 +385,9 @@ export function NotasRecebidasTab() {
 
       {!hasCertificate && (
         <NoticeBanner variant="warning" title={t.emptyNoCertificate.title}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <span>{t.emptyNoCertificate.description}</span>
-            <Button variant="outline" size="sm" onClick={() => navigate('/notas-fiscais/configuracoes')}>
+            <Button variant="outline" size="sm" className="w-full shrink-0 sm:w-auto" onClick={() => navigate('/notas-fiscais/configuracoes')}>
               <ShieldCheck className="mr-2 h-4 w-4" /> {t.emptyNoCertificate.action}
             </Button>
           </div>
@@ -395,9 +399,9 @@ export function NotasRecebidasTab() {
           variant="info"
           title={subtab === 'nfe' ? t.optIn.titleNfe : t.optIn.titleNfse}
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <span>{subtab === 'nfe' ? t.optIn.descriptionNfe : t.optIn.descriptionNfse}</span>
-            <Button size="sm" onClick={handleActivate} disabled={isActivating}>
+            <Button size="sm" className="w-full shrink-0 sm:w-auto" onClick={handleActivate} disabled={isActivating}>
               {isActivating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileText className="mr-2 h-4 w-4" />}
               {isActivating ? t.optIn.activating : t.optIn.action}
             </Button>
@@ -405,25 +409,27 @@ export function NotasRecebidasTab() {
         </NoticeBanner>
       )}
 
-      <div className="relative">
+      <div className="grid gap-3 rounded-xl border border-border/70 bg-card p-3 shadow-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder={t.searchPlaceholder}
-              className="pl-10"
+              className="min-h-11 pl-10"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-      </div>
+        </div>
 
-      {hasCertificate && activeOptIn && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-muted-foreground">{lastSyncLabel}</span>
-            <Button variant="outline" size="sm" className="gap-2" onClick={handleSync} disabled={active.isSyncing}>
+        {hasCertificate && activeOptIn ? (
+          <div className="flex flex-col gap-2 sm:items-end">
+            <Button variant="outline" className="min-h-11 w-full gap-2 sm:w-auto" onClick={handleSync} disabled={active.isSyncing}>
               {active.isSyncing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
               {active.isSyncing ? t.sync.syncing : t.sync.button}
             </Button>
+            <span className="text-center text-xs text-muted-foreground sm:text-right">{lastSyncLabel}</span>
           </div>
-      )}
+        ) : null}
+      </div>
 
       {renderBody()}
 

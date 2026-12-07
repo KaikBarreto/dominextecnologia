@@ -31,6 +31,33 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.45.0',
+    date: '7 de dezembro de 2026',
+    type: 'minor',
+    changes: [
+      {
+        title: 'Configurações fiscais mais organizadas',
+        category: 'melhoria',
+        description: 'A configuração fiscal agora ocupa uma tela completa, com áreas separadas para dados da empresa, impostos, cenários fiscais e documentos. As abas e subabas deixam cada grupo mais fácil de localizar e revisar.',
+      },
+      {
+        title: 'Numeração de NF-e e NFS-e em um só lugar',
+        category: 'recurso',
+        description: 'A nova área de numeração permite configurar as séries e os últimos números usados na NF-e e na NFS-e. A tela explica a diferença entre o sequencial enviado pelo sistema e o número oficial atribuído pelo órgão fiscal.',
+      },
+      {
+        title: 'Operação fiscal com orientações e avisos',
+        category: 'melhoria',
+        description: 'O módulo de notas fiscais ganhou orientações expansíveis para as principais rotinas e um aviso mais claro quando o certificado digital estiver próximo do vencimento.',
+      },
+      {
+        title: 'Recebimento e estoque fiscal mais claros',
+        category: 'melhoria',
+        description: 'As telas de notas recebidas e estoque fiscal agora mostram contadores, filtros mais claros, estados vazios explicativos e uma navegação mais consistente no computador e no celular.',
+      },
+    ],
+  },
+  {
     version: '1.44.0',
     date: '5 de dezembro de 2026',
     type: 'minor',

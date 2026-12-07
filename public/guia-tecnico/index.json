@@ -1,12 +1,12 @@
 {
  "documento": "Guia Técnico — Dominex",
  "descricao": "Manual completo da Dominex, sistema de gestão para empresas de serviço técnico em campo (refrigeração e climatização, elétrica, energia solar, CFTV, dedetização, elevadores e assistência técnica). Uma seção por área do sistema, na ordem da Trilha Domiflix. Cada chunk é auto-contido e pode ser recuperado isoladamente.",
- "gerado_em": "2026-12-03",
- "total_chunks": 717,
- "total_palavras": 167425,
+ "gerado_em": "2026-12-07",
+ "total_chunks": 718,
+ "total_palavras": 168137,
  "chunks_por_tipo": {
   "visao_geral": 18,
-  "capitulo": 210,
+  "capitulo": 211,
   "problema": 243,
   "faq": 228,
   "glossario": 18
@@ -282,7 +282,7 @@
    "titulo": "Notas Fiscais (NFS-e e NF-e)",
    "fase": "06",
    "fase_titulo": "O dinheiro e o fiscal",
-   "chunks": 45,
+   "chunks": 46,
    "capitulos": [
     "O que é NFS-e e por que a configuração vem antes de tudo",
     "Abrindo Configurações (é um modal, não outra tela) — passo Empresa",

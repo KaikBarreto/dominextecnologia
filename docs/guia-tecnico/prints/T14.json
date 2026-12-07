@@ -4,7 +4,7 @@
         {
             "id": "t14-config-fiscal-empresa",
             "url": "/notas-fiscais/configuracoes?tab=empresa",
-            "legenda": "Tela Configurações fiscais na seção 1. Empresa, com razão social, CNPJ, endereço fiscal, a chave Homologação/Produção e o bloco Status da emissão.",
+            "legenda": "Configurações fiscais em tela cheia, na seção Empresa do grupo Emissão, com razão social, CNPJ, endereço fiscal, ambiente Homologação/Produção e o resumo Apto a emitir.",
             "viewport": { "largura": 1440, "altura": 2200 },
             "passos": [
                 {
@@ -12,54 +12,80 @@
                 }
             ],
             "recorte": "main",
-            "observacao": "RECAPTURAR (não é só o PNG, é o spec): a commit 85af174c (1.25.10, depois do baseline de 06/09/2026) tirou a configuração fiscal do modal e virou tela própria (FiscalSettings.tsx, em '/notas-fiscais/configuracoes', layout SettingsSidebarLayout igual outras telas de configuração — sidebar no desktop, pílulas no celular). O 'recorte':'dialog' antigo não bate mais com nada: não existe mais dialog pra selecionar. Passei a navegar direto pro endereço com '?tab=empresa' em vez de clicar em 'Configurações fiscais' dentro de /notas-fiscais — mais direto e não depende do estado da tela anterior. Os campos, textos e validações de cada seção (Empresa, Certificado A1, Tributação) continuam os mesmos, só o contêiner mudou de modal pra tela."
+            "observacao": "A configuração fiscal é uma tela própria com navegação lateral agrupada. O print deve mostrar o grupo Emissão e o resumo de prontidão no topo."
         },
         {
             "id": "t14-config-fiscal-certificado",
             "url": "/notas-fiscais/configuracoes?tab=certificado",
-            "legenda": "Tela Configurações fiscais na seção 2. Certificado A1, com o seletor de arquivo .pfx/.p12, o campo de senha e a caixa de autorização de guarda do certificado.",
+            "legenda": "Configurações fiscais em tela cheia, na seção Certificado A1 do grupo Emissão, com validade, troca do arquivo e registro de uso do certificado.",
             "passos": [
                 {
                     "esperar": 3000
                 }
             ],
             "recorte": "main",
-            "observacao": "RECAPTURAR pelo mesmo motivo do t14-config-fiscal-empresa: configuração fiscal virou tela própria na 1.25.10 (commit 85af174c), não é mais modal. Navega direto pro endereço com '?tab=certificado' (a seção abre nessa aba sozinha, sem precisar clicar em 'Certificado A1' depois de abrir)."
+            "observacao": "A seção abre diretamente pela URL e preserva a navegação lateral da tela de configuração."
         },
         {
             "id": "t14-config-fiscal-tributacao",
             "url": "/notas-fiscais/configuracoes?tab=impostos",
-            "legenda": "Tela Configurações fiscais na seção 3. Tributação, com Regime tributário, Inscrição Municipal e Inscrição Estadual.",
+            "legenda": "Configurações fiscais em tela cheia, na seção Impostos do grupo Regras fiscais e subaba Empresa, com regime tributário e inscrições municipal e estadual.",
             "passos": [
                 {
                     "esperar": 3000
                 }
             ],
             "recorte": "main",
-            "observacao": "RECAPTURAR pelo mesmo motivo do t14-config-fiscal-empresa: configuração fiscal virou tela própria na 1.25.10 (commit 85af174c), não é mais modal. O param de URL é '?tab=impostos' (chave interna da seção), mesmo a seção se chamando 'Tributação' na tela — confirmado em FiscalSettings.tsx."
+            "observacao": "O nome visível atual é Impostos. A subaba inicial é Empresa."
+        },
+        {
+            "id": "t14-config-fiscal-ibscbs",
+            "url": "/notas-fiscais/configuracoes?tab=impostos",
+            "legenda": "Seção Impostos, subaba NFS-e · IBS/CBS, com os parâmetros da Reforma Tributária aplicados à emissão de serviços.",
+            "passos": [
+                { "esperar": 2500 },
+                { "clicar": "NFS-e · IBS/CBS" },
+                { "esperar": 1200 }
+            ],
+            "recorte": "main"
+        },
+        {
+            "id": "t14-config-fiscal-cenarios",
+            "url": "/notas-fiscais/configuracoes?tab=cenarios",
+            "legenda": "Seção Cenários Fiscais do grupo Regras fiscais, usada para cadastrar e manter regras de operação de NF-e e NFC-e.",
+            "passos": [{ "esperar": 3000 }],
+            "recorte": "main"
+        },
+        {
+            "id": "t14-config-fiscal-numeracao",
+            "url": "/notas-fiscais/configuracoes?tab=numeracao",
+            "legenda": "Seção Numeração do grupo Documentos, com subabas NF-e e NFS-e para séries e sequências fiscais.",
+            "passos": [{ "esperar": 3000 }],
+            "recorte": "main"
         },
         {
             "id": "t14-notas-fiscais",
-            "url": "/notas-fiscais",
-            "legenda": "Tela Notas Fiscais no estado inicial, com o selo verde 0/200 emitidas este mês, o bloco Como funciona fechado, o card Configure seus dados fiscais com botão Configurações fiscais e o botão flutuante Nova Nota no canto inferior direito.",
+            "url": "/notas-fiscais/nfse",
+            "legenda": "Tela NFS-e, com indicadores, busca, filtros, Como funciona, Configurações fiscais e a ação Nova Nota.",
             "passos": [
                 {
                     "esperar": 3000
                 }
             ],
             "recorte": "main",
-            "observacao": "Print já existe (docs/guia-tecnico/img-otim/t14-notas-fiscais.jpg), mas sem spec declarado em nenhum prints/*.json — por isso o guia-impacto.mjs nunca o enxergou pra reavaliar. Reconstruí o spec a partir do HTML (figure já existente em T14.html) pra fechar esse buraco. RECAPTURAR mesmo assim: a sub-nav de 4 abas (Notas Fiscais, Relatório fiscal, Emissões automáticas, Notas recebidas) passou a aparecer SEMPRE, inclusive antes da configuração fiscal (comentário em NotasFiscais.tsx: 'antes o estado guiado substituía a tela inteira e Notas recebidas ficava INALCANÇÁVEL — provado no navegador em 24/09/2026'). No PNG atual (06/09/2026) o card 'Configure seus dados fiscais' ocupa a tela sem nenhuma aba por cima; hoje ele aparece POR DENTRO da aba 'Notas Fiscais', com a sub-nav visível acima dele."
+            "observacao": "Capturar a rota explícita de NFS-e para evitar o redirecionamento padrão para NF-e."
         },
         {
             "id": "t14-nova-nota-stepper",
-            "url": "/notas-fiscais",
+            "url": "/notas-fiscais/nfse",
             "legenda": "Assistente Nova NFS-e na etapa Pessoas, com as quatro abas Pessoas, Serviço, Valores e Revisar e Emitir, o resumo com o contador de pendências e o par de links Selecionar cadastrado / Digitar manualmente acima do campo Tomador.",
             "passos": [
                 {
                     "esperar": 3000
                 },
                 {
-                    "clicar": "Nova Nota"
+                    "clicarSeletor": "button:has-text(\"Nova Nota\")",
+                    "forcar": true
                 },
                 {
                     "esperar": 2000
@@ -70,7 +96,7 @@
         },
         {
             "id": "t14-como-funciona",
-            "url": "/notas-fiscais",
+            "url": "/notas-fiscais/nfse",
             "legenda": "Bloco Como funciona? aberto na tela Notas Fiscais, com a explicação em linguagem simples sobre quando emitir, o que a prefeitura exige, quem paga o ISS e o que fazer ao errar a nota.",
             "passos": [
                 {
@@ -87,11 +113,17 @@
         },
         {
             "id": "t14-emissoes-automaticas",
-            "url": "/notas-fiscais?tab=automaticas",
+            "url": "/notas-fiscais/nfse?tab=automaticas",
             "legenda": "Aba Emissões automáticas em Notas Fiscais, com os agendamentos de NFS-e de contratos recorrentes agrupados por situação (Bloqueadas, Falharam, Aguardando decisão, Em andamento, Emitidas, Canceladas).",
             "passos": [
                 {
-                    "esperar": 3000
+                    "esperar": 2000
+                },
+                {
+                    "clicar": "Emissões automáticas"
+                },
+                {
+                    "esperar": 1500
                 }
             ],
             "recorte": "main",
@@ -99,15 +131,28 @@
         },
         {
             "id": "t14-notas-recebidas",
-            "url": "/notas-fiscais?tab=recebidas",
+            "url": "/notas-fiscais/nfe?tab=recebidas",
             "legenda": "Aba Notas recebidas em Notas Fiscais, com as sub-abas NF-e e NFS-e, o botão Sincronizar e a listagem de notas emitidas por fornecedores e prestadores contra o CNPJ da empresa.",
             "passos": [
                 {
-                    "esperar": 3000
+                    "esperar": 2000
+                },
+                {
+                    "clicar": "Notas recebidas"
+                },
+                {
+                    "esperar": 1500
                 }
             ],
             "recorte": "main",
-            "observacao": "NOVO (capítulo 12 do T14.html, feature da 1.25.10 — commit 85af174c, 'notas destinadas NF-e/NFS-e'). Sem spec anterior pelo mesmo motivo do anterior. Depende do certificado A1 do tenant demo e, pra mostrar nota de verdade (não o estado vazio), depende de a Receita Federal/Ambiente de Dados Nacional terem alguma NF-e ou NFS-e real emitida contra o CNPJ da empresa demo — o que pode não ser reproduzível num ambiente de teste. Avaliar com o Tech Lead se o estado vazio ('Nenhuma nota recebida ainda' ou o aviso de certificado necessário) já serve pro guia."
+            "observacao": "A rota de NF-e abre a área de documentos destinados; o estado vazio também é válido para o guia quando não houver documento real no tenant demo."
+        },
+        {
+            "id": "t14-estoque-fiscal",
+            "url": "/notas-fiscais/estoque-fiscal",
+            "legenda": "Tela Relatório/Estoque Fiscal, com posição, movimentações e conciliação do estoque fiscal.",
+            "passos": [{ "esperar": 3000 }],
+            "recorte": "main"
         }
     ]
 }

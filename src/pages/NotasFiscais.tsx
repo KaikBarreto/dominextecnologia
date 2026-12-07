@@ -48,6 +48,12 @@ import { NotasRecebidasTab } from '@/components/fiscal/inboundNotes/NotasRecebid
 import { AutoEmissoesTab } from '@/components/fiscal/AutoEmissoesTab';
 import { GoodsFiscalTab } from '@/components/fiscal/goods/GoodsFiscalTab';
 import { FiscalInventoryWorkspace } from '@/components/fiscal/inventory/FiscalInventoryWorkspace';
+import { FiscalCertificateExpirationBanner } from '@/components/fiscal/FiscalCertificateExpirationBanner';
+import type { FiscalSettingsSection } from '@/pages/FiscalSettings';
+import {
+  FiscalOperationGuide,
+  type FiscalGuideContext,
+} from '@/components/fiscal/FiscalOperationGuide';
 import { resolveAppSlug } from '@/lib/i18n/appRouteSlugs';
 
 type FiscalTab = 'visao-geral' | 'nfe' | 'nfce' | 'nfse' | 'estoque-fiscal' | 'recebidas' | 'automaticas';
@@ -69,8 +75,8 @@ function toIsoDate(d: Date | undefined): string | null {
 
 export default function NotasFiscais() {
   const isMobile = useIsMobile();
-  const navigate = useNavigate();
   const location = useLocation();
+  const navigate = useNavigate();
   const { hasScreenAccess } = useAuth();
   const { hasModule, isLoading: modulesLoading } = useCompanyModules();
   const { companyId } = useUserCompany();
@@ -90,7 +96,7 @@ export default function NotasFiscais() {
   const hasFiscalActivity =
     settings.pode_emitir || !!settings.certificado_ref || emissions.length > 0;
 
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const routeDefaultTab: FiscalTab = fiscalRoute === 'fiscalNfce'
     ? 'nfce'
     : fiscalRoute === 'fiscalNfse'
@@ -103,6 +109,9 @@ export default function NotasFiscais() {
   const [selected, setSelected] = useState<NfseEmission | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailAction, setDetailAction] = useState<NfseDetailAction | null>(null);
+  const openFiscalSettings = (section: FiscalSettingsSection = 'certificado') => {
+    navigate(`/notas-fiscais/configuracoes?tab=${section}`);
+  };
 
   useEffect(() => {
     setTab(routeDefaultTab);
@@ -115,20 +124,20 @@ export default function NotasFiscais() {
   const dateStart = useMemo(() => toIsoDate(range.from), [range.from]);
   const dateEnd = useMemo(() => toIsoDate(range.to), [range.to]);
 
-  // Compat: `?config=1` era o jeito de abrir o modal de configuração fiscal
-  // (antes da 1.25.x a config era um modal aqui mesmo). Agora a config é uma
-  // TELA própria (/notas-fiscais/configuracoes) — links/atalhos antigos com
-  // `?config=1` continuam funcionando, só que redirecionam pra lá em vez de
-  // abrir modal. Preserva `?tab=` se já vier informado (deep-link por seção).
+  // Compatibilidade com atalhos antigos: redireciona para a página inteira na
+  // seção solicitada, preservando deep-links já distribuídos aos clientes.
   useEffect(() => {
     if (searchParams.get('config') === '1') {
       const settingsTab = searchParams.get('tab');
       navigate(
-        { pathname: '/notas-fiscais/configuracoes', search: settingsTab ? `?tab=${settingsTab}` : '' },
+        {
+          pathname: '/notas-fiscais/configuracoes',
+          search: settingsTab ? `?tab=${settingsTab}` : '',
+        },
         { replace: true },
       );
     }
-  }, [searchParams, navigate]);
+  }, [navigate, searchParams]);
 
   // ── Indicadores do topo ────────────────────────────────────────────────────
   // Contados sobre a lista COMPLETA da empresa (`useNfse`), não sobre uma
@@ -251,13 +260,14 @@ export default function NotasFiscais() {
     />
   );
 
-  // Botão de acesso à config fiscal — agora é uma TELA própria, não modal.
+  // Configuração fiscal segue o padrão EcoSistema: página inteira com abas
+  // horizontais e deep-link direto para cada seção.
   const configButton = (
     <Button
       variant="outline"
       className="gap-2"
       aria-label={t.actions.fiscalSettings}
-      onClick={() => navigate('/notas-fiscais/configuracoes')}
+      onClick={() => openFiscalSettings()}
     >
       <Settings className="h-4 w-4" />
       <span className="hidden sm:inline">{t.actions.fiscalSettings}</span>
@@ -293,6 +303,16 @@ export default function NotasFiscais() {
         ? { title: 'Relatório/Estoque Fiscal', subtitle: 'Posição, movimentações e conciliação do estoque fiscal.', icon: Boxes }
           : { title: 'NF-e', subtitle: 'Emissão modelo 55 e documentos recebidos.', icon: FileText };
 
+  const guideContext: FiscalGuideContext = tab === 'recebidas'
+    ? 'received'
+    : tab === 'estoque-fiscal'
+      ? 'inventory'
+      : fiscalRoute === 'fiscalNfce'
+        ? 'nfce'
+        : fiscalRoute === 'fiscalNfse'
+          ? 'nfse'
+          : 'nfe';
+
   // Estado vazio guiado: config incompleta → manda configurar; config OK sem
   // notas → manda emitir. Vale pras duas abas enquanto ainda sem notas emitidas.
   const renderGuidedEmpty = () => {
@@ -302,7 +322,7 @@ export default function NotasFiscais() {
           icon={<Settings className="h-10 w-10" />}
           title={t.empty.configTitle}
           description={t.empty.configDescription}
-          action={{ label: t.empty.configAction, onClick: () => navigate('/notas-fiscais/configuracoes') }}
+          action={{ label: t.empty.configAction, onClick: () => openFiscalSettings() }}
         />
       );
     }
@@ -365,11 +385,20 @@ export default function NotasFiscais() {
         }
       />
 
+      <FiscalCertificateExpirationBanner
+        companyId={companyId}
+        certificateRef={settings.certificado_ref}
+        expiresAt={settings.certificate_expires_at}
+        onOpenSettings={() => openFiscalSettings('certificado')}
+      />
+
       {/* Medidor de consumo mensal de NFS-e (+ período, no mobile) */}
       <div className={cn('flex flex-wrap items-center gap-2', tab !== 'nfse' && tab !== 'visao-geral' && 'hidden')}>
         <NfseQuotaBadge companyId={companyId} />
         {isMobile && periodFilter}
       </div>
+
+      <FiscalOperationGuide context={guideContext} />
 
       {anyLoading ? (
         <div className="flex items-center justify-center py-16">

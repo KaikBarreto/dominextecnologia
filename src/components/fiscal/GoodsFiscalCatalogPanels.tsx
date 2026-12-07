@@ -25,6 +25,7 @@ import {
   type NfeSeries,
 } from '@/hooks/useGoodsFiscalCatalogs';
 import { isValidDocument } from '@/lib/documentValidation';
+import { cn } from '@/lib/utils';
 
 export type GoodsCatalogTab = 'series' | 'scenarios' | 'carriers';
 
@@ -125,23 +126,107 @@ export function GoodsFiscalCatalogPanels({ tab }: { tab: GoodsCatalogTab }) {
       <CatalogList empty="Nenhuma série cadastrada.">{catalogs.series.map((entry) => <CatalogCard key={entry.id} title={`${entry.label} · série ${entry.series}`} subtitle={`Próximo número ${entry.nextNumber} · ${entry.direction === 'ambos' ? 'entrada e saída' : entry.direction}`} active={entry.active} onEdit={() => setSeries(entry)} onDelete={() => setDeletion({ type: 'series', id: entry.id, label: entry.label })} />)}</CatalogList>
     </div>}
 
-    {tab === 'scenarios' && <div className="space-y-6">
-      <div className="rounded-2xl border border-amber-500 p-4 text-sm"><p className="font-bold">Cadastro em preparação</p><p className="mt-1 text-muted-foreground">Cenários ficam salvos para revisão da contabilidade, mas não são aplicados automaticamente aos itens nem enviados ao motor fiscal.</p></div>
-      <div className="grid gap-6 xl:grid-cols-[minmax(22rem,0.9fr)_minmax(0,1.1fr)]">
-        <CatalogForm title={scenario.id ? 'Editar cenário' : 'Novo cenário'} description="Cadastre somente códigos confirmados pela contabilidade. Nenhum valor é inferido pelo sistema.">
-          <div className="grid gap-3 sm:grid-cols-2"><Field label="Nome"><Input value={scenario.name ?? ''} onChange={(event) => setScenario((current) => ({ ...current, name: event.target.value }))} /></Field><Field label="Direção"><Select value={scenario.direction ?? 'saida'} onValueChange={(direction: GoodsFiscalScenario['direction']) => setScenario((current) => ({ ...current, direction }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="saida">Saída</SelectItem><SelectItem value="entrada">Entrada</SelectItem></SelectContent></Select></Field></div>
-          <Field label="Natureza da operação"><Input value={scenario.operationNature ?? ''} onChange={(event) => setScenario((current) => ({ ...current, operationNature: event.target.value }))} /></Field>
-          <div className="grid gap-3 sm:grid-cols-3"><Field label="Destino"><Select value={scenario.destinationScope ?? 'ambos'} onValueChange={(destinationScope: GoodsFiscalScenario['destinationScope']) => setScenario((current) => ({ ...current, destinationScope }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ambos">Interna e interestadual</SelectItem><SelectItem value="interna">Interna</SelectItem><SelectItem value="interestadual">Interestadual</SelectItem></SelectContent></Select></Field><Field label="CFOP interno"><Input inputMode="numeric" maxLength={4} value={scenario.cfopInternal ?? ''} onChange={(event) => setScenario((current) => ({ ...current, cfopInternal: event.target.value }))} /></Field><Field label="CFOP interestadual"><Input inputMode="numeric" maxLength={4} value={scenario.cfopInterstate ?? ''} onChange={(event) => setScenario((current) => ({ ...current, cfopInterstate: event.target.value }))} /></Field></div>
-          <TaxRow label="ICMS" code={scenario.icmsCode ?? ''} rate={scenario.icmsRate} onCode={(icmsCode) => setScenario((current) => ({ ...current, icmsCode }))} onRate={(icmsRate) => setScenario((current) => ({ ...current, icmsRate }))} />
-          <Field label="Redução da base de ICMS %"><Input inputMode="decimal" value={scenario.icmsReductionRate ?? ''} onChange={(event) => setScenario((current) => ({ ...current, icmsReductionRate: numberOrNull(event.target.value) }))} /></Field>
-          <TaxRow label="PIS" code={scenario.pisCst ?? ''} rate={scenario.pisRate} onCode={(pisCst) => setScenario((current) => ({ ...current, pisCst }))} onRate={(pisRate) => setScenario((current) => ({ ...current, pisRate }))} />
-          <TaxRow label="COFINS" code={scenario.cofinsCst ?? ''} rate={scenario.cofinsRate} onCode={(cofinsCst) => setScenario((current) => ({ ...current, cofinsCst }))} onRate={(cofinsRate) => setScenario((current) => ({ ...current, cofinsRate }))} />
-          <TaxRow label="IPI" code={scenario.ipiCst ?? ''} rate={scenario.ipiRate} onCode={(ipiCst) => setScenario((current) => ({ ...current, ipiCst }))} onRate={(ipiRate) => setScenario((current) => ({ ...current, ipiRate }))} />
-          <Field label="Observações"><Textarea rows={3} value={scenario.notes ?? ''} onChange={(event) => setScenario((current) => ({ ...current, notes: event.target.value }))} /></Field>
-          <ActiveField active={scenario.active !== false} onChange={(active) => setScenario((current) => ({ ...current, active }))} />
-          <FormActions editing={!!scenario.id} busy={catalogs.isMutating} onCancel={() => setScenario(emptyScenario())} onSave={saveScenario} />
-        </CatalogForm>
-        <CatalogList empty="Nenhum cenário fiscal cadastrado.">{catalogs.scenarios.map((entry) => <CatalogCard key={entry.id} title={entry.name} subtitle={`${entry.operationNature} · ${entry.direction === 'saida' ? 'saída' : 'entrada'} · aplicação manual bloqueada`} active={entry.active} onEdit={() => setScenario(entry)} onDelete={() => setDeletion({ type: 'scenarios', id: entry.id, label: entry.name })} />)}</CatalogList>
+    {tab === 'scenarios' && <div className="space-y-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight">Cenários fiscais</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Centralize CFOP, ICMS, PIS, COFINS e IPI por tipo de operação.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Badge variant="secondary">{catalogs.scenarios.length} {catalogs.scenarios.length === 1 ? 'cenário' : 'cenários'}</Badge>
+            <Badge variant="outline">{catalogs.scenarios.filter((entry) => entry.applicationStatus !== 'blocked').length} aguardando revisão</Badge>
+          </div>
+        </div>
+        <Button type="button" className="shrink-0" onClick={() => setScenario(emptyScenario())}>
+          <Plus className="mr-2 h-4 w-4" />
+          Novo cenário
+        </Button>
+      </div>
+
+      <div className="rounded-xl border border-amber-500/50 bg-amber-50/50 px-4 py-3 text-sm dark:bg-amber-950/20">
+        <p className="font-semibold text-foreground">Validação contábil necessária</p>
+        <p className="mt-1 text-muted-foreground">Os cenários ficam salvos para revisão da contabilidade e ainda não são aplicados automaticamente aos itens ou enviados ao motor fiscal.</p>
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-sm lg:grid lg:min-h-[720px] lg:grid-cols-[minmax(280px,0.36fr)_minmax(0,1fr)]">
+        <aside className="border-b border-border/70 bg-muted/20 lg:border-b-0 lg:border-r">
+          <div className="border-b border-border/70 px-4 py-4">
+            <p className="text-sm font-semibold">Cenários cadastrados</p>
+            <p className="mt-1 text-xs text-muted-foreground">Selecione um cenário para editar.</p>
+          </div>
+          <div className="max-h-[32rem] space-y-5 overflow-y-auto p-3 lg:max-h-[720px]">
+            {(['saida', 'entrada'] as const).map((direction) => {
+              const entries = catalogs.scenarios.filter((entry) => entry.direction === direction);
+              return (
+                <section key={direction} className="space-y-2">
+                  <div className="flex items-center justify-between px-2">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{direction === 'saida' ? 'Saída' : 'Entrada'}</h3>
+                    <span className="text-xs tabular-nums text-muted-foreground">{entries.length}</span>
+                  </div>
+                  {entries.length === 0 ? (
+                    <p className="rounded-lg border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">Nenhum cenário de {direction}.</p>
+                  ) : entries.map((entry) => (
+                    <button
+                      type="button"
+                      key={entry.id}
+                      onClick={() => setScenario(entry)}
+                      className={cn(
+                        'group w-full rounded-lg border px-3 py-3 text-left transition-colors',
+                        scenario.id === entry.id
+                          ? 'border-primary/40 bg-primary/10'
+                          : 'border-transparent bg-background hover:border-border hover:bg-muted/60',
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-foreground">{entry.name}</p>
+                          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{entry.operationNature}</p>
+                        </div>
+                        <span className={cn('mt-1 h-2 w-2 shrink-0 rounded-full', entry.active ? 'bg-emerald-500' : 'bg-muted-foreground/50')} aria-label={entry.active ? 'Ativo' : 'Inativo'} />
+                      </div>
+                      <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-muted-foreground">
+                        {entry.cfopInternal && <span className="rounded bg-muted px-1.5 py-0.5">CFOP {entry.cfopInternal}</span>}
+                        <span className="rounded bg-muted px-1.5 py-0.5">{entry.destinationScope === 'ambos' ? 'Interna e interestadual' : entry.destinationScope}</span>
+                      </div>
+                    </button>
+                  ))}
+                </section>
+              );
+            })}
+          </div>
+        </aside>
+
+        <main className="min-w-0 bg-background p-4 sm:p-6">
+          <div className="mb-6 flex flex-col gap-3 border-b border-border/70 pb-5 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h3 className="text-lg font-semibold">{scenario.id ? 'Editar cenário' : 'Novo cenário fiscal'}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">Cadastre somente códigos confirmados pela contabilidade. Nenhum valor é inferido pelo sistema.</p>
+            </div>
+            {scenario.id && (
+              <Button type="button" variant="ghost" size="sm" className="self-start text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setDeletion({ type: 'scenarios', id: scenario.id!, label: scenario.name ?? 'Cenário fiscal' })}>
+                <Trash2 className="mr-2 h-4 w-4" />Excluir
+              </Button>
+            )}
+          </div>
+
+          <div className="space-y-5">
+            <div className="grid gap-4 sm:grid-cols-2"><Field label="Nome"><Input value={scenario.name ?? ''} onChange={(event) => setScenario((current) => ({ ...current, name: event.target.value }))} placeholder="Ex.: Venda de mercadoria" /></Field><Field label="Direção"><Select value={scenario.direction ?? 'saida'} onValueChange={(direction: GoodsFiscalScenario['direction']) => setScenario((current) => ({ ...current, direction }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="saida">Saída</SelectItem><SelectItem value="entrada">Entrada</SelectItem></SelectContent></Select></Field></div>
+            <Field label="Natureza da operação"><Input value={scenario.operationNature ?? ''} onChange={(event) => setScenario((current) => ({ ...current, operationNature: event.target.value }))} placeholder="Ex.: Venda de produção do estabelecimento" /></Field>
+            <div className="grid gap-4 sm:grid-cols-3"><Field label="Destino"><Select value={scenario.destinationScope ?? 'ambos'} onValueChange={(destinationScope: GoodsFiscalScenario['destinationScope']) => setScenario((current) => ({ ...current, destinationScope }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ambos">Interna e interestadual</SelectItem><SelectItem value="interna">Interna</SelectItem><SelectItem value="interestadual">Interestadual</SelectItem></SelectContent></Select></Field><Field label="CFOP interno"><Input inputMode="numeric" maxLength={4} value={scenario.cfopInternal ?? ''} onChange={(event) => setScenario((current) => ({ ...current, cfopInternal: event.target.value }))} /></Field><Field label="CFOP interestadual"><Input inputMode="numeric" maxLength={4} value={scenario.cfopInterstate ?? ''} onChange={(event) => setScenario((current) => ({ ...current, cfopInterstate: event.target.value }))} /></Field></div>
+            <div className="rounded-xl border border-border/70 p-4 sm:p-5">
+              <h4 className="mb-4 text-sm font-semibold">Tributos do cenário</h4>
+              <div className="space-y-4">
+                <TaxRow label="ICMS" code={scenario.icmsCode ?? ''} rate={scenario.icmsRate} onCode={(icmsCode) => setScenario((current) => ({ ...current, icmsCode }))} onRate={(icmsRate) => setScenario((current) => ({ ...current, icmsRate }))} />
+                <Field label="Redução da base de ICMS %"><Input inputMode="decimal" value={scenario.icmsReductionRate ?? ''} onChange={(event) => setScenario((current) => ({ ...current, icmsReductionRate: numberOrNull(event.target.value) }))} /></Field>
+                <TaxRow label="PIS" code={scenario.pisCst ?? ''} rate={scenario.pisRate} onCode={(pisCst) => setScenario((current) => ({ ...current, pisCst }))} onRate={(pisRate) => setScenario((current) => ({ ...current, pisRate }))} />
+                <TaxRow label="COFINS" code={scenario.cofinsCst ?? ''} rate={scenario.cofinsRate} onCode={(cofinsCst) => setScenario((current) => ({ ...current, cofinsCst }))} onRate={(cofinsRate) => setScenario((current) => ({ ...current, cofinsRate }))} />
+                <TaxRow label="IPI" code={scenario.ipiCst ?? ''} rate={scenario.ipiRate} onCode={(ipiCst) => setScenario((current) => ({ ...current, ipiCst }))} onRate={(ipiRate) => setScenario((current) => ({ ...current, ipiRate }))} />
+              </div>
+            </div>
+            <Field label="Observações"><Textarea rows={3} value={scenario.notes ?? ''} onChange={(event) => setScenario((current) => ({ ...current, notes: event.target.value }))} /></Field>
+            <ActiveField active={scenario.active !== false} onChange={(active) => setScenario((current) => ({ ...current, active }))} />
+            <FormActions editing={!!scenario.id} busy={catalogs.isMutating} onCancel={() => setScenario(emptyScenario())} onSave={saveScenario} />
+          </div>
+        </main>
       </div>
     </div>}
 

@@ -10,7 +10,8 @@ import { getErrorMessage } from '@/utils/errorMessages';
  *
  * Campos EDITÁVEIS pelo tenant: regime_tributario, inscricao_municipal,
  * inscricao_estadual, codigo_servico_default, item_lc116, iss_aliquota,
- * municipio_ibge, fiscal_ambiente (homologacao|producao), reg_ap_trib_sn.
+ * municipio_ibge, fiscal_ambiente (homologacao|producao), reg_ap_trib_sn,
+ * serie_dps e ultimo_numero_dps.
  *
  * Campos READ-ONLY vindos do backend (preenchidos pelas edges de onboarding):
  * certificado_ref, certificate_expires_at e pode_emitir. Nunca gravamos esses
@@ -109,6 +110,10 @@ export interface FiscalSettings {
   nfse_ibscbs_cclasstrib: string | null;
   nfse_ibscbs_indfinal: '0' | '1';
   nfse_ibscbs_inddest: '0' | '1';
+  /** Série da DPS enviada pela integração própria/API (faixa nacional 1–49.999). */
+  serie_dps: string | null;
+  /** Último sequencial reservado para uma DPS; a próxima reserva usa este valor + 1. */
+  ultimo_numero_dps: number;
   // Read-only (backend)
   /** Ponteiro opaco para o A1 cifrado sob custódia própria. */
   certificado_ref: string | null;
@@ -136,7 +141,35 @@ export type FiscalSettingsEditable = Pick<
   | 'nfse_ibscbs_cclasstrib'
   | 'nfse_ibscbs_indfinal'
   | 'nfse_ibscbs_inddest'
+  | 'serie_dps'
+  | 'ultimo_numero_dps'
 >;
+
+export interface DpsNumberingSettings {
+  serieDps: string;
+  ultimoNumeroDps: number;
+}
+
+const MAX_DPS_SERIES = 49_999;
+const MAX_DPS_NUMBER = 999_999_999_999_999;
+
+/** Validação compartilhada da numeração usada pelo emissor próprio/API. */
+export function validateDpsNumbering(
+  values: DpsNumberingSettings,
+  currentLastNumber = 0,
+): string | null {
+  const series = Number(values.serieDps);
+  if (!/^\d+$/.test(values.serieDps) || !Number.isInteger(series) || series < 1 || series > MAX_DPS_SERIES) {
+    return 'Informe uma série da DPS entre 1 e 49.999 para emissão via API.';
+  }
+  if (!Number.isSafeInteger(values.ultimoNumeroDps) || values.ultimoNumeroDps < 0 || values.ultimoNumeroDps > MAX_DPS_NUMBER) {
+    return 'Informe a última DPS utilizada entre 0 e 999.999.999.999.999.';
+  }
+  if (values.ultimoNumeroDps < currentLastNumber) {
+    return `A numeração só pode avançar. A última DPS reservada é a nº ${currentLastNumber}.`;
+  }
+  return null;
+}
 
 const EMPTY: FiscalSettings = {
   regime_tributario: null,
@@ -156,13 +189,15 @@ const EMPTY: FiscalSettings = {
   nfse_ibscbs_cclasstrib: null,
   nfse_ibscbs_indfinal: '0',
   nfse_ibscbs_inddest: '0',
+  serie_dps: null,
+  ultimo_numero_dps: 0,
   certificado_ref: null,
   certificate_expires_at: null,
   pode_emitir: false,
 };
 
 const SELECT_COLS =
-  'regime_tributario, inscricao_municipal, inscricao_estadual, codigo_servico_default, codigo_nbs_default, item_lc116, iss_aliquota, municipio_ibge, fiscal_ambiente, reg_ap_trib_sn, percentual_trib_sn, nfse_ibscbs_ativo, nfse_ibscbs_cindop, nfse_ibscbs_cst, nfse_ibscbs_cclasstrib, nfse_ibscbs_indfinal, nfse_ibscbs_inddest, certificado_ref, certificate_expires_at, pode_emitir';
+  'regime_tributario, inscricao_municipal, inscricao_estadual, codigo_servico_default, codigo_nbs_default, item_lc116, iss_aliquota, municipio_ibge, fiscal_ambiente, reg_ap_trib_sn, percentual_trib_sn, nfse_ibscbs_ativo, nfse_ibscbs_cindop, nfse_ibscbs_cst, nfse_ibscbs_cclasstrib, nfse_ibscbs_indfinal, nfse_ibscbs_inddest, serie_dps, ultimo_numero_dps, certificado_ref, certificate_expires_at, pode_emitir';
 
 export function useFiscalSettings() {
   const { companyId } = useUserCompany();
@@ -180,12 +215,8 @@ export function useFiscalSettings() {
         .maybeSingle();
       if (error) throw error;
       if (!data) return EMPTY;
-      // `percentual_trib_sn` está sendo criado AGORA por dev-database em
-      // paralelo e ainda não existe em types.ts: essa 1 coluna desconhecida no
-      // literal do SELECT_COLS faz o select tipado devolver `SelectQueryError`
-      // pra toda a linha. Cast pontual (via `unknown`) até a regeneração dos
-      // types — remover o `as unknown` quando `percentual_trib_sn` aparecer no
-      // `Row` de `company_fiscal_settings`.
+      // Normaliza a linha em um record genérico para aplicar defaults e enums
+      // defensivos sem espalhar casts campo a campo pela configuração fiscal.
       const row = data as unknown as Record<string, unknown>;
       return {
         ...EMPTY,
@@ -196,9 +227,10 @@ export function useFiscalSettings() {
         // `reg_ap_trib_sn` tem CHECK ('1'|'2'|'3') no banco, mas normalizamos aqui
         // também para blindar linhas antigas/nulas.
         reg_ap_trib_sn: normalizeRegApTribSN(row.reg_ap_trib_sn),
-        // Cast pontual: coluna nova (ver nota acima), types.ts ainda não tem
-        // `percentual_trib_sn` no Row de company_fiscal_settings.
+        // Mantém `null` quando a empresa ainda não definiu o percentual.
         percentual_trib_sn: (row.percentual_trib_sn as number | null | undefined) ?? null,
+        serie_dps: (row.serie_dps as string | null | undefined) ?? null,
+        ultimo_numero_dps: Number(row.ultimo_numero_dps ?? 0),
       } as FiscalSettings;
     },
   });
@@ -212,8 +244,7 @@ export function useFiscalSettings() {
         normalized.reg_ap_trib_sn = normalizeRegApTribSN(normalized.reg_ap_trib_sn);
       }
       // upsert por company_id: cria a linha se ainda não existir (1ª config).
-      // `as never` no payload: `percentual_trib_sn` é coluna nova (ver nota do
-      // SELECT_COLS acima), ainda fora do `Insert` gerado em types.ts.
+      // O cast preserva o payload parcial da tela no contrato de upsert gerado.
       const { error } = await supabase
         .from('company_fiscal_settings')
         .upsert(
@@ -230,6 +261,64 @@ export function useFiscalSettings() {
     },
   });
 
+  const saveDpsNumberingMutation = useMutation({
+    mutationFn: async (values: DpsNumberingSettings) => {
+      if (!companyId) throw new Error('Empresa não identificada.');
+
+      const currentLastNumber = query.data?.ultimo_numero_dps ?? 0;
+      const validationError = validateDpsNumbering(values, currentLastNumber);
+      if (validationError) throw new Error(validationError);
+
+      const payload = {
+        serie_dps: String(Number(values.serieDps)),
+        ultimo_numero_dps: values.ultimoNumeroDps,
+      };
+
+      // O filtro no próprio UPDATE evita regressão se uma emissão reservar um
+      // número entre o carregamento da tela e o clique em salvar.
+      const { data, error } = await supabase
+        .from('company_fiscal_settings')
+        .update(payload)
+        .eq('company_id', companyId)
+        .lte('ultimo_numero_dps', values.ultimoNumeroDps)
+        .select('serie_dps, ultimo_numero_dps')
+        .maybeSingle();
+      if (error) {
+        throw new Error(getErrorMessage(error, 'Não foi possível salvar a numeração da DPS.'));
+      }
+      if (data) return data;
+
+      // A linha pode não existir na primeira configuração. Emissão não consegue
+      // reservar sequencial sem ela, então o INSERT continua seguro nesse caso.
+      const { data: existing, error: readError } = await supabase
+        .from('company_fiscal_settings')
+        .select('ultimo_numero_dps')
+        .eq('company_id', companyId)
+        .maybeSingle();
+      if (readError) {
+        throw new Error(getErrorMessage(readError, 'Não foi possível conferir a numeração atual da DPS.'));
+      }
+      if (existing) {
+        throw new Error(
+          `A numeração avançou para ${existing.ultimo_numero_dps} durante a edição. Recarregue e tente novamente.`,
+        );
+      }
+
+      const { data: inserted, error: insertError } = await supabase
+        .from('company_fiscal_settings')
+        .insert({ company_id: companyId, ...payload })
+        .select('serie_dps, ultimo_numero_dps')
+        .single();
+      if (insertError) {
+        throw new Error(getErrorMessage(insertError, 'Não foi possível salvar a numeração da DPS.'));
+      }
+      return inserted;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey });
+    },
+  });
+
   const settings = query.data ?? EMPTY;
 
   return {
@@ -240,7 +329,8 @@ export function useFiscalSettings() {
     isError: query.isError,
     refetch: query.refetch,
     save: saveMutation.mutateAsync,
-    isSaving: saveMutation.isPending,
+    saveDpsNumbering: saveDpsNumberingMutation.mutateAsync,
+    isSaving: saveMutation.isPending || saveDpsNumberingMutation.isPending,
     /** Invalida a query para refletir mudanças feitas pelas edges de onboarding. */
     invalidate: () => queryClient.invalidateQueries({ queryKey }),
   };

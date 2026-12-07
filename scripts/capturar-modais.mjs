@@ -73,6 +73,8 @@ fs.mkdirSync(SPECS, { recursive: true });
 
 const HIDE_CSS = `
   [data-sonner-toaster] { display: none !important; }
+  [aria-label="Aula inicial recomendada"] { display: none !important; }
+  body { overflow: auto !important; }
   * { animation: none !important; transition: none !important; caret-color: transparent !important; }
 `;
 
@@ -87,6 +89,23 @@ async function limpar(page) {
 }
 
 async function fecharModalResidual(page) {
+  // A introdução da DomiFlix é um overlay crítico. Escondê-la só por CSS não
+  // libera o slot do coordenador e, por isso, qualquer modal aberto depois
+  // fica corretamente bloqueado. Para a sessão isolada de captura, usamos a
+  // própria ação "Pular" e bloqueamos a gravação remota de progresso: apenas
+  // a chave temporária deste contexto Playwright é criada no localStorage.
+  const gate = page.locator('[aria-label="Aula inicial recomendada"]');
+  if (await gate.count().catch(() => 0)) {
+    const bloquearProgresso = (route) => route.abort();
+    await page.route('**/rest/v1/rpc/save_domiflix_progress', bloquearProgresso);
+    await gate.evaluate((element) => {
+      const botao = [...element.querySelectorAll('button')]
+        .find((item) => item.textContent?.includes('Pular e começar a usar'));
+      botao?.click();
+    }).catch(() => {});
+    await gate.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+    await page.unroute('**/rest/v1/rpc/save_domiflix_progress', bloquearProgresso);
+  }
   await page.keyboard.press("Escape").catch(() => {});
 }
 
@@ -225,7 +244,10 @@ async function capturar(page, p) {
 
   const recorte = p.recorte || "pagina";
   if (recorte === "dialog") {
-    const d = page.locator('[role="dialog"], [role="alertdialog"]').last();
+    // A DomiFlix permanece montada como um dialog oculto. Selecionar apenas
+    // diálogos visíveis evita recortar esse nó residual no lugar do modal
+    // aberto pelo passo da captura.
+    const d = page.locator('[role="dialog"]:visible, [role="alertdialog"]:visible').last();
     await d.waitFor({ timeout: 8000 });
     await d.screenshot(opts);
   } else if (typeof recorte === "object" && recorte.seletor) {
