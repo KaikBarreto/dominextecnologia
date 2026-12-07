@@ -1,5 +1,21 @@
 import { assert, assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
-import { canInitializeRetailOffer, initialOfferSnapshot, initialOfferSnapshotMatches } from './billing-rules.ts';
+import {
+  canInitializeRetailOffer,
+  initialOfferSnapshot,
+  initialOfferSnapshotMatches,
+  resolveAsaasDeletePath,
+} from './billing-rules.ts';
+
+Deno.test('resolve somente endpoints conhecidos ao substituir cobrança', () => {
+  assertEquals(resolveAsaasDeletePath('pay_fictitious'), '/payments/pay_fictitious');
+  assertEquals(resolveAsaasDeletePath('sub_fictitious'), '/subscriptions/sub_fictitious');
+  assertEquals(
+    resolveAsaasDeletePath('b6110000-0000-4000-8000-000000000006'),
+    '/pix/automatic/authorizations/b6110000-0000-4000-8000-000000000006',
+  );
+  assertEquals(resolveAsaasDeletePath('aut_fictitious'), '/pix/automatic/authorizations/aut_fictitious');
+  assertEquals(resolveAsaasDeletePath('legacy-fictitious-id'), null);
+});
 
 // HTTP integralmente interceptado: fixtures fictícias e nenhum gateway real.
 type Handler = (request: Request) => Promise<Response>;

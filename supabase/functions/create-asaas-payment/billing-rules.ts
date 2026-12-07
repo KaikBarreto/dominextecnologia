@@ -1,6 +1,22 @@
 export type AsaasBillingType = "PIX" | "CREDIT_CARD" | "BOLETO";
 export type BillingCycle = "monthly" | "yearly";
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Resolve somente identificadores conhecidos do Asaas para substituição.
+ * Autorizações Pix Automático antigas usam UUID; `aut_*` permanece aceito
+ * por compatibilidade com registros já gravados nesse formato.
+ */
+export function resolveAsaasDeletePath(providerId: string): string | null {
+  if (providerId.startsWith("pay_")) return `/payments/${providerId}`;
+  if (providerId.startsWith("sub_")) return `/subscriptions/${providerId}`;
+  if (providerId.startsWith("aut_") || UUID_PATTERN.test(providerId)) {
+    return `/pix/automatic/authorizations/${providerId}`;
+  }
+  return null;
+}
+
 export interface ChargeTerms {
   billingCycle: BillingCycle;
   asaasCycle: "MONTHLY" | "YEARLY";

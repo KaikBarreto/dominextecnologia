@@ -8,7 +8,7 @@ import { resolveBusinessCore } from '../_shared/business-core.ts';
 //  - PIX avulso / BOLETO via POST /v3/payments.
 //
 // Grava em subscription_payments (status PENDING) e em companies.asaas_subscription_id
-// (sub_*/aut_*) nas recorrências. Idempotência: reusa cobrança PENDING < 30min do
+// (sub_* ou UUID/aut_* de autorização Pix) nas recorrências. Idempotência: reusa cobrança PENDING < 30min do
 // mesmo tipo/valor. externalReference = company_id.
 //
 // Auth: checkout autenticado (o PRÓPRIO tenant paga sua assinatura) ou painel
@@ -37,7 +37,12 @@ import {
   pixAutomaticCorrelation,
   type PixAutomaticAuthorizationResponse,
 } from "../_shared/asaas-pix-automatic.ts";
-import { canInitializeRetailOffer, resolveChargeTerms, type ChargeTerms } from "./billing-rules.ts";
+import {
+  canInitializeRetailOffer,
+  resolveAsaasDeletePath,
+  resolveChargeTerms,
+  type ChargeTerms,
+} from "./billing-rules.ts";
 
 // A edge usa service_role sem schema gerado no runtime; manter o mesmo tipo
 // inferido por createClient() evita acoplar esta função aos tipos do frontend.
@@ -583,7 +588,8 @@ Deno.serve(async (req) => {
       const existing = existingPending[0];
       const minutesAgo = (Date.now() - new Date(existing.created_at).getTime()) / 1000 / 60;
 
-      // Pix Automático grava aut_* (não pay_*); detecta mudança de modo recorrente.
+      // Pix Automático não grava pay_* (autorizações legadas podem usar UUID);
+      // detecta mudança de modo recorrente.
       const existingIsPixAutomatic = existing.billing_type?.toUpperCase() === "PIX" &&
         existing.asaas_payment_id && !existing.asaas_payment_id.startsWith("pay_");
       const requestingPixAutomatic = billing_type === "PIX" && pix_recurring === true;
@@ -637,13 +643,7 @@ Deno.serve(async (req) => {
         if (!providerId) {
           throw new ValidationError('Cobrança anterior sem identificador no Asaas. Fale com o suporte antes de gerar outra.');
         }
-        const deletePath = providerId.startsWith('pay_')
-          ? `/payments/${providerId}`
-          : providerId.startsWith('aut_')
-          ? `/pix/automatic/authorizations/${providerId}`
-          : providerId.startsWith('sub_')
-          ? `/subscriptions/${providerId}`
-          : null;
+        const deletePath = resolveAsaasDeletePath(providerId);
         if (!deletePath) {
           throw new ValidationError('Cobrança anterior com identificador desconhecido. Fale com o suporte antes de gerar outra.');
         }
