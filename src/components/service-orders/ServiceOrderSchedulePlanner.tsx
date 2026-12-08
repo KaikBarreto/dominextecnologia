@@ -7,9 +7,11 @@ import { TimePicker } from '@/components/ui/TimePicker';
 import { ScheduleDatePicker } from '@/components/schedule/ScheduleDatePicker';
 import {
   buildDailySchedulePlan,
+  formatScheduleDuration,
   getScheduleSlotDurationMinutes,
   getScheduleSlotEndTime,
   MAX_SERVICE_ORDER_SCHEDULE_DURATION_MINUTES,
+  scheduleSlotEndsNextDay,
 } from '@/lib/serviceOrderSchedule';
 import type { LocaleCode } from '@/lib/i18n/locales';
 import type { ServiceOrderScheduleSlot } from '@/types/database';
@@ -29,6 +31,8 @@ interface SchedulePlannerLabels {
   startTime: string;
   endTime: string;
   invalidTimeRange: string;
+  /** Aviso de jornada que vira o dia; recebe `{duration}`. */
+  overnightHint: string;
 }
 
 interface ServiceOrderSchedulePlannerProps {
@@ -78,12 +82,11 @@ export function ServiceOrderSchedulePlanner({
     onChange(plan.map((slot, slotIndex) => slotIndex === index ? { ...slot, ...changes } : slot));
   };
 
+  // Mudar o início desloca a jornada inteira e mantém a duração. Preservar o
+  // término fazia um início igual ou posterior a ele virar, sem aviso, uma
+  // jornada até o dia seguinte (ex.: 08:00 → 08:00 = 24h bloqueando o técnico).
   const updateStartTime = (index: number, startTime: string) => {
-    const slot = plan[index];
-    const currentEndTime = getScheduleSlotEndTime(slot.time, slot.duration_minutes);
-    const durationMinutes = getScheduleSlotDurationMinutes(startTime, currentEndTime);
-    if (durationMinutes === null) return;
-    updateSlot(index, { time: startTime, duration_minutes: durationMinutes });
+    updateSlot(index, { time: startTime });
   };
 
   const updateEndTime = (index: number, endTime: string) => {
@@ -216,8 +219,12 @@ export function ServiceOrderSchedulePlanner({
                 ariaInvalid={slot.duration_minutes < 15 || slot.duration_minutes > MAX_SERVICE_ORDER_SCHEDULE_DURATION_MINUTES}
                 onValueChange={(value) => updateEndTime(index, value)}
               />
-              {(slot.duration_minutes < 15 || slot.duration_minutes > MAX_SERVICE_ORDER_SCHEDULE_DURATION_MINUTES) && (
+              {(slot.duration_minutes < 15 || slot.duration_minutes > MAX_SERVICE_ORDER_SCHEDULE_DURATION_MINUTES) ? (
                 <p className="text-xs text-destructive sm:col-span-2">{labels.invalidTimeRange}</p>
+              ) : scheduleSlotEndsNextDay(slot.time, slot.duration_minutes) && (
+                <p className="text-xs font-medium text-warning sm:col-span-2">
+                  {labels.overnightHint.replace('{duration}', formatScheduleDuration(slot.duration_minutes))}
+                </p>
               )}
             </div>
             <Button

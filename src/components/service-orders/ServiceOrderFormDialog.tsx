@@ -1898,6 +1898,7 @@ export function ServiceOrderFormDialog({
         startTime: t.scheduleStartTime,
         endTime: t.scheduleEndTime,
         invalidTimeRange: t.scheduleInvalidTimeRange,
+        overnightHint: t.scheduleOvernightHint,
       }}
     />
   );

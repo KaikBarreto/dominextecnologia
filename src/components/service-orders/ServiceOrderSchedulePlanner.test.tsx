@@ -17,8 +17,15 @@ vi.mock('@/components/schedule/ScheduleDatePicker', () => ({
 }));
 
 vi.mock('@/components/ui/TimePicker', () => ({
-  TimePicker: ({ value, ariaLabel, ariaInvalid }: { value: string; ariaLabel: string; ariaInvalid?: boolean }) => (
-    <button type="button" aria-label={ariaLabel} aria-invalid={ariaInvalid}>{value}</button>
+  TimePicker: ({ value, ariaLabel, ariaInvalid, onValueChange }: { value: string; ariaLabel: string; ariaInvalid?: boolean; onValueChange: (value: string) => void }) => (
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      aria-invalid={ariaInvalid}
+      onClick={(event) => onValueChange((event.currentTarget as HTMLButtonElement).dataset.next ?? value)}
+    >
+      {value}
+    </button>
   ),
 }));
 
@@ -41,6 +48,7 @@ const labels = {
   startTime: 'Começa',
   endTime: 'Termina',
   invalidTimeRange: 'Intervalo inválido',
+  overnightHint: 'Termina no dia seguinte. Duração: {duration}.',
 };
 
 let container: HTMLDivElement;
@@ -133,5 +141,26 @@ describe('ServiceOrderSchedulePlanner — dias flexíveis', () => {
 
     expect(document.querySelector('button[aria-label^="Termina"]')).toHaveAttribute('aria-invalid', 'true');
     expect(document.body.textContent).toContain('Intervalo inválido');
+  });
+
+  it('mudar o início desloca a jornada e mantém a duração, sem virar 24 horas', () => {
+    const onChange = vi.fn();
+    render([{ date: '2026-12-09', time: '08:00', duration_minutes: 120 }], onChange);
+
+    const start = document.querySelector('button[aria-label^="Começa"]') as HTMLButtonElement;
+    start.dataset.next = '10:00';
+    click(start);
+
+    expect(onChange).toHaveBeenCalledWith([{ date: '2026-12-09', time: '10:00', duration_minutes: 120 }]);
+  });
+
+  it('avisa quando a jornada termina no dia seguinte', () => {
+    render([{ date: '2026-12-09', time: '08:00', duration_minutes: 1440 }], vi.fn());
+    expect(document.body.textContent).toContain('Termina no dia seguinte. Duração: 24 h.');
+  });
+
+  it('não avisa jornada que termina no mesmo dia', () => {
+    render([{ date: '2026-12-09', time: '08:00', duration_minutes: 120 }], vi.fn());
+    expect(document.body.textContent).not.toContain('dia seguinte');
   });
 });

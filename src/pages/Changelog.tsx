@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.44.3',
+    date: '8 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Horário da OS sem duração de 24 horas por engano',
+        category: 'correcao',
+        description: 'Ao mudar o horário de início de uma OS, o término agora acompanha a mudança e a duração continua a mesma. Antes, um início igual ou depois do término podia transformar a visita em 24 horas sem aviso e ocupar o técnico o dia todo. Quando a jornada realmente termina no dia seguinte, a tela mostra um aviso com a duração total.',
+      },
+    ],
+  },
+  {
     version: '1.44.2',
     date: '7 de dezembro de 2026',
     type: 'patch',

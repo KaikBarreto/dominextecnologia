@@ -42,6 +42,21 @@ export function getScheduleSlotDurationMinutes(startTime: string, endTime: strin
   return difference > 0 ? difference : difference + 1440;
 }
 
+/** A jornada termina no dia seguinte ao início (inclusive o caso de 24 horas). */
+export function scheduleSlotEndsNextDay(startTime: string, durationMinutes: number): boolean {
+  const startMinutes = timeToMinutes(startTime);
+  if (startMinutes === null || !Number.isFinite(durationMinutes)) return false;
+  return startMinutes + durationMinutes > 1440;
+}
+
+/** Duração compacta e neutra de idioma: "45 min", "2 h", "13 h 30 min". */
+export function formatScheduleDuration(durationMinutes: number): string {
+  const hours = Math.floor(durationMinutes / 60);
+  const minutes = durationMinutes % 60;
+  if (hours === 0) return `${minutes} min`;
+  return minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`;
+}
+
 function addIsoDays(date: string, amount: number): string | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!match) return null;

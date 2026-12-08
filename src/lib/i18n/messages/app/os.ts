@@ -283,6 +283,7 @@ export const os = {
       scheduleStartTime: 'Quando começa',
       scheduleEndTime: 'Quando termina',
       scheduleInvalidTimeRange: 'O término deve ficar entre 15 minutos e 24 horas após o início.',
+      scheduleOvernightHint: 'Termina no dia seguinte. Duração: {duration}.',
       labelDuration: 'Duração',
       duration15: '15 min',
       duration30: '30 min',
@@ -1122,6 +1123,7 @@ export const os = {
         scheduleStartTime: 'Início',
         scheduleEndTime: 'Fim',
         scheduleInvalidTimeRange: 'O período deve ter entre 15 minutos e 24 horas.',
+        scheduleOvernightHint: 'Termina no dia seguinte. Duração: {duration}.',
         scheduleCannotSave: 'Não foi possível reagendar a OS',
         scheduleNeedsResponsible: 'A OS precisa ter um técnico ou uma equipe responsável para reservar o horário.',
         // Confirmação de perda de respostas
@@ -2165,6 +2167,7 @@ export const os = {
       scheduleStartTime: 'Starts',
       scheduleEndTime: 'Ends',
       scheduleInvalidTimeRange: 'The end must be between 15 minutes and 24 hours after the start.',
+      scheduleOvernightHint: 'Ends the next day. Duration: {duration}.',
       labelDuration: 'Duration',
       duration15: '15 min',
       duration30: '30 min',
@@ -2906,6 +2909,7 @@ export const os = {
         scheduleStartTime: 'Start',
         scheduleEndTime: 'End',
         scheduleInvalidTimeRange: 'The period must be between 15 minutes and 24 hours.',
+        scheduleOvernightHint: 'Ends the next day. Duration: {duration}.',
         scheduleCannotSave: 'Could not reschedule the work order',
         scheduleNeedsResponsible: 'The work order needs a technician or team to reserve the time.',
         // Response-loss confirmation
@@ -3931,6 +3935,7 @@ export const os = {
       scheduleStartTime: 'Cuándo empieza',
       scheduleEndTime: 'Cuándo termina',
       scheduleInvalidTimeRange: 'El final debe estar entre 15 minutos y 24 horas después del inicio.',
+      scheduleOvernightHint: 'Termina al día siguiente. Duración: {duration}.',
       labelDuration: 'Duración',
       duration15: '15 min',
       duration30: '30 min',
@@ -4672,6 +4677,7 @@ export const os = {
         scheduleStartTime: 'Inicio',
         scheduleEndTime: 'Fin',
         scheduleInvalidTimeRange: 'El período debe ser de entre 15 minutos y 24 horas.',
+        scheduleOvernightHint: 'Termina al día siguiente. Duración: {duration}.',
         scheduleCannotSave: 'No se pudo reprogramar la OS',
         scheduleNeedsResponsible: 'La OS necesita un técnico o equipo para reservar el horario.',
         // Confirmación de pérdida de respuestas
@@ -5697,6 +5703,7 @@ export const os = {
       scheduleStartTime: 'Début',
       scheduleEndTime: 'Fin',
       scheduleInvalidTimeRange: 'La fin doit se situer entre 15 minutes et 24 heures après le début.',
+      scheduleOvernightHint: 'Se termine le lendemain. Durée : {duration}.',
       labelDuration: 'Durée',
       duration15: '15 min',
       duration30: '30 min',
@@ -6438,6 +6445,7 @@ export const os = {
         scheduleStartTime: 'Début',
         scheduleEndTime: 'Fin',
         scheduleInvalidTimeRange: 'La période doit durer entre 15 minutes et 24 heures.',
+        scheduleOvernightHint: 'Se termine le lendemain. Durée : {duration}.',
         scheduleCannotSave: 'Impossible de replanifier l`OS',
         scheduleNeedsResponsible: 'L`OS doit avoir un technicien ou une équipe pour réserver l`horaire.',
         // Confirmation de perte de réponses

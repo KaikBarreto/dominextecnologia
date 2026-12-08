@@ -8,6 +8,8 @@ import {
   getScheduleSlotEndTime,
   normalizeServiceOrderSchedulePlan,
   shiftSchedulePlanToStart,
+  formatScheduleDuration,
+  scheduleSlotEndsNextDay,
 } from './serviceOrderSchedule';
 
 function makeOrder(overrides: Partial<ServiceOrder> = {}): ServiceOrder {
@@ -99,6 +101,20 @@ describe('expandServiceOrderScheduledDays', () => {
     expect(getScheduleSlotDurationMinutes('07:30', '15:30')).toBe(480);
     expect(getScheduleSlotDurationMinutes('20:00', '04:00')).toBe(480);
     expect(getScheduleSlotDurationMinutes('08:00', '08:00')).toBe(1440);
+  });
+
+  it('identifica jornada que termina no dia seguinte', () => {
+    expect(scheduleSlotEndsNextDay('08:00', 1440)).toBe(true);
+    expect(scheduleSlotEndsNextDay('20:00', 480)).toBe(true);
+    expect(scheduleSlotEndsNextDay('08:00', 960)).toBe(false);
+    expect(scheduleSlotEndsNextDay('08:00', 120)).toBe(false);
+  });
+
+  it('formata a duração da jornada de forma compacta', () => {
+    expect(formatScheduleDuration(45)).toBe('45 min');
+    expect(formatScheduleDuration(120)).toBe('2 h');
+    expect(formatScheduleDuration(810)).toBe('13 h 30 min');
+    expect(formatScheduleDuration(1440)).toBe('24 h');
   });
 
   it('preserva jornadas prolongadas de até 24 horas no plano normalizado', () => {
