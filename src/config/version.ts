@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.45.0";
+export const APP_VERSION = "1.45.1";
 
 export const VERSION_NOTES =
-  "O Controle de Ponto ganhou o cadastro de feriados da empresa, para feriados municipais, estaduais e pontos facultativos, e o abono de dia com justificativa. O dia 20 de novembro passou a ser considerado feriado nacional.";
+  "No Controle de Ponto, as horas trabalhadas em feriado ou em dia de folga agora contam inteiras como hora extra, sem descontar a jornada normal. O dia ganha o selo Feriado trabalhado ou Folga trabalhada no Histórico.";

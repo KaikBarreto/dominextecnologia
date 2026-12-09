@@ -307,4 +307,69 @@ describe('preenchimento do calendário de ponto', () => {
 
     expect(result[0]).toMatchObject({ id: 'sheet-1', status: 'complete', _holidayName: 'Feriado da empresa' });
   });
+
+  describe('trabalho em feriado ou folga', () => {
+    it('conta todas as horas do feriado trabalhado como hora extra', () => {
+      const result = buildCalendarSheets(baseParams({
+        startDate: '2026-11-27',
+        endDate: '2026-11-27',
+        holidays: [{ date: '2026-11-27', name: 'Feriado da empresa', is_recurring: false }],
+      }));
+
+      expect(result[0]).toMatchObject({
+        status: 'complete',
+        total_worked_min: 480,
+        expected_min: 0,
+        balance_min: 480,
+        _offDayWorked: 'holiday',
+        _isWorkDay: false,
+      });
+      expect(sheetsTotals(result)).toEqual({ worked: 480, expected: 0 });
+    });
+
+    it('não desconta horas de meio período trabalhado no feriado', () => {
+      const result = buildCalendarSheets(baseParams({
+        startDate: '2026-11-27',
+        endDate: '2026-11-27',
+        sheets: [makeSheet({ total_worked_min: 240, balance_min: -240 })],
+        holidays: [{ date: '2020-11-27', name: 'Recorrente', is_recurring: true }],
+      }));
+
+      expect(result[0]).toMatchObject({ expected_min: 0, balance_min: 240 });
+    });
+
+    it('conta como hora extra o sábado trabalhado fora da jornada', () => {
+      const result = buildCalendarSheets(baseParams({
+        startDate: '2026-11-28',
+        endDate: '2026-11-28',
+        sheets: [makeSheet({ date: '2026-11-28', total_worked_min: 300, balance_min: -180 })],
+      }));
+
+      expect(result[0]).toMatchObject({ expected_min: 0, balance_min: 300, _offDayWorked: 'day_off' });
+    });
+
+    it('mantém a jornada do sábado quando a escala individual prevê trabalho', () => {
+      const result = buildCalendarSheets(baseParams({
+        startDate: '2026-11-28',
+        endDate: '2026-11-28',
+        sheets: [makeSheet({ date: '2026-11-28', total_worked_min: 300, balance_min: -180 })],
+        schedules: [{
+          employee_id: 'employee-1', weekday: 6, expected_in: '08:00', expected_out: '13:00', break_minutes: 0, is_work_day: true,
+        }],
+      }));
+
+      expect(result[0]).toMatchObject({ expected_min: 480, balance_min: -180, _offDayWorked: null });
+    });
+
+    it('não gera saldo enquanto a jornada do feriado ainda está aberta', () => {
+      const result = buildCalendarSheets(baseParams({
+        startDate: '2026-11-27',
+        endDate: '2026-11-27',
+        sheets: [makeSheet({ status: 'open', balance_min: null, total_worked_min: 120 })],
+        holidays: [{ date: '2026-11-27', name: 'Feriado', is_recurring: false }],
+      }));
+
+      expect(result[0]).toMatchObject({ status: 'open', expected_min: 0, balance_min: null });
+    });
+  });
 });

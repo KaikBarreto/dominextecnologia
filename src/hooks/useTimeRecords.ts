@@ -64,6 +64,8 @@ export interface TimeSheet {
   _holidayName?: string | null;
   /** Abono ativo do dia (time_day_allowances), quando houver. */
   _allowance?: { id: string; reason: string } | null;
+  /** Dia trabalhado em feriado ou folga: todo o tempo conta como hora extra. */
+  _offDayWorked?: 'holiday' | 'day_off' | null;
 }
 
 export interface TimeSettings {

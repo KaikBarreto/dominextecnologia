@@ -56,7 +56,7 @@ export function TimeHistory() {
   const [employeeIds, setEmployeeIds] = useState<string[]>([]);
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
   const [detailSheet, setDetailSheet] = useState<{
-    employeeId: string; employeeName: string; date: string; holidayName: string | null;
+    employeeId: string; employeeName: string; date: string; holidayName: string | null; expectedMin: number | null;
   } | null>(null);
   const [manualPunchOpen, setManualPunchOpen] = useState(false);
   const registerManualPunch = useManualPunchMutation();
@@ -192,9 +192,15 @@ export function TimeHistory() {
     return { totalExpected, totalWorked, balance: totalWorked - totalExpected };
   }, [visibleSheets]);
 
-  const handleViewDetail = (sh: TimeSheet) => {
+  const handleViewDetail = (sh: HistorySheet) => {
     const name = getName(sh.employee_id);
-    setDetailSheet({ employeeId: sh.employee_id || '', employeeName: name, date: sh.date, holidayName: sh._holidayName ?? null });
+    setDetailSheet({
+      employeeId: sh.employee_id || '',
+      employeeName: name,
+      date: sh.date,
+      holidayName: sh._holidayName ?? null,
+      expectedMin: sh._auditOnly ? null : sh.expected_min,
+    });
   };
 
   const activeFilterCount =
@@ -373,6 +379,11 @@ export function TimeHistory() {
                       <Badge className={cn('text-[10px] shrink-0 whitespace-nowrap', stCfg.className)}>
                         {stCfg.label}
                       </Badge>
+                      {sh._offDayWorked && (
+                        <Badge className="text-[10px] shrink-0 whitespace-nowrap bg-info text-white hover:bg-info">
+                          {sh._offDayWorked === 'holiday' ? tc.offDayWorked.holiday : tc.offDayWorked.dayOff}
+                        </Badge>
+                      )}
                       {shiftsCount > 1 && (
                         <Badge variant="muted" className="text-[10px] shrink-0 whitespace-nowrap">
                           {(shiftsCount === 1 ? tc.shifts.count.one : tc.shifts.count.other).replace('{{count}}', String(shiftsCount))}
@@ -421,6 +432,11 @@ export function TimeHistory() {
                         <TableCell>
                           <div className="flex flex-wrap items-center gap-1">
                             <Badge className={cn('text-xs', stCfg.className)}>{stCfg.label}</Badge>
+                            {sh._offDayWorked && (
+                              <Badge className="text-xs whitespace-nowrap bg-info text-white hover:bg-info">
+                                {sh._offDayWorked === 'holiday' ? tc.offDayWorked.holiday : tc.offDayWorked.dayOff}
+                              </Badge>
+                            )}
                             {shiftsOf(sh) > 1 && (
                               <Badge variant="muted" className="text-xs whitespace-nowrap">
                                 {(shiftsOf(sh) === 1 ? tc.shifts.count.one : tc.shifts.count.other).replace('{{count}}', String(shiftsOf(sh)))}
@@ -476,6 +492,7 @@ export function TimeHistory() {
         employeeName={detailSheet?.employeeName || ''}
         date={detailSheet?.date || todayInTz(timezone)}
         holidayName={detailSheet?.holidayName ?? null}
+        expectedMin={detailSheet?.expectedMin ?? null}
       />
       <ManualPunchModal
         open={manualPunchOpen}

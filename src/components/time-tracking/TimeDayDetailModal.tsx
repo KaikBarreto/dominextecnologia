@@ -67,9 +67,13 @@ interface Props {
   date: string;
   /** Nome do feriado (nacional ou da empresa) que cai neste dia, se houver. */
   holidayName?: string | null;
+  /** Jornada esperada do dia já calculada no calendário (0 em feriado/folga). */
+  expectedMin?: number | null;
 }
 
-export function TimeDayDetailModal({ open, onOpenChange, employeeId, employeeName, date, holidayName }: Props) {
+export function TimeDayDetailModal({
+  open, onOpenChange, employeeId, employeeName, date, holidayName, expectedMin,
+}: Props) {
   const { locale, timezone } = useAppLocaleContext();
   const t = MESSAGES[locale].app.employees.timeclock.dayDetail;
 
@@ -91,8 +95,10 @@ export function TimeDayDetailModal({ open, onOpenChange, employeeId, employeeNam
   const ta = t.allowance;
 
   const { worked, breakMin } = calculateWorkedMinutes(validRecords);
-  // Dia abonado: o abono perdoa só o que faltou (mesma regra de lib/ponto/folha).
-  const balance = activeAllowance ? Math.max(0, worked - 480) : worked - 480;
+  // Feriado/folga não têm jornada (tudo vira hora extra); abono perdoa só o
+  // que faltou. Mesma regra de lib/ponto/folha.
+  const expected = expectedMin ?? 480;
+  const balance = activeAllowance ? Math.max(0, worked - expected) : worked - expected;
 
   // ─── Agrupamento por jornada ───
   // Com jornada noturna (migration 20260930150000) um dia pode ter 2+ pares

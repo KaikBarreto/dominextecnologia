@@ -133,14 +133,31 @@ export function buildCalendarSheets(params: BuildCalendarSheetsParams): TimeShee
   }
 
   const output: TimeSheet[] = [...params.sheets.map((sheet) => {
+    const holiday = holidayForDate(params.holidays, sheet.date);
     const base: TimeSheet = {
       ...sheet,
       _synthetic: false,
       _countsInTotals: sheet.status !== 'holiday' && sheet.status !== 'day_off',
       _isWorkDay: (sheet.expected_min ?? 0) > 0,
-      _holidayName: holidayForDate(params.holidays, sheet.date)?.name ?? null,
+      _holidayName: holiday?.name ?? null,
       _allowance: null,
+      _offDayWorked: null,
     };
+
+    // Trabalho em feriado ou folga: o dia não tem jornada a cumprir, então
+    // tudo o que foi trabalhado vira saldo positivo (hora extra). O banco
+    // grava a jornada cheia nesses dias porque não conhece feriado nem escala.
+    const rule = sheet.employee_id
+      ? expectedForDay(sheet.date, schedulesByEmployee.get(sheet.employee_id)?.get(weekdayOfDate(sheet.date)), params.defaults)
+      : null;
+    const offDayKind = holiday ? 'holiday' : rule && !rule.isWorkDay ? 'day_off' : null;
+    if (offDayKind && base._countsInTotals) {
+      base.expected_min = 0;
+      base.balance_min = sheet.balance_min == null ? null : (sheet.total_worked_min ?? 0);
+      base._isWorkDay = false;
+      base._offDayWorked = offDayKind;
+    }
+
     const allowance = sheet.employee_id ? allowanceByKey.get(`${sheet.employee_id}|${sheet.date}`) : undefined;
     return allowance ? applyAllowanceToRealSheet(base, allowance) : base;
   })];

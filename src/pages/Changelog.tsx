@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.45.1',
+    date: '9 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Trabalho em feriado e folga vira hora extra',
+        category: 'correcao',
+        description: 'Quando o funcionário bate ponto em um feriado ou em um dia de folga da jornada dele, todas as horas trabalhadas contam como hora extra. Antes, o sistema descontava a jornada normal e meio período nesse dia podia até gerar saldo negativo. No Histórico, o dia aparece com o selo Feriado trabalhado ou Folga trabalhada.',
+      },
+    ],
+  },
+  {
     version: '1.45.0',
     date: '9 de dezembro de 2026',
     type: 'minor',

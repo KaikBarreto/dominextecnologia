@@ -183,6 +183,11 @@ export const employees = {
       },
 
       // TimeHistory — status dos dias
+      // Selo do dia com batidas em feriado ou folga: todo o tempo é hora extra.
+      offDayWorked: {
+        holiday: 'Feriado trabalhado',
+        dayOff: 'Folga trabalhada',
+      },
       historyStatus: {
         open: 'Em andamento',
         complete: 'Completo',
@@ -1467,6 +1472,11 @@ export const employees = {
         toastDeleted: 'Record removed',
         toastDeleteError: 'Error removing record',
       },
+      // Selo do dia com batidas em feriado ou folga: todo o tempo é hora extra.
+      offDayWorked: {
+        holiday: 'Worked holiday',
+        dayOff: 'Worked day off',
+      },
       historyStatus: {
         open: 'In progress',
         complete: 'Complete',
@@ -2671,6 +2681,11 @@ export const employees = {
         toastDeleted: 'Registro eliminado',
         toastDeleteError: 'Error al eliminar el registro',
       },
+      // Selo do dia com batidas em feriado ou folga: todo o tempo é hora extra.
+      offDayWorked: {
+        holiday: 'Feriado trabajado',
+        dayOff: 'Día libre trabajado',
+      },
       historyStatus: {
         open: 'En curso',
         complete: 'Completo',
@@ -3874,6 +3889,11 @@ export const employees = {
         toastUpdateError: 'Erreur lors de la mise à jour du pointage',
         toastDeleted: 'Pointage supprimé',
         toastDeleteError: 'Erreur lors de la suppression du pointage',
+      },
+      // Selo do dia com batidas em feriado ou folga: todo o tempo é hora extra.
+      offDayWorked: {
+        holiday: 'Jour férié travaillé',
+        dayOff: 'Repos travaillé',
       },
       historyStatus: {
         open: 'En cours',
