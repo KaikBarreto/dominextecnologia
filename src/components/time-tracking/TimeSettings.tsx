@@ -15,6 +15,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAppLocaleContext } from '@/contexts/AppLocaleContext';
 import { MESSAGES } from '@/lib/i18n/messages';
 import { PontoKioskLinkCard } from '@/components/employees/PontoKioskLinkDialog';
+import { TimeHolidaysCard } from './TimeHolidaysCard';
 
 export function TimeSettingsPanel() {
   const { locale } = useAppLocaleContext();
@@ -179,6 +180,9 @@ export function TimeSettingsPanel() {
 
       {/* Link único da empresa fica junto das demais configurações do ponto. */}
       <PontoKioskLinkCard />
+
+      {/* Feriados da empresa: valem para todos e nunca contam como falta. */}
+      <TimeHolidaysCard />
 
       {/* Individual schedules */}
       <Card>

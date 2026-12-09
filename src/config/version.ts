@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.44.3";
+export const APP_VERSION = "1.45.0";
 
 export const VERSION_NOTES =
-  "Ao mudar o horário de início de uma OS, o término agora acompanha a mudança e a duração continua a mesma, sem virar 24 horas por engano. Quando a jornada termina no dia seguinte, a tela avisa com a duração total.";
+  "O Controle de Ponto ganhou o cadastro de feriados da empresa, para feriados municipais, estaduais e pontos facultativos, e o abono de dia com justificativa. O dia 20 de novembro passou a ser considerado feriado nacional.";

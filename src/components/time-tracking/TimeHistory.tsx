@@ -43,7 +43,7 @@ export function TimeHistory() {
     open: { label: tc.historyStatus.open, className: 'bg-info text-white' },
     complete: { label: tc.historyStatus.complete, className: 'bg-success text-white' },
     incomplete: { label: tc.historyStatus.incomplete, className: 'bg-warning text-white' },
-    justified: { label: tc.historyStatus.justified, className: 'bg-muted text-muted-foreground' },
+    justified: { label: tc.historyStatus.justified, className: 'bg-info text-white' },
     holiday: { label: tc.historyStatus.holiday, className: 'bg-muted text-muted-foreground' },
     day_off: { label: tc.historyStatus.day_off, className: 'bg-muted text-muted-foreground' },
     missing: { label: tc.historyStatus.missing, className: 'bg-destructive text-destructive-foreground' },
@@ -55,7 +55,9 @@ export function TimeHistory() {
   // Filtros multi-select: vazio = "todos" (mostra tudo). Mobile e desktop usam FilterCheckboxGroup.
   const [employeeIds, setEmployeeIds] = useState<string[]>([]);
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
-  const [detailSheet, setDetailSheet] = useState<{ employeeId: string; employeeName: string; date: string } | null>(null);
+  const [detailSheet, setDetailSheet] = useState<{
+    employeeId: string; employeeName: string; date: string; holidayName: string | null;
+  } | null>(null);
   const [manualPunchOpen, setManualPunchOpen] = useState(false);
   const registerManualPunch = useManualPunchMutation();
   const { preset, range, setPreset, setRange } = useDateRangeFilter('this_month');
@@ -192,7 +194,7 @@ export function TimeHistory() {
 
   const handleViewDetail = (sh: TimeSheet) => {
     const name = getName(sh.employee_id);
-    setDetailSheet({ employeeId: sh.employee_id || '', employeeName: name, date: sh.date });
+    setDetailSheet({ employeeId: sh.employee_id || '', employeeName: name, date: sh.date, holidayName: sh._holidayName ?? null });
   };
 
   const activeFilterCount =
@@ -344,6 +346,8 @@ export function TimeHistory() {
                 subtitleParts.push(tc.historyAuditOnlyDescription);
               } else if (sh.status === 'missing') {
                 subtitleParts.push(tc.historyStatus.missing);
+              } else if (sh._synthetic && sh._allowance) {
+                subtitleParts.push(sh._allowance.reason);
               } else {
                 subtitleParts.push(`${tc.todaySubtitle.clockIn} ${sh.first_clock_in ? timeInTz(sh.first_clock_in, timezone) : '—'}`);
                 subtitleParts.push(`${tc.todaySubtitle.clockOut} ${formatClockOut(sh)}`);
@@ -471,6 +475,7 @@ export function TimeHistory() {
         employeeId={detailSheet?.employeeId || null}
         employeeName={detailSheet?.employeeName || ''}
         date={detailSheet?.date || todayInTz(timezone)}
+        holidayName={detailSheet?.holidayName ?? null}
       />
       <ManualPunchModal
         open={manualPunchOpen}

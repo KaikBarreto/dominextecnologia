@@ -8746,26 +8746,32 @@ export type Database = {
         Row: {
           company_id: string | null
           created_at: string
+          created_by: string | null
           date: string
           id: string
           is_recurring: boolean
           name: string
+          updated_at: string
         }
         Insert: {
           company_id?: string | null
           created_at?: string
+          created_by?: string | null
           date: string
           id?: string
           is_recurring?: boolean
           name: string
+          updated_at?: string
         }
         Update: {
           company_id?: string | null
           created_at?: string
+          created_by?: string | null
           date?: string
           id?: string
           is_recurring?: boolean
           name?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -17431,6 +17437,60 @@ export type Database = {
         }
         Relationships: []
       }
+      time_day_allowances: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string
+          date: string
+          employee_id: string
+          id: string
+          reason: string
+          revoke_reason: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by: string
+          date: string
+          employee_id: string
+          id?: string
+          reason: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          date?: string
+          employee_id?: string
+          id?: string
+          reason?: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "time_day_allowances_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_day_allowances_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       time_records: {
         Row: {
           address: string | null
@@ -21075,6 +21135,10 @@ export type Database = {
       get_usage_peaks: { Args: { p_from: string; p_to: string }; Returns: Json }
       get_user_company_id: { Args: { _user_id: string }; Returns: string }
       get_user_permissions: { Args: { _user_id: string }; Returns: Json }
+      grant_time_day_allowance: {
+        Args: { p_date: string; p_employee_id: string; p_reason: string }
+        Returns: Database["public"]["Tables"]["time_day_allowances"]["Row"]
+      }
       has_admin_permission: {
         Args: { _permission: string; _user_id: string }
         Returns: boolean
@@ -22655,6 +22719,10 @@ export type Database = {
       reserve_quote_number: {
         Args: { p_company_id: string; p_request_id: string; p_user_id: string }
         Returns: Json
+      }
+      revoke_time_day_allowance: {
+        Args: { p_allowance_id: string; p_reason: string }
+        Returns: Database["public"]["Tables"]["time_day_allowances"]["Row"]
       }
       rollback_admin_company_creation: {
         Args: { p_company_id: string; p_idempotency_key: string }

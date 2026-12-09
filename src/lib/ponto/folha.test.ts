@@ -208,4 +208,103 @@ describe('preenchimento do calendário de ponto', () => {
 
     expect(sheetsTotals(sheets)).toEqual({ worked: 480, expected: 960 });
   });
+
+  describe('abono de dia', () => {
+    const allowance = { id: 'allow-1', employee_id: 'employee-1', date: '2026-11-30', reason: 'Feriado municipal' };
+
+    it('transforma a falta do dia abonado em dia abonado sem saldo negativo', () => {
+      const result = buildCalendarSheets(baseParams({ allowances: [allowance] }));
+      const day = result.find((sheet) => sheet.date === '2026-11-30');
+
+      expect(day).toMatchObject({
+        status: 'justified',
+        expected_min: 0,
+        balance_min: 0,
+        justification: 'Feriado municipal',
+        _synthetic: true,
+        _countsInTotals: true,
+        _allowance: { id: 'allow-1', reason: 'Feriado municipal' },
+      });
+      expect(result.some((sheet) => sheet.status === 'missing')).toBe(false);
+      expect(sheetsTotals(result)).toEqual({ worked: 480, expected: 480 });
+    });
+
+    it('vence o feriado e a folga, e aparece mesmo fora do modo calendário', () => {
+      const result = buildCalendarSheets(baseParams({
+        startDate: '2026-11-28',
+        endDate: '2026-11-28',
+        sheets: [],
+        allowances: [{ ...allowance, date: '2026-11-28' }],
+      }));
+
+      expect(result).toHaveLength(1);
+      expect(result[0]).toMatchObject({ status: 'justified', _isWorkDay: false });
+    });
+
+    it('perdoa só as horas que faltaram quando o dia tem batidas', () => {
+      const result = buildCalendarSheets(baseParams({
+        startDate: '2026-11-27',
+        endDate: '2026-11-27',
+        sheets: [
+          makeSheet({ id: 'short', total_worked_min: 300, expected_min: 480, balance_min: -180 }),
+        ],
+        allowances: [{ ...allowance, date: '2026-11-27' }],
+      }));
+
+      expect(result[0]).toMatchObject({
+        id: 'short',
+        status: 'justified',
+        total_worked_min: 300,
+        expected_min: 300,
+        balance_min: 0,
+        _synthetic: false,
+      });
+    });
+
+    it('preserva a hora extra do dia abonado', () => {
+      const result = buildCalendarSheets(baseParams({
+        startDate: '2026-11-27',
+        endDate: '2026-11-27',
+        sheets: [makeSheet({ total_worked_min: 540, expected_min: 480, balance_min: 60 })],
+        allowances: [{ ...allowance, date: '2026-11-27' }],
+      }));
+
+      expect(result[0]).toMatchObject({ status: 'justified', expected_min: 480, balance_min: 60 });
+    });
+
+    it('não aplica o abono de um funcionário a outro', () => {
+      const result = buildCalendarSheets(baseParams({
+        startDate: '2026-11-30',
+        endDate: '2026-11-30',
+        employees: [{ id: 'employee-1' }, { id: 'employee-2' }],
+        sheets: [],
+        allowances: [allowance],
+      }));
+
+      expect(result.find((sheet) => sheet.employee_id === 'employee-1')?.status).toBe('justified');
+      expect(result.find((sheet) => sheet.employee_id === 'employee-2')?.status).toBe('missing');
+    });
+
+    it('ignora abono anterior à admissão', () => {
+      const result = buildCalendarSheets(baseParams({
+        startDate: '2026-11-23',
+        endDate: '2026-11-23',
+        employees: [{ id: 'employee-1', hire_date: '2026-11-24' }],
+        sheets: [],
+        allowances: [{ ...allowance, date: '2026-11-23' }],
+      }));
+
+      expect(result).toHaveLength(0);
+    });
+  });
+
+  it('informa o nome do feriado também na folha real trabalhada no feriado', () => {
+    const result = buildCalendarSheets(baseParams({
+      startDate: '2026-11-27',
+      endDate: '2026-11-27',
+      holidays: [{ date: '2026-11-27', name: 'Feriado da empresa', is_recurring: false }],
+    }));
+
+    expect(result[0]).toMatchObject({ id: 'sheet-1', status: 'complete', _holidayName: 'Feriado da empresa' });
+  });
 });

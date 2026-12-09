@@ -62,6 +62,8 @@ export interface TimeSheet {
   _countsInTotals?: boolean;
   _isWorkDay?: boolean;
   _holidayName?: string | null;
+  /** Abono ativo do dia (time_day_allowances), quando houver. */
+  _allowance?: { id: string; reason: string } | null;
 }
 
 export interface TimeSettings {
@@ -126,6 +128,10 @@ const PUNCH_ERROR_CODES = [
   'punch_notes_required',
   'punch_recorded_at_required',
   'time_punch_not_found',
+  'allowance_reason_required',
+  'allowance_date_required',
+  'allowance_already_exists',
+  'allowance_not_found',
   'forbidden_force_date',
   // `forbidden` é PREFIXO de `forbidden_force_date`: tem que vir DEPOIS, senão
   // a batida em outra data mostraria a mensagem errada.
@@ -688,7 +694,7 @@ export function useTimeHistory(filters: {
           : sheets;
       }
 
-      const [employeesResult, schedulesResult, settingsResult, holidaysResult] = await Promise.all([
+      const [employeesResult, schedulesResult, settingsResult, holidaysResult, allowancesResult] = await Promise.all([
         (() => {
           let query = supabase
             .from('employees')
@@ -709,14 +715,28 @@ export function useTimeHistory(filters: {
           .maybeSingle(),
         supabase
           .from('holidays')
-          .select('date, name, is_recurring')
-          .or(`company_id.is.null,company_id.eq.${companyId}`),
+          .select('date, name, is_recurring, company_id')
+          .or(`company_id.is.null,company_id.eq.${companyId}`)
+          // Feriado da empresa primeiro: na mesma data, o nome dela prevalece.
+          .order('company_id', { ascending: true, nullsFirst: false }),
+        (() => {
+          let query = supabase
+            .from('time_day_allowances')
+            .select('id, employee_id, date, reason')
+            .eq('company_id', companyId)
+            .is('revoked_at', null)
+            .gte('date', filters.startDate)
+            .lte('date', filters.endDate);
+          if (filters.employeeId) query = query.eq('employee_id', filters.employeeId);
+          return query;
+        })(),
       ]);
 
       if (employeesResult.error) throw employeesResult.error;
       if (schedulesResult.error) throw schedulesResult.error;
       if (settingsResult.error) throw settingsResult.error;
       if (holidaysResult.error) throw holidaysResult.error;
+      if (allowancesResult.error) throw allowancesResult.error;
 
       const expanded = buildCalendarSheets({
         startDate: filters.startDate,
@@ -728,6 +748,7 @@ export function useTimeHistory(filters: {
         schedules: schedulesResult.data ?? [],
         defaults: settingsResult.data,
         holidays: holidaysResult.data ?? [],
+        allowances: allowancesResult.data ?? [],
         includeCalendarDays: filters.includeCalendarDays,
       });
 

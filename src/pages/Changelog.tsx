@@ -31,6 +31,33 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.45.0',
+    date: '9 de dezembro de 2026',
+    type: 'minor',
+    changes: [
+      {
+        title: 'Feriados da empresa no Controle de Ponto',
+        category: 'recurso',
+        description: 'Agora dá para cadastrar os feriados da cidade, do estado e os pontos facultativos em Funcionários, Controle de Ponto, Config. Nesses dias ninguém fica com falta, e o feriado também aparece na Agenda. O feriado pode valer só para um ano ou repetir todo ano.',
+      },
+      {
+        title: 'Abono de dia no ponto',
+        category: 'recurso',
+        description: 'No Histórico do ponto, ao abrir um dia, quem gerencia o ponto pode usar Abonar dia e informar o motivo. O dia deixa de contar como falta; se houver batidas, só as horas que faltaram são perdoadas. O abono pode ser removido com justificativa e fica registrado para conferência.',
+      },
+      {
+        title: 'Consciência Negra considerada como feriado',
+        category: 'correcao',
+        description: 'O dia 20 de novembro, feriado nacional, deixou de aparecer como falta no Controle de Ponto.',
+      },
+      {
+        title: 'Feriados nacionais protegidos',
+        category: 'seguranca',
+        description: 'Os feriados nacionais agora são somente leitura, e cada empresa vê e altera apenas os feriados que ela mesma cadastrou.',
+      },
+    ],
+  },
+  {
     version: '1.44.3',
     date: '8 de dezembro de 2026',
     type: 'patch',

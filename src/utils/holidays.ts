@@ -5,7 +5,7 @@
 export interface Holiday {
   date: string; // yyyy-MM-dd
   name: string;
-  type: 'national' | 'municipal';
+  type: 'national' | 'municipal' | 'company';
 }
 
 // Easter calculation (Anonymous Gregorian algorithm)
@@ -165,4 +165,43 @@ export function buildHolidayMap(holidays: Holiday[]): Record<string, Holiday[]> 
     map[h.date].push(h);
   }
   return map;
+}
+
+/**
+ * Feriados cadastrados pela empresa (tabela `holidays`) para os anos pedidos.
+ * Recorrente repete o mês/dia em cada ano; os demais valem só na data exata.
+ * 29/02 recorrente só aparece nos anos bissextos.
+ */
+export function expandCompanyHolidays(
+  rows: Array<{ date: string; name: string; is_recurring: boolean }>,
+  years: number[],
+): Holiday[] {
+  const result: Holiday[] = [];
+  for (const row of rows) {
+    if (!row.is_recurring) {
+      if (years.includes(Number(row.date.slice(0, 4)))) {
+        result.push({ date: row.date, name: row.name, type: 'company' });
+      }
+      continue;
+    }
+    const monthDay = row.date.slice(5);
+    for (const year of years) {
+      if (monthDay === '02-29' && !(year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0))) continue;
+      result.push({ date: `${year}-${monthDay}`, name: row.name, type: 'company' });
+    }
+  }
+  return result;
+}
+
+/** Junta listas de feriados sem repetir o mesmo nome na mesma data. */
+export function mergeHolidayLists(...lists: Holiday[][]): Holiday[] {
+  const seen = new Set<string>();
+  const result: Holiday[] = [];
+  for (const holiday of lists.flat()) {
+    const key = `${holiday.date}|${holiday.name.trim().toLocaleLowerCase('pt-BR')}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(holiday);
+  }
+  return result;
 }

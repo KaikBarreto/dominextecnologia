@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Clock, History, MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CalendarCheck, CalendarHeart, Clock, History, MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
 import { ResponsiveDialog } from '@/components/ui/responsive-dialog';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import {
   useTimeRecordsForDay, usePunchMutations, useManualPunchMutation, calculateWorkedMinutes, formatMinutes,
   type TimeRecord,
 } from '@/hooks/useTimeRecords';
+import { useTimeDayAllowances, useTimeDayAllowanceMutations, type TimeDayAllowance } from '@/hooks/useTimeDayAllowances';
 import { ManualPunchModal } from './ManualPunchModal';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/mobile/EmptyState';
@@ -64,9 +65,11 @@ interface Props {
   employeeId: string | null;
   employeeName: string;
   date: string;
+  /** Nome do feriado (nacional ou da empresa) que cai neste dia, se houver. */
+  holidayName?: string | null;
 }
 
-export function TimeDayDetailModal({ open, onOpenChange, employeeId, employeeName, date }: Props) {
+export function TimeDayDetailModal({ open, onOpenChange, employeeId, employeeName, date, holidayName }: Props) {
   const { locale, timezone } = useAppLocaleContext();
   const t = MESSAGES[locale].app.employees.timeclock.dayDetail;
 
@@ -81,8 +84,15 @@ export function TimeDayDetailModal({ open, onOpenChange, employeeId, employeeNam
         - new Date(a.invalidated_at ?? a.recorded_at).getTime()),
     [records],
   );
+  const { data: allowances = [] } = useTimeDayAllowances(open ? employeeId : null, date);
+  const { grantAllowance, revokeAllowance } = useTimeDayAllowanceMutations();
+  const activeAllowance = allowances.find(allowance => !allowance.revoked_at) ?? null;
+  const revokedAllowances = allowances.filter(allowance => !!allowance.revoked_at);
+  const ta = t.allowance;
+
   const { worked, breakMin } = calculateWorkedMinutes(validRecords);
-  const balance = worked - 480;
+  // Dia abonado: o abono perdoa só o que faltou (mesma regra de lib/ponto/folha).
+  const balance = activeAllowance ? Math.max(0, worked - 480) : worked - 480;
 
   // ─── Agrupamento por jornada ───
   // Com jornada noturna (migration 20260930150000) um dia pode ter 2+ pares
@@ -99,6 +109,11 @@ export function TimeDayDetailModal({ open, onOpenChange, employeeId, employeeNam
   const [deletingRecord, setDeletingRecord] = useState<TimeRecord | null>(null);
   const [addingPunch, setAddingPunch] = useState(false);
   const [deleteNotes, setDeleteNotes] = useState('');
+  const [grantingAllowance, setGrantingAllowance] = useState(false);
+  const [grantReason, setGrantReason] = useState('');
+  const [revokingAllowance, setRevokingAllowance] = useState<TimeDayAllowance | null>(null);
+  const [revokeReason, setRevokeReason] = useState('');
+  const formattedDate = date ? date.split('-').reverse().join('/') : '';
 
   const typeLabel = (type: string) => t.punchTypes[type as keyof typeof t.punchTypes] ?? type;
   const formatAuditDateTime = (value: string) => new Intl.DateTimeFormat(locale, {
@@ -197,10 +212,77 @@ export function TimeDayDetailModal({ open, onOpenChange, employeeId, employeeNam
     </div>
   );
 
+  const renderRevokedAllowance = (allowance: TimeDayAllowance) => (
+    <div key={allowance.id} className="rounded-lg border bg-muted/35 p-3 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-semibold text-sm">{ta.badge}</span>
+        <Badge variant="outline" className="border-destructive/30 bg-destructive/5 text-destructive">
+          {t.audit.deletedBadge}
+        </Badge>
+      </div>
+      <dl className="grid gap-1 text-xs">
+        <div className="flex gap-1">
+          <dt className="text-muted-foreground">{ta.reasonLabel}:</dt>
+          <dd className="break-words">{allowance.reason}</dd>
+        </div>
+        {allowance.revoked_at && (
+          <div className="flex gap-1">
+            <dt className="text-muted-foreground">{t.audit.deletedAt}</dt>
+            <dd>{formatAuditDateTime(allowance.revoked_at)}</dd>
+          </div>
+        )}
+        <div className="flex gap-1">
+          <dt className="text-muted-foreground">{t.audit.reason}</dt>
+          <dd className="break-words">{allowance.revoke_reason || t.audit.reasonUnavailable}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+
   return (
     <>
       <ResponsiveModal open={open} onOpenChange={onOpenChange} title={`${t.titlePrefix} ${employeeName}`} className="sm:max-w-[500px]">
-        <div className="flex justify-end pb-2">
+        {holidayName && (
+          <div className="mb-3 flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+            <CalendarHeart className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 break-words">{ta.holiday.replace('{{name}}', holidayName)}</span>
+          </div>
+        )}
+        {activeAllowance && (
+          <div className="mb-3 space-y-2 rounded-lg border border-info/30 bg-info/5 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Badge className="gap-1 bg-info text-white hover:bg-info">
+                <CalendarCheck className="h-3.5 w-3.5" /> {ta.badge}
+              </Badge>
+              <Button
+                type="button"
+                variant="destructive-ghost"
+                size="sm"
+                className="h-8"
+                onClick={() => setRevokingAllowance(activeAllowance)}
+              >
+                {ta.revoke}
+              </Button>
+            </div>
+            <p className="text-sm break-words">{activeAllowance.reason}</p>
+            <p className="text-xs text-muted-foreground">
+              {ta.grantedAt.replace('{{datetime}}', formatAuditDateTime(activeAllowance.created_at))}
+            </p>
+          </div>
+        )}
+        <div className="flex flex-wrap justify-end gap-2 pb-2">
+          {!activeAllowance && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="gap-2"
+              onClick={() => setGrantingAllowance(true)}
+              disabled={!employeeId}
+            >
+              <CalendarCheck className="h-4 w-4" /> {ta.action}
+            </Button>
+          )}
           <Button type="button" size="sm" className="gap-2" onClick={() => setAddingPunch(true)} disabled={!employeeId}>
             <Plus className="h-4 w-4" /> {t.actions.add}
           </Button>
@@ -260,7 +342,7 @@ export function TimeDayDetailModal({ open, onOpenChange, employeeId, employeeNam
               </>
             )}
 
-            {invalidRecords.length > 0 && (
+            {(invalidRecords.length > 0 || revokedAllowances.length > 0) && (
               <section className="border-t pt-4 space-y-3" aria-labelledby="time-audit-title">
                 <div className="flex items-start gap-2">
                   <History className="mt-0.5 h-4 w-4 text-muted-foreground" />
@@ -269,7 +351,10 @@ export function TimeDayDetailModal({ open, onOpenChange, employeeId, employeeNam
                     <p className="text-xs text-muted-foreground">{t.audit.description}</p>
                   </div>
                 </div>
-                <div className="space-y-2">{invalidRecords.map(renderInvalidRecord)}</div>
+                <div className="space-y-2">
+                  {invalidRecords.map(renderInvalidRecord)}
+                  {revokedAllowances.map(renderRevokedAllowance)}
+                </div>
               </section>
             )}
           </div>
@@ -359,6 +444,118 @@ export function TimeDayDetailModal({ open, onOpenChange, employeeId, employeeNam
             value={deleteNotes}
             onChange={(event) => setDeleteNotes(event.target.value)}
             placeholder={t.deleteConfirm.notesPlaceholder}
+          />
+        </div>
+      </ResponsiveDialog>
+
+      <ResponsiveDialog
+        open={grantingAllowance}
+        onOpenChange={(o) => {
+          if (!o) {
+            setGrantingAllowance(false);
+            setGrantReason('');
+          }
+        }}
+        title={ta.grantTitle}
+        description={ta.grantDescription.replace('{{date}}', formattedDate).replace('{{name}}', employeeName)}
+        dismissible={false}
+        footer={(
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={grantAllowance.isPending}
+              onClick={() => {
+                setGrantingAllowance(false);
+                setGrantReason('');
+              }}
+            >
+              {ta.cancel}
+            </Button>
+            <Button
+              type="button"
+              disabled={grantAllowance.isPending || !grantReason.trim() || !employeeId}
+              onClick={async () => {
+                if (!employeeId) return;
+                try {
+                  await grantAllowance.mutateAsync({ employeeId, date, reason: grantReason.trim() });
+                  setGrantingAllowance(false);
+                  setGrantReason('');
+                } catch {
+                  // O toast de erro já foi exibido pelo hook; mantém o motivo digitado.
+                }
+              }}
+            >
+              {ta.grantConfirm}
+            </Button>
+          </div>
+        )}
+      >
+        <div className="space-y-2 py-2">
+          <Label htmlFor="grant-allowance-reason">{ta.reasonLabel}</Label>
+          <Textarea
+            id="grant-allowance-reason"
+            value={grantReason}
+            maxLength={500}
+            onChange={(event) => setGrantReason(event.target.value)}
+            placeholder={ta.reasonPlaceholder}
+          />
+        </div>
+      </ResponsiveDialog>
+
+      <ResponsiveDialog
+        open={!!revokingAllowance}
+        onOpenChange={(o) => {
+          if (!o) {
+            setRevokingAllowance(null);
+            setRevokeReason('');
+          }
+        }}
+        title={ta.revokeTitle}
+        description={ta.revokeDescription}
+        dismissible={false}
+        overlayPriority={OVERLAY_PRIORITY.destructive}
+        footer={(
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={revokeAllowance.isPending}
+              onClick={() => {
+                setRevokingAllowance(null);
+                setRevokeReason('');
+              }}
+            >
+              {ta.cancel}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={revokeAllowance.isPending || !revokeReason.trim()}
+              onClick={async () => {
+                if (!revokingAllowance) return;
+                try {
+                  await revokeAllowance.mutateAsync({ allowanceId: revokingAllowance.id, reason: revokeReason.trim() });
+                  setRevokingAllowance(null);
+                  setRevokeReason('');
+                } catch {
+                  // O toast de erro já foi exibido pelo hook; mantém o motivo digitado.
+                }
+              }}
+            >
+              {ta.revokeConfirm}
+            </Button>
+          </div>
+        )}
+      >
+        <div className="space-y-2 py-2">
+          <Label htmlFor="revoke-allowance-reason">{ta.revokeReasonLabel}</Label>
+          <Textarea
+            id="revoke-allowance-reason"
+            value={revokeReason}
+            maxLength={500}
+            onChange={(event) => setRevokeReason(event.target.value)}
+            placeholder={ta.revokeReasonPlaceholder}
           />
         </div>
       </ResponsiveDialog>

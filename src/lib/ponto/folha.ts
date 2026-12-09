@@ -22,6 +22,14 @@ export interface CalendarHoliday {
   is_recurring: boolean;
 }
 
+/** Abono ativo de um dia (tabela time_day_allowances). */
+export interface CalendarAllowance {
+  id: string;
+  employee_id: string;
+  date: string;
+  reason: string;
+}
+
 export interface BuildCalendarSheetsParams {
   startDate: string;
   endDate: string;
@@ -32,10 +40,12 @@ export interface BuildCalendarSheetsParams {
   schedules: EmployeeSchedule[];
   defaults?: JornadaDefaults | null;
   holidays: CalendarHoliday[];
+  /** Abonos ativos no período. Ausente = nenhum. */
+  allowances?: CalendarAllowance[];
   includeCalendarDays?: boolean;
 }
 
-function holidayForDate(holidays: CalendarHoliday[], date: string): CalendarHoliday | undefined {
+export function holidayForDate(holidays: CalendarHoliday[], date: string): CalendarHoliday | undefined {
   const monthDay = date.slice(5);
   return holidays.find((holiday) => holiday.date === date)
     ?? holidays.find((holiday) => holiday.is_recurring && holiday.date.slice(5) === monthDay);
@@ -50,6 +60,7 @@ function syntheticSheet(
   countsInTotals: boolean,
   isWorkDay: boolean,
   holidayName: string | null = null,
+  allowance: CalendarAllowance | null = null,
 ): TimeSheet {
   return {
     id: `synthetic:${employeeId}:${date}`,
@@ -62,22 +73,44 @@ function syntheticSheet(
     total_worked_min: 0,
     total_break_min: 0,
     expected_min: expectedMin,
-    balance_min: countsInTotals ? -expectedMin : null,
+    balance_min: countsInTotals ? (-expectedMin || 0) : null,
     status,
     justified_by: null,
-    justification: null,
+    justification: allowance?.reason ?? null,
     created_at: `${date}T12:00:00.000Z`,
     _synthetic: true,
     _countsInTotals: countsInTotals,
     _isWorkDay: isWorkDay,
     _holidayName: holidayName,
+    _allowance: allowance ? { id: allowance.id, reason: allowance.reason } : null,
   };
 }
 
 /**
- * Completa o intervalo com dias sem folha. Linhas reais sempre prevalecem.
- * O modo padrão acrescenta apenas faltas; o modo calendário também inclui
- * feriados, folgas e dias futuros para o Relatório.
+ * Dia abonado com batidas: o abono perdoa só o que faltou. Horas além da
+ * jornada continuam como saldo positivo; o negativo vira zero.
+ */
+function applyAllowanceToRealSheet(sheet: TimeSheet, allowance: CalendarAllowance): TimeSheet {
+  const worked = sheet.total_worked_min ?? 0;
+  const expected = Math.min(sheet.expected_min ?? 0, worked);
+  return {
+    ...sheet,
+    status: 'justified',
+    expected_min: expected,
+    balance_min: worked - expected,
+    justification: allowance.reason,
+    _countsInTotals: true,
+    _allowance: { id: allowance.id, reason: allowance.reason },
+  };
+}
+
+/**
+ * Completa o intervalo com dias sem folha. Linhas reais sempre prevalecem,
+ * exceto pelo abono, que ajusta o saldo do dia. O modo padrão acrescenta
+ * apenas faltas e dias abonados; o modo calendário também inclui feriados,
+ * folgas e dias futuros para o Relatório.
+ *
+ * Precedência no dia sem batida: abono > feriado > folga > futuro > falta.
  */
 export function buildCalendarSheets(params: BuildCalendarSheetsParams): TimeSheet[] {
   const dates = datesInRange(params.startDate, params.endDate);
@@ -94,13 +127,23 @@ export function buildCalendarSheets(params: BuildCalendarSheetsParams): TimeShee
     schedulesByEmployee.set(schedule.employee_id, byWeekday);
   }
 
-  const output: TimeSheet[] = [...params.sheets.map((sheet) => ({
-    ...sheet,
-    _synthetic: false,
-    _countsInTotals: sheet.status !== 'holiday' && sheet.status !== 'day_off',
-    _isWorkDay: (sheet.expected_min ?? 0) > 0,
-    _holidayName: null,
-  }))];
+  const allowanceByKey = new Map<string, CalendarAllowance>();
+  for (const allowance of params.allowances ?? []) {
+    allowanceByKey.set(`${allowance.employee_id}|${allowance.date}`, allowance);
+  }
+
+  const output: TimeSheet[] = [...params.sheets.map((sheet) => {
+    const base: TimeSheet = {
+      ...sheet,
+      _synthetic: false,
+      _countsInTotals: sheet.status !== 'holiday' && sheet.status !== 'day_off',
+      _isWorkDay: (sheet.expected_min ?? 0) > 0,
+      _holidayName: holidayForDate(params.holidays, sheet.date)?.name ?? null,
+      _allowance: null,
+    };
+    const allowance = sheet.employee_id ? allowanceByKey.get(`${sheet.employee_id}|${sheet.date}`) : undefined;
+    return allowance ? applyAllowanceToRealSheet(base, allowance) : base;
+  })];
 
   for (const employee of params.employees) {
     const employeeSchedules = schedulesByEmployee.get(employee.id);
@@ -110,9 +153,14 @@ export function buildCalendarSheets(params: BuildCalendarSheetsParams): TimeShee
 
       const rule = expectedForDay(date, employeeSchedules?.get(weekdayOfDate(date)), params.defaults);
       const holiday = holidayForDate(params.holidays, date);
+      const allowance = allowanceByKey.get(`${employee.id}|${date}`) ?? null;
       let generated: TimeSheet;
 
-      if (holiday && rule.isWorkDay) {
+      if (allowance) {
+        generated = syntheticSheet(
+          params, employee.id, date, 'justified', 0, true, rule.isWorkDay, holiday?.name ?? null, allowance,
+        );
+      } else if (holiday && rule.isWorkDay) {
         generated = syntheticSheet(params, employee.id, date, 'holiday', 0, false, false, holiday.name);
       } else if (!rule.isWorkDay) {
         generated = syntheticSheet(params, employee.id, date, 'day_off', 0, false, false, holiday?.name ?? null);
@@ -122,7 +170,9 @@ export function buildCalendarSheets(params: BuildCalendarSheetsParams): TimeShee
         generated = syntheticSheet(params, employee.id, date, 'missing', rule.expectedMin, true, true);
       }
 
-      if (params.includeCalendarDays || generated.status === 'missing') output.push(generated);
+      if (params.includeCalendarDays || generated.status === 'missing' || generated.status === 'justified') {
+        output.push(generated);
+      }
     }
   }
 

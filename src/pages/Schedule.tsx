@@ -51,7 +51,8 @@ import { FABButton } from '@/components/mobile/FABButton';
 import { useFinancialScheduleEvents } from '@/hooks/useFinancialScheduleEvents';
 import { useOrderAssignees } from '@/hooks/useOrderAssignees';
 import { useCompanySettings } from '@/hooks/useCompanySettings';
-import { getAllHolidays, buildHolidayMap, type Holiday } from '@/utils/holidays';
+import { getAllHolidays, buildHolidayMap, expandCompanyHolidays, mergeHolidayLists, type Holiday } from '@/utils/holidays';
+import { useTimeHolidays } from '@/hooks/useTimeHolidays';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
@@ -311,6 +312,9 @@ export default function Schedule() {
     return true;
   }, []);
 
+  // Feriados cadastrados pela empresa no Controle de Ponto também aparecem aqui.
+  const { companyHolidays } = useTimeHolidays();
+
   const holidayMap = useMemo(() => {
     if (!showHolidays) return {};
     const city = companySettings?.city || '';
@@ -320,8 +324,9 @@ export default function Schedule() {
     // Also get adjacent year if near boundary
     const prevYearHolidays = getAllHolidays(city, state, year - 1);
     const nextYearHolidays = getAllHolidays(city, state, year + 1);
-    return buildHolidayMap([...prevYearHolidays, ...holidays, ...nextYearHolidays]);
-  }, [showHolidays, companySettings?.city, companySettings?.state, currentDate]);
+    const company = expandCompanyHolidays(companyHolidays, [year - 1, year, year + 1]);
+    return buildHolidayMap(mergeHolidayLists(prevYearHolidays, holidays, nextYearHolidays, company));
+  }, [showHolidays, companySettings?.city, companySettings?.state, currentDate, companyHolidays]);
 
   const getAssignees = useOrderAssignees(allProfiles, teamsWithMembers);
 
