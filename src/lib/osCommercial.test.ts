@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getOsBillingTotals, osBillingError, osCommercialError, osCommercialLineTotal, osFieldDraftKey, selectReceiptPayment, type OsReceipt } from './osCommercial';
+import { getOsBillingTotals, osBillingError, osCommercialError, osCommercialLineTotal, osFieldDraftKey, resolveOsDiscount, selectReceiptPayment, type OsReceipt } from './osCommercial';
 import { paymentMethodLabel } from '@/utils/osReceiptPdf';
 describe('documentos comerciais da OS', () => {
   it('calcula linhas em centavos, inclusive quantidades fracionárias', () => {
@@ -48,5 +48,23 @@ describe('total da OS e faturamento legado', () => {
   it('orienta a revisão de vínculo bloqueado sem expor código técnico',()=>{
     expect(osBillingError({code:'OSC04',message:'private_table'})).toContain('Financeiro');
     expect(osBillingError({code:'OSC04',message:'private_table'})).not.toMatch(/OSC04|private_table/);
+  });
+});
+
+describe('resolveOsDiscount', () => {
+  it('converte porcentagem em centavos exatos sobre o valor sem desconto', () => {
+    expect(resolveOsDiscount(1321.93, '10', 'percent')).toBe(132.19);
+    expect(resolveOsDiscount(1321.93, '7,5', 'percent')).toBe(99.14);
+  });
+  it('aceita vírgula e arredonda reais ao centavo', () => {
+    expect(resolveOsDiscount(1000, '21,935', 'amount')).toBe(21.94);
+    expect(resolveOsDiscount(1000, '0', 'amount')).toBe(0);
+  });
+  it('recusa desconto que zera a OS, negativo ou vazio', () => {
+    expect(resolveOsDiscount(1000, '1000', 'amount')).toBeNull();
+    expect(resolveOsDiscount(1000, '100', 'percent')).toBeNull();
+    expect(resolveOsDiscount(1000, '-5', 'amount')).toBeNull();
+    expect(resolveOsDiscount(1000, '', 'amount')).toBeNull();
+    expect(resolveOsDiscount(0, '1', 'amount')).toBeNull();
   });
 });

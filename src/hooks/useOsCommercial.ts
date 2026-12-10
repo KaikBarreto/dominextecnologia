@@ -47,6 +47,27 @@ export function useOsFieldBudget(osId?: string | null) {
     setLocal({ scope, draft: value });
     setSaveError(null);
   }, [scope, query.data, local]);
+  const invalidateCommercial = useCallback(() => Promise.all([
+    ['service-orders'], [SERVICE_ORDER_BUDGET_KEY, osId], [OS_COMMERCIAL_KEY, osId],
+    ['os-revenue-suggested-amount', osId], ['dashboard-stats'],
+  ].map(queryKey => client.invalidateQueries({ queryKey }))), [client, osId]);
+  /**
+   * Desconto do "Faturar OS": o servidor grava no ajuste comercial canônico da
+   * OS (mesmo número de relatório, recibo e Financeiro) e devolve o orçamento.
+   */
+  const setDiscount = useCallback(async (discount: number) => {
+    if (!scope || !osId || !query.data) throw new Error('Orçamento indisponível.');
+    const { data, error } = await rpc(supabase)('set_os_billing_discount', {
+      p_os_id: osId, p_revision: query.data.revision, p_discount: discount });
+    if (error) {
+      // Revisão antiga: traz a versão atual para o usuário conferir.
+      if ((error as { code?: string }).code === 'OSC01') void query.refetch();
+      throw error;
+    }
+    if (scopeRef.current === scope) client.setQueryData(['service-orders', 'field-budget', scope], data);
+    await invalidateCommercial();
+    return data as OsFieldBudget;
+  }, [scope, osId, query, client, invalidateCommercial]);
   const save = useCallback(async () => {
     if (!scope || !osId || inFlight.current) return false;
     const pending = local?.scope === scope ? local.draft : readOsFieldDraft(scope);
@@ -63,16 +84,13 @@ export function useOsFieldBudget(osId?: string | null) {
       if (scopeRef.current !== scope) return true;
       setLocal(null);
       client.setQueryData(['service-orders', 'field-budget', scope], data);
-      await Promise.all([
-        ['service-orders'], [SERVICE_ORDER_BUDGET_KEY, osId], [OS_COMMERCIAL_KEY, osId],
-        ['os-revenue-suggested-amount', osId], ['dashboard-stats'],
-      ].map(queryKey => client.invalidateQueries({ queryKey })));
+      await invalidateCommercial();
       return true;
     } catch (error) {
       if (scopeRef.current === scope) setSaveError({ scope, error });
       return false;
     } finally { inFlight.current = false; if (scopeRef.current === scope) setSavingScope(null); }
-  }, [scope, osId, local, client]);
+  }, [scope, osId, local, client, invalidateCommercial]);
   useEffect(() => {
     const onOnline = () => { void save(); };
     window.addEventListener('online', onOnline);
@@ -88,7 +106,7 @@ export function useOsFieldBudget(osId?: string | null) {
     if (!scope) return;
     localStorage.removeItem(scope); setLocal(null); setSaveError(null);
   };
-  return { ...query, draft, change, save, rebase, discard, refresh: query.refetch,
+  return { ...query, draft, change, save, setDiscount, rebase, discard, refresh: query.refetch,
     saving: savingScope === scope && !!scope, errorSaving: saveError?.scope === scope ? saveError.error : null };
 }
 

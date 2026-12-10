@@ -107,3 +107,29 @@ export function selectReceiptPayment(receipt: OsReceipt, reference: string): OsR
     received_total: receipt.received_total ?? receipt.received,
     is_partial: receipt.is_partial === true || payment.amount < (receipt.source_total ?? receipt.received) };
 }
+
+export type OsDiscountMode = 'amount' | 'percent';
+
+/**
+ * Desconto do faturamento em reais, arredondado ao centavo. `base` é o valor da
+ * OS sem desconto. Devolve `null` quando o valor é inválido ou zeraria a OS
+ * (o servidor aplica a mesma regra).
+ */
+export function resolveOsDiscount(base: number, raw: string, mode: OsDiscountMode): number | null {
+  const text = raw.trim().replace(',', '.');
+  const value = Number(text);
+  if (!text || !Number.isFinite(value) || value < 0 || !(base > 0)) return null;
+  // `toPrecision` remove o ruído binário (21,935 × 100 = 2193,4999…) antes de arredondar.
+  const cents = Math.round(Number((mode === 'percent' ? base * value : value * 100).toPrecision(12)));
+  const amount = cents / 100;
+  return amount < base ? amount : null;
+}
+
+export function osDiscountError(error: unknown) {
+  const { code, message } = (error ?? {}) as { code?: string; message?: string };
+  if (code === 'OSC01') return 'O orçamento mudou em outro aparelho. Os valores foram atualizados; confira e aplique o desconto de novo.';
+  if (code === 'OSC02') return 'Esta OS já foi faturada ou cancelada. Ajuste o valor no Financeiro.';
+  if (code === '42501') return 'Você não tem permissão para dar desconto nesta OS. Peça ao responsável para revisar seu acesso.';
+  if (code === 'OSC03' && message) return message;
+  return 'Não foi possível aplicar o desconto. Confira sua conexão e tente novamente.';
+}

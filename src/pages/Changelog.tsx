@@ -31,6 +31,23 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.47.0',
+    date: '10 de dezembro de 2026',
+    type: 'minor',
+    changes: [
+      {
+        title: 'Desconto na hora de faturar a OS',
+        category: 'recurso',
+        description: 'No Faturar OS, logo acima do total, toque em Adicionar desconto, escolha se é em reais ou em porcentagem e confira o novo total antes de confirmar. Vale em todas as telas onde você fatura a OS: lista de OS, agenda, relatório do serviço e detalhe da OS. O valor com desconto é o mesmo no recibo, no relatório e no Financeiro. Dá para alterar ou remover o desconto até o primeiro recebimento; depois disso, o ajuste é feito pelo Financeiro.',
+      },
+      {
+        title: 'Barra de rolagem não cobre mais os valores',
+        category: 'melhoria',
+        description: 'Nas janelas do sistema no computador, a barra de rolagem ficava colada nos valores alinhados à direita. Agora ela fica afastada do conteúdo.',
+      },
+    ],
+  },
+  {
     version: '1.46.0',
     date: '10 de dezembro de 2026',
     type: 'minor',

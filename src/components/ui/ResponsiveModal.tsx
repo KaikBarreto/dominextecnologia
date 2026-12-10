@@ -206,7 +206,10 @@ export function ResponsiveModal({
               {description ? <DialogDescription className={cn(density === 'compact' && 'text-xs')}>{description}</DialogDescription> : null}
             </DialogHeader>
           )}
-          <div className={cn('min-h-0 flex-1 overflow-y-auto', fullScreen && 'px-4 pb-5 pt-0 sm:px-10 sm:pb-6', bodyClassName)}>{children}</div>
+          {/* Fora da tela cheia, a área rolável avança sobre o padding direito
+              do modal: a barra fica no respiro lateral e não encosta nos
+              valores alinhados à direita (relato do CEO em 10/12/2026). */}
+          <div className={cn('min-h-0 flex-1 overflow-y-auto', fullScreen ? 'px-4 pb-5 pt-0 sm:px-10 sm:pb-6' : '-mr-4 pr-4', bodyClassName)}>{children}</div>
           {fullScreen && floatingContent && footerHeight !== null ? (
             <div data-fullscreen-floating className="pointer-events-none absolute inset-x-0 z-30 flex justify-center px-4" style={{ bottom: footerHeight + 16 }}>
               <div className="pointer-events-auto w-full max-w-3xl motion-safe:animate-in motion-safe:slide-in-from-bottom-3 motion-safe:fade-in duration-200">{floatingContent}</div>

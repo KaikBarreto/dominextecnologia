@@ -15,6 +15,7 @@ import { localizeAppPath } from '@/lib/i18n/appRouteSlugs';
 import type { OsRevenueContext } from '@/hooks/useOsFinishRevenuePrompt';
 import { OsFieldBudgetEditor } from './OsFieldBudgetEditor';
 import { OsCommercialSummary } from '@/components/technician/OsCommercialSummary';
+import { OsBillingDiscount } from './OsBillingDiscount';
 import { OsReceiptDialog } from './OsReceiptDialog';
 
 export function OsManualBillingDialog({ open, onOpenChange, context, onReceived }: {
@@ -31,6 +32,8 @@ export function OsManualBillingDialog({ open, onOpenChange, context, onReceived 
   const [parent, setParent] = useState<NonNullable<typeof billing.data>[number] | undefined>();
   const [paymentTotal, setPaymentTotal] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  // Desconto aberto ou salvando: faturar agora usaria o total sem o desconto.
+  const [discountBusy, setDiscountBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   useEffect(() => { if (open) { setReceiving(false); setEditorOpen(false); setReceiptOpen(false); setParent(undefined); setPaymentTotal(null); setError(null); setManualTotal(''); setDueDate(todayInTz(timezone)); } }, [open, context.serviceOrderId, timezone]);
   const total = budget.data?.total > 0 ? budget.data.total : Number(manualTotal);
@@ -59,7 +62,8 @@ export function OsManualBillingDialog({ open, onOpenChange, context, onReceived 
         {(budget.isPending || billing.isPending) && <p role="status">Conferindo orçamento e recebimentos…</p>}
         {(budget.isError || billing.isError) && <NoticeBanner variant="warning">Não foi possível carregar os valores. <button className="underline" onClick={() => { void budget.refresh(); void billing.refetch(); }}>Tentar novamente</button></NoticeBanner>}
         {budget.data && <>
-          {!billing.data?.length && (budget.data.items.length > 0 ? <OsCommercialSummary summary={{ items: budget.data.items, total: budget.data.total, adjustment: budget.data.adjustment, currency }} /> : <div className="space-y-2"><Label htmlFor="os-billing-total">Valor total do serviço ({currency === 'BRL' ? 'R$' : currency})</Label><Input id="os-billing-total" type="number" min="0.01" step="0.01" value={budget.data.total > 0 ? budget.data.total : manualTotal} disabled={budget.data.total > 0 || !budget.data.can_price || saving} onChange={e => setManualTotal(e.target.value)} className="h-12 text-base" />{!budget.data.total && !budget.data.can_price && <p className="text-sm text-muted-foreground">Para informar o valor inicial, solicite a permissão de alterar preços da OS.</p>}</div>)}
+          {!billing.data?.length && (budget.data.items.length > 0 ? <OsCommercialSummary summary={{ items: budget.data.items, total: budget.data.total, adjustment: budget.data.adjustment, currency }}
+            adjustmentSlot={ready && !budget.data.is_billed ? <OsBillingDiscount total={budget.data.total} adjustment={budget.data.adjustment} currency={currency} disabled={saving} onApply={budget.setDiscount} onBusyChange={setDiscountBusy} /> : undefined} /> : <div className="space-y-2"><Label htmlFor="os-billing-total">Valor total do serviço ({currency === 'BRL' ? 'R$' : currency})</Label><Input id="os-billing-total" type="number" min="0.01" step="0.01" value={budget.data.total > 0 ? budget.data.total : manualTotal} disabled={budget.data.total > 0 || !budget.data.can_price || saving} onChange={e => setManualTotal(e.target.value)} className="h-12 text-base" />{!budget.data.total && !budget.data.can_price && <p className="text-sm text-muted-foreground">Para informar o valor inicial, solicite a permissão de alterar preços da OS.</p>}</div>)}
           {!billing.isPending && !billing.data?.length && <Button variant="outline" onClick={() => setEditorOpen(true)}>Conferir ou lançar serviços e produtos</Button>}
           {budget.draft && <NoticeBanner variant="warning">Há um orçamento guardado neste aparelho. Confira e salve os itens antes de faturar. <button type="button" className="underline" onClick={() => setEditorOpen(true)}>Conferir alterações locais</button></NoticeBanner>}
         </>}
@@ -93,7 +97,7 @@ export function OsManualBillingDialog({ open, onOpenChange, context, onReceived 
         </section> : ready && <>
           <div className="space-y-2"><Label htmlFor="os-billing-due-date">Vencimento do saldo</Label><DatePicker id="os-billing-due-date" value={dueDate} onValueChange={setDueDate} /></div>
           <p className="text-sm text-muted-foreground">O total vira uma conta a receber. Você pode receber uma parte agora e lançar os próximos pagamentos nesta mesma OS.</p>
-          <div className="flex flex-col gap-3 sm:flex-row"><Button className="h-12 flex-1" disabled={saving || !(total > 0)} onClick={() => { setParent(undefined); setPaymentTotal(total); setReceiving(true); }}>Receber agora · total ou parcial</Button><Button className="h-12" variant="outline" disabled={saving || !(total > 0)} onClick={() => void commit(null)}>{saving ? 'Salvando…' : 'Lançar a receber'}</Button></div>
+          <div className="flex flex-col gap-3 sm:flex-row"><Button className="h-12 flex-1" disabled={saving || discountBusy || !(total > 0)} onClick={() => { setParent(undefined); setPaymentTotal(total); setReceiving(true); }}>Receber agora · total ou parcial</Button><Button className="h-12" variant="outline" disabled={saving || discountBusy || !(total > 0)} onClick={() => void commit(null)}>{saving ? 'Salvando…' : 'Lançar a receber'}</Button></div>
         </>}
         {!!billing.data?.length && !!budget.data?.items.length && <OsCommercialSummary summary={{ items: budget.data.items, total: budget.data.total, adjustment: budget.data.adjustment, currency }} />}
         {!!error && <NoticeBanner variant="warning">{osBillingError(error)}</NoticeBanner>}
