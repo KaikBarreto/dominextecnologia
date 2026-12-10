@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.45.5";
+export const APP_VERSION = "1.45.6";
 
 export const VERSION_NOTES =
-  "Notas fiscais por mais de um CNPJ: cada CNPJ tem seu certificado, impostos e numeração, e na hora de emitir você escolhe por qual CNPJ a nota sai. Duas configurações fiscais estão inclusas no plano e cada adicional custa R$ 100 por mês.";
+  "Conflito de agenda mais claro: ao criar uma OS num horário ocupado, o aviso agora diz qual técnico já tem atendimento e em qual OS. A OS também não é mais criada sem responsável quando um técnico adicional está ocupado.";

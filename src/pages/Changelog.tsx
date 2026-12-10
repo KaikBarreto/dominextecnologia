@@ -31,6 +31,23 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.45.6',
+    date: '10 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Aviso de conflito de agenda diz quem está ocupado',
+        category: 'correcao',
+        description: 'Ao criar uma OS num horário em que um dos técnicos marcados já tem atendimento, o aviso agora mostra o nome do técnico, a OS e o horário dela. Assim fica fácil perceber quando o técnico anterior continuou marcado junto com o novo e desmarcá-lo.',
+      },
+      {
+        title: 'OS não fica mais sem responsável',
+        category: 'correcao',
+        description: 'Quando um técnico adicional da OS já estava ocupado no horário, a OS era criada sem nenhum responsável. Agora o sistema avisa antes de criar, para você ajustar o horário ou os técnicos.',
+      },
+    ],
+  },
+  {
     version: '1.45.5',
     date: '10 de dezembro de 2026',
     type: 'patch',

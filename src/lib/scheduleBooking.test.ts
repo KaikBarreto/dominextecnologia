@@ -1,15 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { rpcMock } = vi.hoisted(() => ({
+const { rpcMock, ordersResult } = vi.hoisted(() => ({
   rpcMock: vi.fn(),
+  ordersResult: { data: [] as unknown[], error: null as unknown },
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: { rpc: rpcMock },
-}));
+vi.mock('@/integrations/supabase/client', () => {
+  const query: Record<string, unknown> = {};
+  for (const method of ['select', 'eq', 'in', 'gte', 'lte']) query[method] = () => query;
+  query.limit = () => Promise.resolve(ordersResult);
+  return { supabase: { rpc: rpcMock, from: () => query } };
+});
 
 import {
   bookServiceOrderSchedule,
+  findScheduleConflicts,
   ScheduleConflictError,
 } from './scheduleBooking';
 
@@ -101,5 +106,70 @@ describe('scheduleBooking', () => {
       duration_minutes: 60,
       timezone: 'America/Sao_Paulo',
     })).rejects.toBeInstanceOf(ScheduleConflictError);
+  });
+});
+
+describe('findScheduleConflicts', () => {
+  const resources = [
+    { user_id: 'douglas', name: 'Douglas' },
+    { user_id: 'jachson', name: 'Jachson' },
+  ];
+
+  beforeEach(() => {
+    ordersResult.error = null;
+    ordersResult.data = [
+      { id: 'os-1291', order_number: 1291, scheduled_date: '2026-12-10', scheduled_time: '09:00:00',
+        duration_minutes: 60, schedule_plan: [], technician_id: 'douglas', service_order_assignees: [] },
+      { id: 'os-1292', order_number: 1292, scheduled_date: '2026-12-10', scheduled_time: '10:00:00',
+        duration_minutes: 120, schedule_plan: [], technician_id: 'jachson', service_order_assignees: [] },
+    ];
+  });
+
+  it('aponta o técnico que ficou marcado junto com o novo', async () => {
+    const conflicts = await findScheduleConflicts({
+      companyId: 'c1',
+      slots: [{ date: '2026-12-10', time: '09:30', duration_minutes: 30 }],
+      resources,
+    });
+
+    expect(conflicts).toEqual([
+      expect.objectContaining({ order_number: 1291, assignee_names: ['Douglas'], scheduled_time: '09:00:00' }),
+    ]);
+  });
+
+  it('não acusa horário encostado nem a própria OS em edição', async () => {
+    expect(await findScheduleConflicts({
+      companyId: 'c1',
+      slots: [{ date: '2026-12-10', time: '10:00', duration_minutes: 30 }],
+      resources: [resources[0]],
+    })).toEqual([]);
+
+    expect(await findScheduleConflicts({
+      companyId: 'c1',
+      slots: [{ date: '2026-12-10', time: '09:30', duration_minutes: 30 }],
+      resources: [resources[0]],
+      excludeServiceOrderId: 'os-1291',
+    })).toEqual([]);
+  });
+
+  it('considera responsável adicional e os dias de uma OS de vários dias', async () => {
+    ordersResult.data = [
+      { id: 'os-9', order_number: 9, scheduled_date: '2026-12-09', scheduled_time: '08:00:00', duration_minutes: 60,
+        schedule_plan: [
+          { date: '2026-12-09', time: '08:00', duration_minutes: 60 },
+          { date: '2026-12-10', time: '14:00', duration_minutes: 60 },
+        ],
+        technician_id: 'outro', service_order_assignees: [{ user_id: 'jachson' }] },
+    ];
+
+    const conflicts = await findScheduleConflicts({
+      companyId: 'c1',
+      slots: [{ date: '2026-12-10', time: '14:30', duration_minutes: 60 }],
+      resources,
+    });
+
+    expect(conflicts).toEqual([
+      expect.objectContaining({ order_number: 9, assignee_names: ['Jachson'], scheduled_date: '2026-12-10' }),
+    ]);
   });
 });

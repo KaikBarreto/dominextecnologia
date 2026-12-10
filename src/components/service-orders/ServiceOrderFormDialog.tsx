@@ -98,8 +98,11 @@ import { ServiceOrderSchedulePlanner } from '@/components/service-orders/Service
 import { ScheduleConflictDialog } from '@/components/schedule/ScheduleConflictDialog';
 import { useCompanySettings } from '@/hooks/useCompanySettings';
 import {
+  findScheduleConflicts,
   isScheduleConflictError,
+  normalizeScheduleBookingError,
   type ScheduleConflictItem,
+  type ScheduleConflictResource,
 } from '@/lib/scheduleBooking';
 import {
   ServiceOrderFormStepper,
@@ -949,8 +952,44 @@ export function ServiceOrderFormDialog({
         } as any, ['technician_id', 'team_id', 'customer_id', 'equipment_id', 'service_type_id', 'form_template_id']);
       });
 
+      const seriesSlots = (inserts as Array<{
+        schedule_plan?: ServiceOrderScheduleSlot[] | null;
+        scheduled_date?: string | null;
+        scheduled_time?: string | null;
+        duration_minutes?: number | null;
+      }>).flatMap((row) => (
+        row.schedule_plan?.length
+          ? row.schedule_plan
+          : row.scheduled_date && row.scheduled_time
+            ? [{ date: row.scheduled_date, time: row.scheduled_time, duration_minutes: Number(row.duration_minutes) || 0 }]
+            : []
+      ));
+      const extraSeriesConflicts = await lookupScheduleConflicts(
+        seriesSlots,
+        resourcesNotCheckedOnInsert({ techId, teamId }),
+      );
+      if (!currentSession()) return;
+      if (extraSeriesConflicts.length > 0) {
+        editToast({
+          variant: 'destructive',
+          title: t.scheduleConflictTitle,
+          description: describeScheduleConflicts(extraSeriesConflicts) ?? undefined,
+        });
+        return;
+      }
+
       const { data: created, error } = await supabase.from('service_orders').insert(inserts as any).select('id');
       if (!currentSession()) return;
+      if (error && isScheduleConflictError(normalizeScheduleBookingError(error))) {
+        const seriesConflicts = await lookupScheduleConflicts(seriesSlots, assigneeResources());
+        if (!currentSession()) return;
+        editToast({
+          variant: 'destructive',
+          title: t.scheduleConflictTitle,
+          description: describeScheduleConflicts(seriesConflicts) ?? getErrorMessage(error),
+        });
+        return;
+      }
       if (error) {
         editToast({ variant: 'destructive', title: t.toastErrorRecurring, description: getErrorMessage(normalizeServiceOrderNumberError(error)) });
         if (['OSN02', 'OSN03'].includes(error.code)) { setNumberSaveError('Confira a reserva do número antes de tentar novamente.'); void numberReservation.retry(); }
@@ -1034,23 +1073,42 @@ export function ServiceOrderFormDialog({
       // Sem defaultStatus, omitimos pra o backend usar o default do schema.
       ...(defaultStatus ? { status: defaultStatus } : {}),
     };
+    const reportScheduleConflict = (conflicts: ScheduleConflictItem[], fallback?: string) => {
+      if (allowScheduleConflicts) {
+        setPendingScheduleConflict({
+          data: cleanedData as Record<string, unknown>,
+          conflicts,
+        });
+      } else {
+        editToast({
+          variant: 'destructive',
+          title: t.scheduleConflictTitle,
+          description: describeScheduleConflicts(conflicts) ?? fallback,
+        });
+      }
+    };
+    // Equipe tem precedência no hook: com equipe, o servidor confere os
+    // membros dela; sem equipe, confere o primeiro técnico.
+    const singleSlots = scheduleSlotsOf(data);
+    const extraConflicts = await lookupScheduleConflicts(
+      singleSlots,
+      resourcesNotCheckedOnInsert({ techId: teamId ? undefined : techId, teamId }),
+    );
+    if (!currentSession()) return;
+    if (extraConflicts.length > 0) {
+      reportScheduleConflict(extraConflicts);
+      return;
+    }
     try {
       await onSubmit(cleanedData);
     } catch (error) {
       if (!currentSession()) return;
       if (isScheduleConflictError(error)) {
-        if (allowScheduleConflicts) {
-          setPendingScheduleConflict({
-            data: cleanedData as Record<string, unknown>,
-            conflicts: error.conflicts,
-          });
-        } else {
-          editToast({
-            variant: 'destructive',
-            title: 'Conflito de agenda',
-            description: error.message,
-          });
-        }
+        const conflicts = error.conflicts.length > 0
+          ? error.conflicts
+          : await lookupScheduleConflicts(singleSlots, assigneeResources());
+        if (!currentSession()) return;
+        reportScheduleConflict(conflicts, error.message);
         return;
       }
       const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
@@ -1066,6 +1124,69 @@ export function ServiceOrderFormDialog({
     draft.clearDraft();
     form.reset();
     onOpenChange(false);
+  };
+
+  // O servidor só responde "conflito"; sem dizer QUEM está ocupado, o usuário
+  // troca o técnico mas deixa o anterior marcado (a seleção é múltipla e o
+  // primeiro marcado vira o responsável principal) e o erro parece sem motivo.
+  const scheduleSlotsOf = (data: ServiceOrderFormData): ServiceOrderScheduleSlot[] => (
+    data.schedule_plan?.length
+      ? data.schedule_plan.filter((slot): slot is ServiceOrderScheduleSlot =>
+          Boolean(slot.date && slot.time && slot.duration_minutes))
+      : data.scheduled_date && data.scheduled_time
+        ? [{ date: data.scheduled_date, time: data.scheduled_time, duration_minutes: Number(data.duration_minutes) || 0 }]
+        : []
+  );
+
+  const teamMemberIds = (teamId: string) =>
+    teamsWithMembers.find((team) => team.id === teamId)?.members.map((m) => m.user_id) ?? [];
+
+  const assigneeResources = (): ScheduleConflictResource[] => {
+    const ids = new Set(selectedAssigneeUserIds);
+    selectedAssigneeTeamIds.forEach((teamId) => teamMemberIds(teamId).forEach((id) => ids.add(id)));
+    return [...ids].map((id) => ({
+      user_id: id,
+      name: technicians?.find((tech) => tech.user_id === id)?.full_name || t.labelAssignees,
+    }));
+  };
+
+  // A trigger da OS confere técnico/equipe no INSERT, mas os co-responsáveis
+  // entram depois; se um deles estiver ocupado, a OS nascia sem NENHUM
+  // responsável. Esses são conferidos antes de criar.
+  const resourcesNotCheckedOnInsert = ({ techId, teamId }: { techId?: string; teamId?: string }) => {
+    const checked = new Set<string>(teamId ? teamMemberIds(teamId) : []);
+    if (techId) checked.add(techId);
+    return assigneeResources().filter((resource) => !checked.has(resource.user_id));
+  };
+
+  const lookupScheduleConflicts = async (
+    slots: ServiceOrderScheduleSlot[],
+    resources: ScheduleConflictResource[],
+  ): Promise<ScheduleConflictItem[]> => {
+    const companyId = profile?.company_id;
+    if (!companyId || slots.length === 0 || resources.length === 0) return [];
+    try {
+      return await findScheduleConflicts({
+        companyId,
+        slots,
+        resources,
+        excludeServiceOrderId: isEditing ? serviceOrder?.id ?? null : null,
+      });
+    } catch (lookupError) {
+      // A consulta só explica/antecipa; a decisão continua no servidor.
+      console.error('Error looking up schedule conflicts:', lookupError);
+      return [];
+    }
+  };
+
+  const describeScheduleConflicts = (conflicts: ScheduleConflictItem[]): string | null => {
+    if (conflicts.length === 0) return null;
+    const lines = conflicts.slice(0, 3).map((conflict) => t.scheduleConflictBusy
+      .replace('{names}', (conflict.assignee_names ?? []).join(', '))
+      .replace('{number}', String(conflict.order_number ?? ''))
+      .replace('{date}', conflict.scheduled_date ? formatDate(conflict.scheduled_date, locale, timezone) : '')
+      .replace('{time}', conflict.scheduled_time?.slice(0, 5) ?? ''));
+    return `${lines.join(' ')} ${t.scheduleConflictHint}`;
   };
 
   const handleScheduleConflictOverride = async (reason: string) => {
