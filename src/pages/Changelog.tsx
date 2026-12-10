@@ -31,9 +31,9 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
-    version: '1.47.0',
+    version: '1.45.3',
     date: '10 de dezembro de 2026',
-    type: 'minor',
+    type: 'patch',
     changes: [
       {
         title: 'Desconto na hora de faturar a OS',
@@ -48,9 +48,9 @@ export const changelog: ChangelogEntry[] = [
     ],
   },
   {
-    version: '1.46.0',
+    version: '1.45.2',
     date: '10 de dezembro de 2026',
-    type: 'minor',
+    type: 'patch',
     changes: [
       {
         title: 'Aviso de OS reagendada no WhatsApp',
