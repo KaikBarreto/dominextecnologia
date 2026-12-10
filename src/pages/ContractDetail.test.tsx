@@ -512,7 +512,7 @@ describe('ContractDetail — renovação atômica com recuperação de conflito'
     expect(textarea).toBeTruthy();
     changeTextarea(textarea, reason);
 
-    const authorize = qAll('button').find(button => /autorizar conflito/i.test(button.textContent || ''));
+    const authorize = qAll('button').find(button => /marcar mesmo assim/i.test(button.textContent || ''));
     expect(authorize).toBeTruthy();
     expect((authorize as HTMLButtonElement).disabled).toBe(false);
     await clickAsync(authorize!);
@@ -525,7 +525,8 @@ describe('ContractDetail — renovação atômica com recuperação de conflito'
     expect(document.body.textContent).not.toMatch(/conflito de agenda/i);
   });
 
-  it('não oferece autorização quando a política da empresa bloqueia conflitos', async () => {
+  it('não oferece autorização quando a empresa optou por bloquear conflitos', async () => {
+    companySettingsMock = { allow_schedule_conflicts: false };
     const { ScheduleConflictError } = await import('@/lib/scheduleBooking');
     renewContractMutateAsync.mockRejectedValueOnce(new ScheduleConflictError());
 
@@ -533,8 +534,30 @@ describe('ContractDetail — renovação atômica com recuperação de conflito'
     click(qAll('button').find(button => /renovar \/ estender/i.test(button.textContent || ''))!);
     await clickAsync(qAll('button').find(button => /renovar \+12 meses/i.test(button.textContent || ''))!);
 
-    expect(document.body.textContent).toMatch(/empresa não permite agendamentos conflitantes/i);
-    expect(qAll('button').some(button => /autorizar conflito/i.test(button.textContent || ''))).toBe(false);
+    expect(document.body.textContent).toMatch(/empresa bloqueia horários sobrepostos/i);
+    expect(qAll('button').some(button => /marcar mesmo assim/i.test(button.textContent || ''))).toBe(false);
+  });
+
+  it('por padrão deixa confirmar o conflito sem justificativa, registrando um texto de auditoria', async () => {
+    const { ScheduleConflictError } = await import('@/lib/scheduleBooking');
+    renewContractMutateAsync
+      .mockRejectedValueOnce(new ScheduleConflictError())
+      .mockResolvedValueOnce(undefined);
+
+    mount();
+    click(qAll('button').find(button => /renovar \/ estender/i.test(button.textContent || ''))!);
+    await clickAsync(qAll('button').find(button => /renovar \+12 meses/i.test(button.textContent || ''))!);
+
+    const confirm = qAll('button').find(button => /marcar mesmo assim/i.test(button.textContent || ''));
+    expect(confirm).toBeTruthy();
+    expect((confirm as HTMLButtonElement).disabled).toBe(false);
+    await clickAsync(confirm!);
+
+    expect(renewContractMutateAsync).toHaveBeenNthCalledWith(2, {
+      id: 'contract-1',
+      extraMonths: 12,
+      overrideReason: 'Conflito de agenda confirmado pelo usuário',
+    });
   });
 });
 

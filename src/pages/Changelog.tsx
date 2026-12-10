@@ -31,6 +31,23 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.45.7',
+    date: '10 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Horários sobrepostos liberados, com aviso',
+        category: 'melhoria',
+        description: 'Ao marcar uma OS num horário em que o técnico já tem atendimento, o sistema mostra qual OS está no caminho e deixa você confirmar com "Marcar mesmo assim". A justificativa agora é opcional, e fica registrado quem confirmou.',
+      },
+      {
+        title: 'Opção para bloquear horários sobrepostos',
+        category: 'melhoria',
+        description: 'Quem prefere impedir dois atendimentos no mesmo horário para o mesmo técnico liga "Bloquear agendamentos conflitantes" em Configurações, aba Usabilidade, na parte Agenda.',
+      },
+    ],
+  },
+  {
     version: '1.45.6',
     date: '10 de dezembro de 2026',
     type: 'patch',

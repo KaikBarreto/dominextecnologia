@@ -12,7 +12,12 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import type { ScheduleConflictItem } from '@/lib/scheduleBooking';
+import { useAppLocaleContext } from '@/contexts/AppLocaleContext';
+import { MESSAGES } from '@/lib/i18n/messages';
+import { formatDate } from '@/lib/format';
+import { buildScheduleOverrideReason, type ScheduleConflictItem } from '@/lib/scheduleBooking';
+
+const MAX_REASON_LENGTH = 500;
 
 interface ScheduleConflictDialogProps {
   open: boolean;
@@ -31,6 +36,8 @@ export function ScheduleConflictDialog({
   onCancel,
   onOverride,
 }: ScheduleConflictDialogProps) {
+  const { locale, timezone } = useAppLocaleContext();
+  const t = MESSAGES[locale].app.schedule.conflictDialog;
   const [reason, setReason] = useState('');
 
   useEffect(() => {
@@ -38,10 +45,13 @@ export function ScheduleConflictDialog({
   }, [open]);
 
   const conflictLabels = conflicts.slice(0, 3).map((conflict) => {
-    const number = conflict.order_number ? `OS #${conflict.order_number}` : 'Outro atendimento';
+    const number = conflict.order_number ? `OS #${conflict.order_number}` : t.otherService;
     const names = conflict.assignee_names?.join(', ');
+    const date = conflict.scheduled_date
+      ? formatDate(conflict.scheduled_date, locale, timezone, { year: undefined })
+      : null;
     const time = conflict.scheduled_time?.slice(0, 5);
-    return [number, names, time].filter(Boolean).join(' · ');
+    return [number, names, [date, time].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
   });
 
   return (
@@ -50,11 +60,9 @@ export function ScheduleConflictDialog({
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-amber-500" />
-            Conflito de agenda
+            {t.title}
           </AlertDialogTitle>
-          <AlertDialogDescription>
-            Já existe outro atendimento nesse horário para um dos responsáveis.
-          </AlertDialogDescription>
+          <AlertDialogDescription>{t.description}</AlertDialogDescription>
         </AlertDialogHeader>
 
         {conflictLabels.length > 0 && (
@@ -65,34 +73,33 @@ export function ScheduleConflictDialog({
 
         {canOverride ? (
           <div className="space-y-2">
-            <Label htmlFor="schedule-conflict-reason">Justificativa obrigatória</Label>
+            <Label htmlFor="schedule-conflict-reason">{t.reasonLabel}</Label>
             <Textarea
               id="schedule-conflict-reason"
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              placeholder="Explique por que os atendimentos podem ficar no mesmo horário."
+              placeholder={t.reasonPlaceholder}
+              maxLength={MAX_REASON_LENGTH}
               disabled={isLoading}
             />
-            <p className="text-xs text-muted-foreground">A autorização e a justificativa serão registradas para auditoria.</p>
+            <p className="text-xs text-muted-foreground">{t.auditNote}</p>
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            A empresa não permite agendamentos conflitantes. Ative essa opção em Configurações → Usabilidade → Agenda ou escolha outro horário/responsável.
-          </p>
+          <p className="text-sm text-muted-foreground">{t.blocked}</p>
         )}
 
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isLoading} onClick={onCancel}>Voltar</AlertDialogCancel>
+          <AlertDialogCancel disabled={isLoading} onClick={onCancel}>{t.back}</AlertDialogCancel>
           {canOverride && (
             <AlertDialogAction
-              disabled={isLoading || reason.trim().length < 10}
+              disabled={isLoading}
               onClick={(event) => {
                 event.preventDefault();
-                onOverride(reason.trim());
+                onOverride(buildScheduleOverrideReason(reason, t));
               }}
             >
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Autorizar conflito
+              {t.confirm}
             </AlertDialogAction>
           )}
         </AlertDialogFooter>

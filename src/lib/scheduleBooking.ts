@@ -52,6 +52,21 @@ export function normalizeScheduleBookingError(error: unknown): unknown {
   return error;
 }
 
+// O servidor exige 10 a 1000 caracteres para registrar a confirmação na
+// auditoria. Para o usuário a justificativa é opcional: completamos o texto.
+const MIN_OVERRIDE_REASON_LENGTH = 10;
+const MAX_OVERRIDE_REASON_LENGTH = 500;
+
+export function buildScheduleOverrideReason(
+  typed: string,
+  defaults: { defaultReason: string; defaultReasonPrefix: string },
+): string {
+  const reason = typed.trim().slice(0, MAX_OVERRIDE_REASON_LENGTH);
+  if (reason.length >= MIN_OVERRIDE_REASON_LENGTH) return reason;
+  if (reason.length === 0) return defaults.defaultReason;
+  return `${defaults.defaultReasonPrefix}: ${reason}`;
+}
+
 function assertOverrideReason(input: ScheduleBookingOverride) {
   if (input.schedule_override && (input.schedule_override_reason?.trim().length ?? 0) < 10) {
     throw new Error('A justificativa do conflito deve ter pelo menos 10 caracteres.');

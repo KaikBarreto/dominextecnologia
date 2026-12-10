@@ -201,7 +201,7 @@ export function ServiceOrderFormDialog({
   const { teams, teamsWithMembers } = useTeams();
   const { settings: npsSettings } = useNpsSettings();
   const { settings: companySettings } = useCompanySettings();
-  const allowScheduleConflicts = companySettings?.allow_schedule_conflicts === true;
+  const allowScheduleConflicts = companySettings?.allow_schedule_conflicts !== false;
   const isEditing = !!serviceOrder;
   const [step, setStep] = useState(0);
   const [maxStepReached, setMaxStepReached] = useState(0);

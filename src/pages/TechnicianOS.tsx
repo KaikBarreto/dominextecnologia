@@ -834,7 +834,7 @@ function TechnicianOSInner() {
   // botão nem aparece offline (a edição de escopo exige internet no v1).
   const canEditarOsCampo = isAdminOrGestor() || hasPermission('fn:editar_os_campo');
   const canEditScheduleInOs = isAdminOrGestor() || hasPermission('fn:edit_os');
-  const allowScheduleConflicts = settings?.allow_schedule_conflicts === true;
+  const allowScheduleConflicts = settings?.allow_schedule_conflicts !== false;
   const showEditScopeAction = canEditarOsCampo && !isPmocOrder;
 
   // "Consumir do estoque" no menu de mais-ações (v1.22.0).

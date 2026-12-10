@@ -5336,7 +5336,7 @@ export function ContractFormDialog({ open, onOpenChange, onCreated, editContract
     <ScheduleConflictDialog
       open={showScheduleConflict}
       conflicts={[]}
-      canOverride={companySettings?.allow_schedule_conflicts === true}
+      canOverride={companySettings?.allow_schedule_conflicts !== false}
       isLoading={submittingConflictOverride}
       onCancel={() => setShowScheduleConflict(false)}
       onOverride={handleScheduleConflictOverride}

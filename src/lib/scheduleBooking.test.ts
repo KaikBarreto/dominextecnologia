@@ -14,6 +14,7 @@ vi.mock('@/integrations/supabase/client', () => {
 
 import {
   bookServiceOrderSchedule,
+  buildScheduleOverrideReason,
   findScheduleConflicts,
   ScheduleConflictError,
 } from './scheduleBooking';
@@ -171,5 +172,20 @@ describe('findScheduleConflicts', () => {
     expect(conflicts).toEqual([
       expect.objectContaining({ order_number: 9, assignee_names: ['Jachson'], scheduled_date: '2026-12-10' }),
     ]);
+  });
+});
+
+describe('buildScheduleOverrideReason', () => {
+  const defaults = { defaultReason: 'Conflito de agenda confirmado pelo usuário', defaultReasonPrefix: 'Conflito confirmado' };
+
+  it('aceita confirmar sem justificativa e completa textos curtos para a auditoria', () => {
+    expect(buildScheduleOverrideReason('   ', defaults)).toBe(defaults.defaultReason);
+    expect(buildScheduleOverrideReason('A', defaults)).toBe('Conflito confirmado: A');
+    expect(buildScheduleOverrideReason('Reagendada', defaults)).toBe('Reagendada');
+    for (const typed of ['', 'A', 'ok', 'x'.repeat(2000)]) {
+      const reason = buildScheduleOverrideReason(typed, defaults);
+      expect(reason.length).toBeGreaterThanOrEqual(10);
+      expect(reason.length).toBeLessThanOrEqual(1000);
+    }
   });
 });

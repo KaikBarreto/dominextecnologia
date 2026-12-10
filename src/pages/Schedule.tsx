@@ -119,7 +119,7 @@ export default function Schedule() {
   const canDeleteOS = isAdminOrGestor() || hasPermission('fn:delete_os');
   // Politica da empresa, não permissão individual. O servidor repete a mesma
   // decisão e ainda exige a permissão normal de criar/editar a OS.
-  const allowScheduleConflicts = companySettings?.allow_schedule_conflicts === true;
+  const allowScheduleConflicts = companySettings?.allow_schedule_conflicts !== false;
   // Aviso financeiro na agenda apaga LANÇAMENTO (financial_transactions), não OS
   // — logo, `fn:delete_finance`, não `fn:delete_os`.
   // Espelha `public.can_delete_finance` (RLS de DELETE em financial_transactions):

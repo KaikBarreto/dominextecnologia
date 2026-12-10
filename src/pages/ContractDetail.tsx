@@ -3647,7 +3647,7 @@ export default function ContractDetail() {
       <ScheduleConflictDialog
         open={renewalConflict !== null}
         conflicts={renewalConflict?.conflicts ?? []}
-        canOverride={companySettings?.allow_schedule_conflicts === true}
+        canOverride={companySettings?.allow_schedule_conflicts !== false}
         isLoading={isRenewing}
         onCancel={() => setRenewalConflict(null)}
         onOverride={(reason) => handleRenewContract(reason)}

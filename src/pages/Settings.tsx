@@ -747,11 +747,12 @@ function AdministrativeSettings() {
     );
   };
 
-  // Politica da EMPRESA. O backend usa o mesmo campo para autorizar (ou negar)
-  // a justificativa de conflito; desligado/ausente falha fechado.
-  const handleToggleScheduleConflicts = (checked: boolean) => {
+  // Politica da EMPRESA. O switch mostra "Bloquear conflitos" (opt-in), entao
+  // grava o inverso: ligado = allow_schedule_conflicts false. O backend usa o
+  // mesmo campo para autorizar (ou negar) a confirmacao de conflito.
+  const handleToggleScheduleConflicts = (blockConflicts: boolean) => {
     updateSettings.mutate(
-      { allow_schedule_conflicts: checked },
+      { allow_schedule_conflicts: !blockConflicts },
       { onSuccess: () => toast({ title: t.usability.preferenceSaved }) }
     );
   };
@@ -1777,7 +1778,7 @@ function AdministrativeSettings() {
                               <Switch
                                 checked={item.key === 'osStockConsumptionEnabled'
                                   ? !!settings?.os_stock_consumption_enabled
-                                  : !!settings?.allow_schedule_conflicts}
+                                  : settings?.allow_schedule_conflicts === false}
                                 disabled={!canSaveSettings || updateSettings.isPending}
                                 onCheckedChange={item.key === 'osStockConsumptionEnabled'
                                   ? handleToggleStockConsumption

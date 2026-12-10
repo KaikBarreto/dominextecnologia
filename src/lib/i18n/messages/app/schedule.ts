@@ -15,6 +15,19 @@ export const schedule = {
       subtitle: 'Visualize e gerencie os agendamentos de ordens de serviço',
       subtitleMobile: 'Gerencie suas tarefas e compromissos',
     },
+    conflictDialog: {
+      title: 'Conflito de agenda',
+      description: 'Já existe outro atendimento nesse horário para um dos responsáveis.',
+      otherService: 'Outro atendimento',
+      reasonLabel: 'Justificativa (opcional)',
+      reasonPlaceholder: 'Ex.: serviço rápido, o técnico consegue encaixar.',
+      auditNote: 'Fica registrado quem confirmou o horário sobreposto.',
+      confirm: 'Marcar mesmo assim',
+      back: 'Voltar',
+      blocked: 'Sua empresa bloqueia horários sobrepostos. Escolha outro horário ou responsável, ou desligue a opção "Bloquear agendamentos conflitantes" em Configurações > Usabilidade > Agenda.',
+      defaultReason: 'Conflito de agenda confirmado pelo usuário',
+      defaultReasonPrefix: 'Conflito confirmado',
+    },
     loadError: {
       title: 'Não foi possível carregar a agenda',
       description: 'Tente novamente. Se continuar, atualize a página.',
@@ -207,6 +220,19 @@ export const schedule = {
   },
 
   en: {
+    conflictDialog: {
+      title: 'Schedule conflict',
+      description: 'There is already another job at this time for one of the assignees.',
+      otherService: 'Another job',
+      reasonLabel: 'Reason (optional)',
+      reasonPlaceholder: 'E.g.: quick job, the technician can fit it in.',
+      auditNote: 'Who confirmed the overlapping time is recorded.',
+      confirm: 'Schedule anyway',
+      back: 'Back',
+      blocked: 'Your company blocks overlapping times. Choose another time or assignee, or turn off "Block conflicting appointments" in Settings > Usability > Schedule.',
+      defaultReason: 'Schedule conflict confirmed by the user',
+      defaultReasonPrefix: 'Conflict confirmed',
+    },
     loadError: {
       title: 'The schedule could not be loaded',
       description: 'Check your connection and try again.',
@@ -401,6 +427,19 @@ export const schedule = {
   },
 
   es: {
+    conflictDialog: {
+      title: 'Conflicto de agenda',
+      description: 'Ya existe otra atención en este horario para uno de los responsables.',
+      otherService: 'Otra atención',
+      reasonLabel: 'Justificación (opcional)',
+      reasonPlaceholder: 'Ej.: servicio rápido, el técnico puede encajarlo.',
+      auditNote: 'Queda registrado quién confirmó el horario superpuesto.',
+      confirm: 'Agendar de todos modos',
+      back: 'Volver',
+      blocked: 'Tu empresa bloquea horarios superpuestos. Elige otro horario o responsable, o desactiva "Bloquear citas en conflicto" en Configuración > Usabilidad > Agenda.',
+      defaultReason: 'Conflicto de agenda confirmado por el usuario',
+      defaultReasonPrefix: 'Conflicto confirmado',
+    },
     loadError: {
       title: 'No se pudo cargar la agenda',
       description: 'Comprueba tu conexión e inténtalo de nuevo.',
@@ -595,6 +634,19 @@ export const schedule = {
   },
 
   fr: {
+    conflictDialog: {
+      title: 'Conflit d’agenda',
+      description: 'Une autre intervention est déjà prévue à cet horaire pour l’un des responsables.',
+      otherService: 'Autre intervention',
+      reasonLabel: 'Justification (facultative)',
+      reasonPlaceholder: 'Ex. : intervention rapide, le technicien peut l’intégrer.',
+      auditNote: 'La personne qui a confirmé le chevauchement est enregistrée.',
+      confirm: 'Planifier quand même',
+      back: 'Retour',
+      blocked: 'Votre entreprise bloque les horaires qui se chevauchent. Choisissez un autre horaire ou responsable, ou désactivez « Bloquer les rendez-vous en conflit » dans Paramètres > Ergonomie > Agenda.',
+      defaultReason: 'Conflit d’agenda confirmé par l’utilisateur',
+      defaultReasonPrefix: 'Conflit confirmé',
+    },
     loadError: {
       title: `Impossible de charger l'agenda`,
       description: 'Vérifiez votre connexion et réessayez.',

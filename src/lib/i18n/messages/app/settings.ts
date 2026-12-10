@@ -259,8 +259,8 @@ export const settings = {
             description: 'Mostrar feriados nacionais e municipais na agenda',
           },
           allowScheduleConflicts: {
-            title: 'Permitir agendamentos conflitantes',
-            description: 'Permite autorizar sobreposições de horário com alerta e justificativa auditada. Vale para toda a empresa.',
+            title: 'Bloquear agendamentos conflitantes',
+            description: 'Impede marcar dois atendimentos no mesmo horário para o mesmo técnico. Desligado, o sistema só avisa e deixa confirmar. Vale para toda a empresa.',
           },
         },
       },
@@ -2035,8 +2035,8 @@ export const settings = {
             description: 'Display national and local holidays on the schedule',
           },
           allowScheduleConflicts: {
-            title: 'Allow conflicting appointments',
-            description: 'Allows time overlaps to be authorized with a warning and an audited justification. Applies company-wide.',
+            title: 'Block conflicting appointments',
+            description: 'Prevents booking two jobs at the same time for the same technician. When off, the system only warns and lets you confirm. Applies company-wide.',
           },
         },
       },
@@ -3747,8 +3747,8 @@ export const settings = {
             description: 'Mostrar festivos nacionales y locales en la agenda',
           },
           allowScheduleConflicts: {
-            title: 'Permitir citas conflictivas',
-            description: 'Permite autorizar solapamientos de horario con una alerta y una justificación auditada. Se aplica a toda la empresa.',
+            title: 'Bloquear citas en conflicto',
+            description: 'Impide agendar dos atenciones en el mismo horario para el mismo técnico. Desactivado, el sistema solo avisa y permite confirmar. Se aplica a toda la empresa.',
           },
         },
       },
@@ -5459,8 +5459,8 @@ export const settings = {
             description: 'Afficher les jours fériés nationaux et locaux dans l’agenda',
           },
           allowScheduleConflicts: {
-            title: 'Autoriser les rendez-vous en conflit',
-            description: "Permet d'autoriser les chevauchements avec un avertissement et une justification auditée. S'applique à toute l'entreprise.",
+            title: 'Bloquer les rendez-vous en conflit',
+            description: "Empêche de planifier deux interventions au même horaire pour le même technicien. Désactivé, le système avertit seulement et laisse confirmer. S'applique à toute l'entreprise.",
           },
         },
       },
