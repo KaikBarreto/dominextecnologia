@@ -31,6 +31,23 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.45.4',
+    date: '10 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Aulas da Domiflix sem travar no celular',
+        category: 'correcao',
+        description: 'No celular, algumas aulas paravam no meio e travavam ao tentar voltar o vídeo. Agora o vídeo carrega direto, mostra quando está carregando e, se a internet cair, volta sozinho do mesmo ponto. Também dá para arrastar a barra do vídeo com o dedo.',
+      },
+      {
+        title: 'Tela de pausa cabe no celular',
+        category: 'melhoria',
+        description: 'O aviso "Você está assistindo", que aparece com a aula pausada, ficava grande demais no celular e saía da tela. Agora ele se ajusta ao tamanho do vídeo.',
+      },
+    ],
+  },
+  {
     version: '1.45.3',
     date: '10 de dezembro de 2026',
     type: 'patch',

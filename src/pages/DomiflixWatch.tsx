@@ -1023,6 +1023,16 @@ export function NetflixPlayer({
   const [retryNonce, setRetryNonce] = useState(0);
   const playStartedRef = useRef(false);
 
+  // HTML5 (Storage/Drive): rede móvel oscila no meio da aula. `buffering`
+  // mostra que o player está carregando (antes parecia travado) e a
+  // recuperação recarrega a fonte no mesmo ponto quando a conexão cai.
+  const [buffering, setBuffering] = useState(false);
+  const [playbackError, setPlaybackError] = useState(false);
+  const resumeAtRef = useRef<number | null>(null);
+  const resumePlayRef = useRef(true);
+  const recoveryAttemptsRef = useRef(0);
+  const recoveryTimerRef = useRef<number>();
+
   // Reset transient playback state whenever the episode/video changes,
   // so the progress bar instantly snaps back to 0 instead of carrying
   // over the previous episode's value while the new video loads.
@@ -1034,6 +1044,12 @@ export function NetflixPlayer({
     maxWatchedRef.current = startSecondsRef.current;
     setYtBlocked(false);
     playStartedRef.current = false;
+    setBuffering(false);
+    setPlaybackError(false);
+    resumeAtRef.current = null;
+    resumePlayRef.current = true;
+    recoveryAttemptsRef.current = 0;
+    window.clearTimeout(recoveryTimerRef.current);
   }, [videoId]);
 
   const [introPlaying, setIntroPlaying] = useState(true);
@@ -1063,6 +1079,22 @@ export function NetflixPlayer({
   durationRef.current = duration;
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
+  const playbackSpeedRef = useRef(playbackSpeed);
+  playbackSpeedRef.current = playbackSpeed;
+
+  // O overlay de pausa e o HUD seguem o tamanho real do player, não o da
+  // janela: no celular o vídeo fica embutido na página (~390×220).
+  const [compactLayout, setCompactLayout] = useState(false);
+  useEffect(() => {
+    const el = playerContainerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setCompactLayout(width < 640 || height < 360);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const isYouTube = videoType === "youtube";
   const isDrive = videoType === "drive";
@@ -1384,37 +1416,118 @@ export function NetflixPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId, isYouTube, retryNonce]);
 
+  // Recarrega a fonte HTML5 no ponto atual. Depois de erro de rede o
+  // <video> não volta sozinho: play/seek ficam sem efeito até um novo load().
+  const recoverHtml5Playback = useCallback((manual = false) => {
+    const v = videoElRef.current;
+    if (!v) return;
+    window.clearTimeout(recoveryTimerRef.current);
+    if (manual) recoveryAttemptsRef.current = 0;
+    if (recoveryAttemptsRef.current >= 3) {
+      setBuffering(false);
+      setPlaybackError(true);
+      return;
+    }
+    const attempt = recoveryAttemptsRef.current;
+    recoveryAttemptsRef.current += 1;
+    // Uma tentativa que falha não pode trocar o ponto de retomada: depois do
+    // load() o <video> está em 0.
+    if (resumeAtRef.current === null) {
+      resumeAtRef.current = v.currentTime || currentTimeRef.current || 0;
+      resumePlayRef.current = !v.paused || playingRef.current;
+    }
+    if (manual) resumePlayRef.current = true;
+    setPlaybackError(false);
+    setBuffering(true);
+    recoveryTimerRef.current = window.setTimeout(
+      () => v.load(),
+      manual ? 0 : [0, 2000, 5000][attempt] ?? 5000,
+    );
+  }, []);
+
   // ── Drive HTML5 video init ──
   useEffect(() => {
     if (!isHtml5Video) return;
     const v = videoElRef.current;
     if (!v) return;
+    let stallTimer: ReturnType<typeof setTimeout> | undefined;
+    const clearStallTimer = () => {
+      if (stallTimer) clearTimeout(stallTimer);
+      stallTimer = undefined;
+    };
     const onLoaded = () => {
       setReady(true);
       setDuration(v.duration || 0);
-      if (startSeconds > 0) {
+      const resumeAt = resumeAtRef.current;
+      const target = resumeAt ?? startSeconds;
+      if (target > 0) {
         try {
-          v.currentTime = startSeconds;
+          v.currentTime = target;
         } catch {
           // ignore
         }
       }
-      v.play().catch(() => {});
+      // load() volta a velocidade para 1x.
+      v.playbackRate = playbackSpeedRef.current;
+      if (resumeAt === null || resumePlayRef.current) v.play().catch(() => {});
+      resumeAtRef.current = null;
     };
     const onPlay = () => setPlaying(true);
-    const onPause = () => setPlaying(false);
+    const onPause = () => {
+      setPlaying(false);
+      clearStallTimer();
+    };
     const onEnd = () => onEndedRef.current?.();
+    const onWaiting = () => {
+      setBuffering(true);
+      clearStallTimer();
+      // Rede que parou de entregar bytes sem disparar erro: recarrega no
+      // mesmo ponto em vez de deixar a aula congelada indefinidamente.
+      stallTimer = setTimeout(() => {
+        if (!v.paused && v.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
+          recoverHtml5Playback();
+        }
+      }, 15000);
+    };
+    const onProgressing = () => {
+      setBuffering(false);
+      clearStallTimer();
+    };
+    const onPlaying = () => {
+      onProgressing();
+      recoveryAttemptsRef.current = 0;
+      setPlaybackError(false);
+    };
+    const onError = () => {
+      clearStallTimer();
+      if (!v.error || v.error.code === MediaError.MEDIA_ERR_ABORTED) return;
+      recoverHtml5Playback();
+    };
     v.addEventListener("loadedmetadata", onLoaded);
     v.addEventListener("play", onPlay);
     v.addEventListener("pause", onPause);
     v.addEventListener("ended", onEnd);
+    v.addEventListener("waiting", onWaiting);
+    v.addEventListener("seeking", onWaiting);
+    v.addEventListener("canplay", onProgressing);
+    v.addEventListener("seeked", onProgressing);
+    v.addEventListener("playing", onPlaying);
+    v.addEventListener("error", onError);
     return () => {
+      clearStallTimer();
+      window.clearTimeout(recoveryTimerRef.current);
       v.removeEventListener("loadedmetadata", onLoaded);
       v.removeEventListener("play", onPlay);
       v.removeEventListener("pause", onPause);
       v.removeEventListener("ended", onEnd);
+      v.removeEventListener("waiting", onWaiting);
+      v.removeEventListener("seeking", onWaiting);
+      v.removeEventListener("canplay", onProgressing);
+      v.removeEventListener("seeked", onProgressing);
+      v.removeEventListener("playing", onPlaying);
+      v.removeEventListener("error", onError);
     };
-  }, [isHtml5Video, startSeconds]);
+  }, [isHtml5Video, startSeconds, recoverHtml5Playback]);
 
   // Time tick
   const onProgressRef = useRef(onProgressUpdate);
@@ -1425,6 +1538,12 @@ export function NetflixPlayer({
     let active = true;
     function tick() {
       if (!active) return;
+      // Recarregando a fonte: o <video> marca 0 até voltar ao ponto salvo.
+      // Não repassar esse 0 para a barra nem para o progresso salvo.
+      if (resumeAtRef.current !== null) {
+        tickRef.current = requestAnimationFrame(tick);
+        return;
+      }
       try {
         let t = 0;
         let d = 0;
@@ -1734,10 +1853,37 @@ export function NetflixPlayer({
         </>
       )}
 
-      {/* Loading spinner */}
-      {!ready && (
-        <div className="absolute inset-0 flex items-center justify-center z-10">
-          <div className="w-12 h-12 border-[3px] border-[#E50914] border-t-transparent rounded-full animate-spin" />
+      {/* Loading spinner (carregamento inicial e buffering depois de seek/rede lenta) */}
+      {(!ready || (buffering && !(isMobile && showHud && !showEpisodes))) && !playbackError && (
+        <div
+          className="pointer-events-none absolute inset-0 z-[21] flex items-center justify-center"
+          role="status"
+          aria-label="Carregando a aula"
+        >
+          <div className="h-12 w-12 animate-spin rounded-full border-[3px] border-[#E50914] border-t-transparent motion-reduce:animate-none" />
+        </div>
+      )}
+
+      {playbackError && (
+        <div className="player-controls absolute inset-0 z-[35] flex items-center justify-center bg-black/85 px-6 text-center" role="alert">
+          <div className="max-w-sm text-white">
+            <p className={cn("font-semibold", compactLayout ? "text-base" : "text-xl")}>
+              A conexão caiu durante a aula
+            </p>
+            <p className="mt-1 text-xs text-white/70 sm:text-sm">
+              Seu progresso está salvo. Confira a internet e continue de onde parou.
+            </p>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                recoverHtml5Playback(true);
+              }}
+              className="mt-4 min-h-11 rounded-sm bg-[#E50914] px-5 text-sm font-semibold text-white hover:bg-[#f6121d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              Continuar a aula
+            </button>
+          </div>
         </div>
       )}
 
@@ -1884,38 +2030,70 @@ export function NetflixPlayer({
           }}
         >
           {/* Fundo preto cobrindo toda a tela */}
-          <div className="absolute inset-0 pointer-events-none bg-black/80" />
+          <div className={cn("absolute inset-0 pointer-events-none", compactLayout ? "bg-black/90" : "bg-black/80")} />
+          {/* Tamanhos seguem o player (compactLayout), não a janela: embutido
+              no celular ele tem ~220px de altura e o título de 48px vazava. */}
           <div className="relative h-full">
-            <div className="absolute top-1/2 left-8 sm:left-12 md:left-20 right-6 sm:right-auto -translate-y-1/2 max-w-[640px] text-white">
-              <p className="text-sm md:text-base text-white/70 font-light mb-1">
+            <div
+              className={cn(
+                "absolute top-1/2 -translate-y-1/2 text-white",
+                compactLayout
+                  ? "left-4 right-4"
+                  : "left-12 md:left-20 right-6 max-w-[640px]",
+              )}
+            >
+              <p className={cn("text-white/70 font-light", compactLayout ? "text-[11px] mb-0.5" : "text-sm md:text-base mb-1")}>
                 Você está assistindo:
               </p>
               {titleLogoUrl ? (
                 <img
                   src={titleLogoUrl}
                   alt={titleName}
-                  className="mb-2 max-w-[420px] md:max-w-[560px] max-h-[140px] md:max-h-[200px] object-contain object-left drop-shadow-2xl"
+                  className={cn(
+                    "object-contain object-left drop-shadow-2xl",
+                    compactLayout
+                      ? "mb-1 max-h-12 max-w-[60%]"
+                      : "mb-2 max-w-[420px] md:max-w-[560px] max-h-[140px] md:max-h-[200px]",
+                  )}
                 />
               ) : (
-                <h2 className="text-5xl md:text-7xl font-bold leading-none tracking-tight mb-6 drop-shadow-2xl">
+                <h2
+                  className={cn(
+                    "font-bold tracking-tight drop-shadow-2xl",
+                    compactLayout
+                      ? "mb-1.5 line-clamp-2 text-2xl leading-tight"
+                      : "mb-6 text-5xl leading-none md:text-7xl",
+                  )}
+                >
                   {titleName}
                 </h2>
               )}
               {episodeName && (
-                <p className="text-lg md:text-xl font-semibold text-white mb-2 drop-shadow-lg">
+                <p
+                  className={cn(
+                    "font-semibold text-white drop-shadow-lg",
+                    compactLayout ? "line-clamp-2 text-sm leading-snug" : "mb-2 text-lg md:text-xl",
+                  )}
+                >
                   {(() => {
                     const compactSub = (titleSubLabel || "").replace(/Episódio\s+/i, "Ep. ");
                     return compactSub ? `${compactSub}: ${episodeName}` : episodeName;
                   })()}
                 </p>
               )}
-              {episodeDescription && (
+              {/* No player compacto a descrição já aparece logo abaixo do vídeo. */}
+              {episodeDescription && !compactLayout && (
                 <p className="text-sm md:text-base text-white/70 font-light leading-snug line-clamp-4 max-w-[560px] drop-shadow-lg">
                   {episodeDescription}
                 </p>
               )}
             </div>
-            <div className="absolute bottom-32 right-10 text-white/80 text-base md:text-lg font-light tracking-wide drop-shadow-lg">
+            <div
+              className={cn(
+                "absolute font-light tracking-wide text-white/80 drop-shadow-lg",
+                compactLayout ? "bottom-3 right-4 text-xs" : "bottom-32 right-10 text-base md:text-lg",
+              )}
+            >
               Pausado
             </div>
           </div>
@@ -1983,31 +2161,61 @@ export function NetflixPlayer({
         {/* Progress bar with hover preview */}
         <div className="px-4 md:px-10 relative">
           <div className="flex items-center gap-3">
+            {/* Pointer events: arrastar funciona no toque e no mouse. O vídeo só
+                recebe o seek ao soltar — um seek por movimento abria dezenas de
+                pedidos Range no celular. A prévia de frame (2º <video>) é só
+                para mouse: no toque não existe "sair de cima" para descarregá-la. */}
             <div
-              className="group relative flex-1 h-[6px] bg-white/25 rounded-full transition-all cursor-pointer hover:h-[8px]"
-              onMouseMove={(e) => {
+              className="group relative flex-1 h-[6px] touch-none bg-white/25 rounded-full transition-all cursor-pointer hover:h-[8px] before:absolute before:inset-x-0 before:-inset-y-3 before:content-['']"
+              onPointerMove={(e) => {
+                if (e.pointerType !== "mouse") return;
                 const rect = e.currentTarget.getBoundingClientRect();
                 const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
                 setHoverPct(pct);
                 setHoverTime(pct * duration);
               }}
-              onMouseLeave={() => setHoverPct(null)}
-              onMouseDown={(e) => {
+              onPointerLeave={(e) => {
+                if (e.pointerType === "mouse") setHoverPct(null);
+              }}
+              onPointerDown={(e) => {
+                if (e.pointerType === "mouse" && e.button !== 0) return;
+                if (!durationRef.current) return;
+                e.stopPropagation();
+                const bar = e.currentTarget;
+                const rect = bar.getBoundingClientRect();
+                const timeAt = (clientX: number) => {
+                  const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+                  const t = pct * durationRef.current;
+                  return locked ? Math.min(t, maxWatchedRef.current) : t;
+                };
+                let target = timeAt(e.clientX);
                 setSeeking(true);
-                const rect = e.currentTarget.getBoundingClientRect();
-                const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-                seekTo(pct * duration);
-                const onMove = (ev: MouseEvent) => {
-                  const p = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
-                  seekTo(p * duration);
+                setCurrentTime(target);
+                resetHideTimer();
+                try {
+                  bar.setPointerCapture(e.pointerId);
+                } catch {
+                  // ignore
+                }
+                const onMove = (ev: PointerEvent) => {
+                  target = timeAt(ev.clientX);
+                  setCurrentTime(target);
                 };
-                const onUp = () => {
+                // pointerup, pointercancel e lostpointercapture podem chegar
+                // juntos; o seek acontece uma vez só.
+                const onEnd = () => {
+                  bar.removeEventListener("pointermove", onMove);
+                  bar.removeEventListener("pointerup", onEnd);
+                  bar.removeEventListener("pointercancel", onEnd);
+                  bar.removeEventListener("lostpointercapture", onEnd);
+                  seekTo(target);
                   setSeeking(false);
-                  window.removeEventListener("mousemove", onMove);
-                  window.removeEventListener("mouseup", onUp);
+                  resetHideTimer();
                 };
-                window.addEventListener("mousemove", onMove);
-                window.addEventListener("mouseup", onUp);
+                bar.addEventListener("pointermove", onMove);
+                bar.addEventListener("pointerup", onEnd);
+                bar.addEventListener("pointercancel", onEnd);
+                bar.addEventListener("lostpointercapture", onEnd);
               }}
             >
               <div
@@ -2337,9 +2545,11 @@ export function NetflixPlayer({
             onPointerDown={(e) => { e.stopPropagation(); }}
             onClick={(e) => { e.stopPropagation(); togglePlay(); }}
             className="pointer-events-auto w-16 h-16 flex items-center justify-center text-white"
-            aria-label={playing ? "Pausar" : "Reproduzir"}
+            aria-label={buffering ? "Carregando a aula" : playing ? "Pausar" : "Reproduzir"}
           >
-            {playing ? (
+            {buffering ? (
+              <span className="h-11 w-11 animate-spin rounded-full border-[3px] border-[#E50914] border-t-transparent motion-reduce:animate-none" />
+            ) : playing ? (
               <PauseIcon className="w-12 h-12" />
             ) : (
               <PlayIcon className="w-12 h-12 ml-1" />
@@ -2359,7 +2569,7 @@ export function NetflixPlayer({
       )}
 
       {/* Center play button when paused (desktop only) */}
-      {ready && !playing && showHud && !showEpisodes && (
+      {ready && !playing && !buffering && showHud && !showEpisodes && (
         <div className="hidden md:flex absolute inset-0 z-15 items-center justify-center pointer-events-none">
           <div className="w-20 h-20 bg-black/40 backdrop-blur-sm rounded-full items-center justify-center flex">
             <PlayIcon className="w-10 h-10 text-white ml-1" />

@@ -5,6 +5,7 @@ import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
 import { APP_VERSION } from "./src/config/version";
 import { buildAssetCacheGuard } from "./src/lib/pwaAssetCacheGuard";
+import { matchCacheableStorageAsset } from "./src/lib/pwaStorageRoute";
 
 // https://vitejs.dev/config/
 // Páginas estáticas servidas fora da SPA: cada uma é um public/<pasta>/index.html
@@ -129,8 +130,9 @@ export default defineConfig(({ mode }) => ({
             },
           },
           // Supabase storage (assets publicos: logos, fotos) — pode cachear.
+          // Vídeo/áudio ficam fora do SW: ver src/lib/pwaStorageRoute.ts.
           {
-            urlPattern: /^https:\/\/.*\.supabase\.co\/storage\/v1\/object\/public\/.*/i,
+            urlPattern: matchCacheableStorageAsset,
             handler: "CacheFirst",
             options: {
               cacheName: "supabase-storage",

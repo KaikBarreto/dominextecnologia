@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.45.3";
+export const APP_VERSION = "1.45.4";
 
 export const VERSION_NOTES =
-  "Desconto na hora de faturar a OS: no Faturar OS, toque em Adicionar desconto, escolha reais ou porcentagem e confira o novo total antes de receber. A barra de rolagem das janelas também não cobre mais os valores.";
+  "Aulas da Domiflix mais estáveis no celular: o vídeo não para mais no meio nem trava ao voltar, e se a internet cair a aula continua do mesmo ponto. A tela de pausa também cabe no celular.";
