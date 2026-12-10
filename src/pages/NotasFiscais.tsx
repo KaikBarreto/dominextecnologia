@@ -23,7 +23,8 @@ import { EmptyState } from '@/components/mobile/EmptyState';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCompanyModules } from '@/hooks/useCompanyModules';
 import { useUserCompany } from '@/hooks/useUserCompany';
-import { useFiscalSettings } from '@/hooks/useFiscalSettings';
+import { useFiscalSettings, isFiscalReadyToEmit } from '@/hooks/useFiscalSettings';
+import { useFiscalConfigs } from '@/hooks/useFiscalConfigs';
 import { useNfse, useNfseListPolling, type NfseEmission } from '@/hooks/useNfse';
 import {
   nfseNeedsOfficialRefresh,
@@ -87,14 +88,23 @@ export default function NotasFiscais() {
   const { settings, readyToEmit, isLoading: settingsLoading } = useFiscalSettings();
 
   // "Config fiscal completa" = município no Padrão Nacional + A1 próprio válido
-  // (critério único em useFiscalSettings).
-  const fiscalConfigured = readyToEmit;
+  // (critério único em useFiscalSettings). Com mais de um CNPJ, basta um
+  // emitente ativo pronto: o modal escolhe por qual emitir.
+  const { configs: fiscalConfigs, isMultiEmitente } = useFiscalConfigs();
+  const anyAdditionalReady = isMultiEmitente && fiscalConfigs.some((config) => config.ativo && isFiscalReadyToEmit({
+    fiscal_ambiente: config.fiscal_ambiente,
+    pode_emitir: config.pode_emitir,
+    certificado_ref: config.has_certificate ? 'custodia' : null,
+    certificate_expires_at: config.certificate_expires_at,
+    regime_tributario: config.regime_tributario,
+  }));
+  const fiscalConfigured = readyToEmit || anyAdditionalReady;
   // Mostrar as abas/listagem assim que HÁ atividade fiscal (A1, cobertura
   // OU qualquer nota/rascunho), mesmo antes da prontidão — senão um rascunho
   // salvo fica invisível até o onboarding concluir. A ação de EMITIR continua
   // travada por `fiscalConfigured` (canEmit).
   const hasFiscalActivity =
-    settings.pode_emitir || !!settings.certificado_ref || emissions.length > 0;
+    settings.pode_emitir || !!settings.certificado_ref || emissions.length > 0 || anyAdditionalReady;
 
   const [searchParams] = useSearchParams();
   const routeDefaultTab: FiscalTab = fiscalRoute === 'fiscalNfce'

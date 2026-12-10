@@ -1,6 +1,7 @@
 import {
   MapPin,
   AlertTriangle,
+  Building2,
   Loader2,
   Save,
 } from 'lucide-react';
@@ -58,6 +59,11 @@ interface EmpresaSectionProps {
     message: string;
   } | null;
   onGoToCertificado: () => void;
+  /**
+   * Emitente ADICIONAL: identidade própria (não é o cadastro da empresa).
+   * Exibe o aviso no topo da seção.
+   */
+  identityNote?: string | null;
 }
 
 /** Seção "Empresa" da tela de Configurações fiscais: identidade, endereço, ambiente e status do onboarding. */
@@ -74,9 +80,16 @@ export function EmpresaSection({
   onCheckCoverage,
   coverageError,
   onGoToCertificado,
+  identityNote,
 }: EmpresaSectionProps) {
   return (
     <div className="space-y-4">
+      {identityNote && (
+        <Alert className="border-primary/30 bg-primary/5">
+          <Building2 className="h-4 w-4" />
+          <AlertDescription className="text-xs">{identityNote}</AlertDescription>
+        </Alert>
+      )}
       {/* Identidade da empresa — razão social/nome e CNPJ vão pra
           company_settings (espelham pra `companies`, fonte do motor fiscal). */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

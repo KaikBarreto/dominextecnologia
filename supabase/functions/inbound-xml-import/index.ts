@@ -1,6 +1,11 @@
 import { authorizeFiscalManager, corsHeaders, jsonResponse } from "../_shared/fiscal-auth.ts";
-import { resolverIdentidadeFiscal } from "../_shared/dfe-client.ts";
+import { DFE_CONFIG_SELECT, resolverIdentidadeFiscal } from "../_shared/dfe-client.ts";
 import { InboundXmlError, parseInboundXml } from "../_shared/inbound-xml.ts";
+import {
+  fiscalConfigRpcParam,
+  isDefaultFiscalConfig,
+  loadAllFiscalConfigs,
+} from "../_shared/fiscal-config.ts";
 
 const MAX_XML_BYTES = 2 * 1024 * 1024;
 
@@ -25,15 +30,49 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "xml_too_large", message: "O XML deve ter no máximo 2 MB." }, 413);
   }
 
-  const identity = await resolverIdentidadeFiscal(auth.supabase, auth.companyId, { exigirUf: false });
-  if (!identity.ok) return jsonResponse({ error: "company_tax_id_missing", message: identity.motivo }, 422);
+  // Destinatário pode ser QUALQUER emitente da empresa: a nota é carimbada
+  // com a config cujo CNPJ confere (principal primeiro). Empresa sem config
+  // segue a régua de sempre (CNPJ do cadastro).
+  let configs: Array<Record<string, unknown>> = [];
+  try {
+    configs = await loadAllFiscalConfigs(auth.supabase, auth.companyId, DFE_CONFIG_SELECT);
+  } catch {
+    configs = [];
+  }
+  const candidatos: Array<Record<string, unknown> | null> = configs.length ? configs : [null];
 
   try {
-    const document = parseInboundXml(body.xml, identity.identidade.cnpj);
+    let document: ReturnType<typeof parseInboundXml> | null = null;
+    let emitente: Record<string, unknown> | null = null;
+    let primeiroErro: unknown = null;
+    for (const candidato of candidatos) {
+      const identity = await resolverIdentidadeFiscal(auth.supabase, auth.companyId, {
+        exigirUf: false,
+        fiscal: candidato,
+      });
+      if (!identity.ok) {
+        // Principal sem CNPJ mantém o erro histórico; adicional incompleto só é pulado.
+        if (isDefaultFiscalConfig(candidato)) {
+          return jsonResponse({ error: "company_tax_id_missing", message: identity.motivo }, 422);
+        }
+        continue;
+      }
+      try {
+        document = parseInboundXml(body.xml, identity.identidade.cnpj);
+        emitente = candidato;
+        break;
+      } catch (error) {
+        // Só "destinatário diferente" tenta o próximo emitente.
+        if (!(error instanceof InboundXmlError) || error.code !== "recipient_mismatch") throw error;
+        primeiroErro ??= error;
+      }
+    }
+    if (!document) throw primeiroErro ?? new InboundXmlError("recipient_mismatch", "O XML não foi emitido para o CNPJ desta empresa. Confira o arquivo selecionado.");
 
     if (document.tipo === "nfe") {
       const { data, error } = await auth.supabase.rpc("dfe_upsert_inbound_nfe", {
         p_company_id: auth.companyId,
+        ...fiscalConfigRpcParam(emitente),
         p_documentos: [document.values],
       });
       if (error) throw error;
@@ -41,7 +80,12 @@ Deno.serve(async (req) => {
       return jsonResponse({ ok: true, tipo: "nfe", nova: Number(summary?.novas ?? 0) > 0 }, 200);
     }
 
-    const payload = { company_id: auth.companyId, ...document.values };
+    const emitenteId = !isDefaultFiscalConfig(emitente) && typeof emitente?.id === "string" ? emitente.id : null;
+    const payload = {
+      company_id: auth.companyId,
+      ...(emitenteId ? { fiscal_config_id: emitenteId } : {}),
+      ...document.values,
+    };
     const { error } = await auth.supabase
       .from("inbound_nfse")
       .upsert(payload, { onConflict: "company_id,chave_natural" });

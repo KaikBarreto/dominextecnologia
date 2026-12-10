@@ -45,7 +45,10 @@ import {
   sincronizarNfeDestinada,
   sincronizarNfseDestinada,
 } from "../_shared/dfe-sync-core.ts";
-import { temCertificado } from "../_shared/dfe-client.ts";
+import {
+  carregarConfigsComOptIn,
+  temCertificado,
+} from "../_shared/dfe-client.ts";
 
 /**
  * Orçamento de parede da rodada inteira.
@@ -115,35 +118,33 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const comeco = Date.now();
 
   try {
-    // Empresas com ALGUM opt-in de recebimento ligado. A fila real (quem já
-    // venceu a janela) é resolvida no claim, dentro do core — aqui só montamos
-    // a lista e a ordem.
-    const { data, error } = await supabase
-      .from("company_fiscal_settings")
-      .select(
-        "company_id, fiscal_ambiente, certificado_ref, certificado_dek_envelopada, " +
-          "certificado_senha_cifrada, certificado_nonce, certificado_algoritmo, " +
-          "dfe_nfe_ativo, dfe_nfse_ativo",
-      )
-      .or("dfe_nfe_ativo.eq.true,dfe_nfse_ativo.eq.true");
-
-    if (error) throw error;
-
-    const candidatas = (data ?? []) as unknown as Array<Record<string, unknown>>;
+    // EMITENTES (configs fiscais ativas) com ALGUM opt-in de recebimento
+    // ligado. A fila é por emitente: cada CNPJ tem cursor NSU, certificado e
+    // janela anti-656 próprios. A fila real (quem já venceu a janela) é
+    // resolvida no claim, dentro do core — aqui só montamos a lista e a ordem.
+    const candidatas = await carregarConfigsComOptIn(supabase);
 
     // Ordem de atendimento: quem está esperando há mais tempo vai primeiro,
-    // MISTURANDO os tipos. A chave é (company_id, tipo) porque as duas filas da
-    // mesma empresa correm independentes — uma pode estar em dia e a outra não.
+    // MISTURANDO os tipos. A chave é (company_id, emitente, tipo) porque as
+    // filas correm independentes — uma pode estar em dia e a outra não.
     const { data: estados } = await supabase
       .from("dfe_sync_state")
-      .select("company_id, tipo, proxima_consulta_em");
+      .select("company_id, fiscal_config_id, tipo, proxima_consulta_em");
     const quando = new Map<string, number>();
     for (
       const e of (estados ?? []) as Array<
-        { company_id: string; tipo: string; proxima_consulta_em: string }
+        {
+          company_id: string;
+          fiscal_config_id: string | null;
+          tipo: string;
+          proxima_consulta_em: string;
+        }
       >
     ) {
-      quando.set(`${e.company_id}:${e.tipo}`, Date.parse(e.proxima_consulta_em ?? "") || 0);
+      quando.set(
+        `${e.company_id}:${e.fiscal_config_id ?? ""}:${e.tipo}`,
+        Date.parse(e.proxima_consulta_em ?? "") || 0,
+      );
     }
 
     // Sem certificado A1 custodiado não existe consulta possível (os dois
@@ -157,6 +158,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     for (const f of candidatas) {
       if (!temCertificado(f)) continue;
       const companyId = String(f.company_id);
+      const fiscalConfigId = String(f.id ?? "");
       // Os dois opt-ins são independentes: ligar NF-e não liga NFS-e.
       for (const tipo of ["nfe", "nfse"] as TipoFila[]) {
         const ligado = tipo === "nfe" ? f.dfe_nfe_ativo === true : f.dfe_nfse_ativo === true;
@@ -167,7 +169,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           fiscal: f,
           // Sem linha em `dfe_sync_state` (acabou de ligar o opt-in) cai em 0 e
           // vai na frente — nunca sincronizou.
-          liberadaEm: quando.get(`${companyId}:${tipo}`) ?? 0,
+          liberadaEm: quando.get(`${companyId}:${fiscalConfigId}:${tipo}`) ?? 0,
         });
       }
     }

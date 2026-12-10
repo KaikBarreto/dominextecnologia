@@ -144,6 +144,26 @@ describe('guardas de receita da assinatura', () => {
     expect(src.slice(quote, write)).toContain('return new Response');
   });
 
+  it('change-fiscal-configs exige cotação paga antes de liberar configuração fiscal adicional', () => {
+    const src = edge('change-fiscal-configs');
+    const quote = src.indexOf('createUpgradeRequest(supabase');
+    const write = src.indexOf('extra_fiscal_configs: target,');
+    expect(src).toContain('if (!auth.isSuperAdmin)');
+    expect(quote).toBeGreaterThan(-1);
+    expect(write).toBeGreaterThan(quote);
+    expect(src.slice(quote, write)).toContain('requires_payment: true');
+    expect(src.slice(quote, write)).toContain('targetExtraFiscalConfigs: target');
+    // Preço vem do banco, nunca do corpo da requisição.
+    expect(src).toContain('company.extra_fiscal_configs_price');
+    expect(src).not.toMatch(/body\??\.\s*(unit_)?price/);
+  });
+
+  it('troca de plano preserva o valor das configurações fiscais adicionais', () => {
+    const change = edge('change-subscription-plan');
+    expect(change).toContain('company.extra_fiscal_configs_price');
+    expect(change).toContain('targetMonthlyValue += extraFiscalConfigs * extraFiscalConfigPrice');
+  });
+
   it('downgrade preserva acesso atual e agenda preço, tiers e módulos para renovação', () => {
     const change = edge('change-subscription-plan');
     expect(change).toContain('pending_subscription_value: targetMonthlyValue');

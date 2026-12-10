@@ -31,6 +31,23 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.45.5',
+    date: '10 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Notas fiscais por mais de um CNPJ',
+        category: 'recurso',
+        description: 'Agora a empresa pode emitir NFS-e, NF-e e NFC-e por mais de um CNPJ. Em Configurações fiscais, use "Adicionar CNPJ": cada CNPJ tem seu próprio certificado digital, impostos, endereço e numeração. Duas configurações fiscais estão inclusas no plano e cada adicional custa R$ 100 por mês.',
+      },
+      {
+        title: 'Escolha do CNPJ na hora de emitir',
+        category: 'melhoria',
+        description: 'Quem tem mais de um CNPJ escolhe por qual deles a nota sai, vê o CNPJ escolhido no topo da nota e confirma antes de enviar. O sistema lembra a última escolha de cada usuário. As listas mostram de qual CNPJ cada nota saiu e dá para filtrar por CNPJ, inclusive nas notas recebidas. Quem tem um CNPJ só não vê diferença.',
+      },
+    ],
+  },
+  {
     version: '1.45.4',
     date: '10 de dezembro de 2026',
     type: 'patch',

@@ -35,6 +35,7 @@ import {
   resolverIdentidadeFiscal,
   temCertificado,
 } from "./dfe-client.ts";
+import { fiscalConfigRpcParam } from "./fiscal-config.ts";
 import type {
   DistribuicaoNfseResposta,
   DistribuicaoResposta,
@@ -188,7 +189,11 @@ function paraLinha(doc: DocumentoDfe): Record<string, unknown> | null {
 
 export interface EmpresaParaSync {
   companyId: string;
-  /** Já carregada pelo chamador (evita reler no cron). */
+  /**
+   * Config do EMITENTE, já carregada pelo chamador (evita reler no cron). O
+   * cursor NSU, o opt-in, o certificado e o CNPJ/UF consultados são os DELA.
+   * Ausente = principal da empresa.
+   */
   fiscal?: Record<string, unknown> | null;
 }
 
@@ -233,7 +238,7 @@ export async function sincronizarNfeDestinada(
   }
 
   // ---- 2. CNPJ + UF ---------------------------------------------------------
-  const ident = await resolverIdentidadeFiscal(supabase, companyId);
+  const ident = await resolverIdentidadeFiscal(supabase, companyId, { fiscal });
   if (!ident.ok) {
     return resultado("cadastro_incompleto", { aviso: ident.motivo, httpStatus: 422 });
   }
@@ -244,6 +249,7 @@ export async function sincronizarNfeDestinada(
   // se a resposta se perder daqui pra frente, o bloqueio já está no banco.
   const { data: claimData, error: claimErr } = await supabase.rpc("dfe_sync_claim", {
     p_company_id: companyId,
+    ...fiscalConfigRpcParam(fiscal),
     p_tipo: "nfe",
     p_espera_minutos: ESPERA_CHEIA_MIN,
   });
@@ -284,11 +290,11 @@ export async function sincronizarNfeDestinada(
       { cnpj: ident.identidade.cnpj, uf: ident.identidade.uf, ultimoNsu: cursorAntes },
     );
   } catch (err) {
-    return await tratarFalha(supabase, companyId, curto, err);
+    return await tratarFalha(supabase, companyId, curto, err, "nfe", fiscal);
   }
 
   // ---- 5. Aplicar o resultado ----------------------------------------------
-  return await aplicarResultado(supabase, companyId, curto, cursorAntes, resposta);
+  return await aplicarResultado(supabase, companyId, curto, cursorAntes, resposta, fiscal);
 }
 
 // -----------------------------------------------------------------------------
@@ -307,6 +313,8 @@ async function tratarFalha(
   err: unknown,
   /** Qual fila falhou. A mecânica é idêntica; muda só a linha de estado. */
   tipo: "nfe" | "nfse" = "nfe",
+  /** Emitente da rodada: a linha de estado é por (empresa, emitente, tipo). */
+  fiscal: Record<string, unknown> | null = null,
 ): Promise<ResultadoSync> {
   const erro = err instanceof DfeServiceError
     ? err
@@ -327,6 +335,7 @@ async function tratarFalha(
 
   const { error: falhaErr } = await supabase.rpc("dfe_sync_falhar", {
     p_company_id: companyId,
+    ...fiscalConfigRpcParam(fiscal),
     p_tipo: tipo,
     p_cstat: typeof detalhe.cStat === "number" ? String(detalhe.cStat) : null,
     p_erro: `${erro.codigo}: ${erro.message}`.slice(0, 500),
@@ -369,6 +378,7 @@ async function aplicarResultado(
   curto: string,
   cursorAntes: number,
   resposta: DistribuicaoResposta,
+  fiscal: Record<string, unknown> | null = null,
 ): Promise<ResultadoSync> {
   const documentos = Array.isArray(resposta.documentos) ? resposta.documentos : [];
   const linhas: Record<string, unknown>[] = [];
@@ -387,6 +397,7 @@ async function aplicarResultado(
   if (linhas.length > 0) {
     const { data, error } = await supabase.rpc("dfe_upsert_inbound_nfe", {
       p_company_id: companyId,
+      ...fiscalConfigRpcParam(fiscal),
       p_documentos: linhas,
     });
     if (error) {
@@ -396,6 +407,7 @@ async function aplicarResultado(
       console.error(`${TAG} upsert`, { company_id: curto, message: error.message });
       await supabase.rpc("dfe_sync_falhar", {
         p_company_id: companyId,
+        ...fiscalConfigRpcParam(fiscal),
         p_tipo: "nfe",
         p_cstat: String(resposta.cStat ?? ""),
         p_erro: `falha ao gravar as notas recebidas: ${error.message}`.slice(0, 500),
@@ -432,6 +444,7 @@ async function aplicarResultado(
 
   const { error: concluirErr } = await supabase.rpc("dfe_sync_concluir", {
     p_company_id: companyId,
+    ...fiscalConfigRpcParam(fiscal),
     p_tipo: "nfe",
     p_ult_nsu: resposta.ultNsu ?? null,
     p_max_nsu: resposta.maxNsu ?? null,
@@ -683,7 +696,7 @@ export async function sincronizarNfseDestinada(
   }
 
   // ---- 2. CNPJ (sem UF: o Ambiente de Dados Nacional não é estadual) --------
-  const ident = await resolverIdentidadeFiscal(supabase, companyId, { exigirUf: false });
+  const ident = await resolverIdentidadeFiscal(supabase, companyId, { exigirUf: false, fiscal });
   if (!ident.ok) {
     return resultado("cadastro_incompleto", { aviso: ident.motivo, httpStatus: 422 });
   }
@@ -693,6 +706,7 @@ export async function sincronizarNfseDestinada(
   // (empresa, tipo), então as duas filas nunca disputam a mesma janela.
   const { data: claimData, error: claimErr } = await supabase.rpc("dfe_sync_claim", {
     p_company_id: companyId,
+    ...fiscalConfigRpcParam(fiscal),
     p_tipo: "nfse",
     p_espera_minutos: ESPERA_CHEIA_MIN,
   });
@@ -730,11 +744,11 @@ export async function sincronizarNfseDestinada(
       { cnpj: ident.identidade.cnpj, ultimoNsu: cursorAntes, somenteRecebidas: true },
     );
   } catch (err) {
-    return await tratarFalha(supabase, companyId, curto, err, "nfse");
+    return await tratarFalha(supabase, companyId, curto, err, "nfse", fiscal);
   }
 
   // ---- 5. Aplicar o resultado ----------------------------------------------
-  return await aplicarResultadoNfse(supabase, companyId, curto, cursorAntes, resposta);
+  return await aplicarResultadoNfse(supabase, companyId, curto, cursorAntes, resposta, fiscal);
 }
 
 async function aplicarResultadoNfse(
@@ -743,6 +757,7 @@ async function aplicarResultadoNfse(
   curto: string,
   cursorAntes: number,
   resposta: DistribuicaoNfseResposta,
+  fiscal: Record<string, unknown> | null = null,
 ): Promise<ResultadoSync> {
   const status = String(resposta.status ?? "").trim().toUpperCase();
 
@@ -767,6 +782,7 @@ async function aplicarResultadoNfse(
         { status: 422, codigo: "distribuicao_rejeitada" },
       ),
       "nfse",
+      fiscal,
     );
   }
 
@@ -796,6 +812,7 @@ async function aplicarResultadoNfse(
   if (linhas.length > 0 || linhasEventos.length > 0) {
     const { data, error } = await supabase.rpc("dfe_upsert_inbound_nfse", {
       p_company_id: companyId,
+      ...fiscalConfigRpcParam(fiscal),
       p_documentos: linhas,
       p_eventos: linhasEventos,
     });
@@ -806,6 +823,7 @@ async function aplicarResultadoNfse(
       console.error(`${TAG} upsert nfse`, { company_id: curto, message: error.message });
       await supabase.rpc("dfe_sync_falhar", {
         p_company_id: companyId,
+        ...fiscalConfigRpcParam(fiscal),
         p_tipo: "nfse",
         p_cstat: status || null,
         p_erro: `falha ao gravar as notas de servico recebidas: ${error.message}`.slice(0, 500),
@@ -847,6 +865,7 @@ async function aplicarResultadoNfse(
 
   const { error: concluirErr } = await supabase.rpc("dfe_sync_concluir", {
     p_company_id: companyId,
+    ...fiscalConfigRpcParam(fiscal),
     p_tipo: "nfse",
     p_ult_nsu: resposta.ultimoNsu ?? null,
     // ⚠️ PONTO 2. Sempre null: o ADN não devolve o teto da fila. A RPC ignora

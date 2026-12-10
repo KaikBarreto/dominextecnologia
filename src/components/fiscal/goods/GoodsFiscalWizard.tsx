@@ -70,6 +70,11 @@ import { useGoodsFiscalAccess } from "@/hooks/useGoodsFiscalAccess";
 import { useGoodsFiscalCatalogs } from "@/hooks/useGoodsFiscalCatalogs";
 import { useGoodsFiscalSettings } from "@/hooks/useGoodsFiscalSettings";
 import { useFiscalSettings } from "@/hooks/useFiscalSettings";
+import { useEmitenteChoice } from "@/hooks/useEmitenteChoice";
+import { EmitenteSelect } from "@/components/fiscal/emitente/EmitenteSelect";
+import { EmitenteBanner } from "@/components/fiscal/emitente/EmitenteBanner";
+import { EmitenteConfirmDialog } from "@/components/fiscal/emitente/EmitenteConfirmDialog";
+import { MESSAGES } from "@/lib/i18n/messages";
 
 type Step = "dados" | "itens" | "impostos" | "faturamento" | "transporte" | "opcoes" | "preview";
 type PartyEntryMode = "select" | "manual";
@@ -221,9 +226,20 @@ function GoodsFiscalWizardContent({ model, direction, open, onOpenChange, onSave
   const { defaultStock, isLoading: stocksLoading } = useStocks();
   const { customers } = useCustomers();
   const { suppliers } = useSuppliers();
-  const catalogs = useGoodsFiscalCatalogs();
-  const { settings } = useGoodsFiscalSettings();
-  const { settings: fiscalSettings, isLoading: fiscalSettingsLoading } = useFiscalSettings();
+  const tEmit = MESSAGES[locale].app.fiscalConfigs.selector;
+  // Emitente da nota: rascunho > última escolha do usuário > principal.
+  // Séries, numeração, ambiente e prontidão seguem o CNPJ escolhido.
+  const emitente = useEmitenteChoice({
+    scope: model === 65 ? "nfce" : "nfe",
+    documentConfigId: initialDraft?.fiscalConfigId ?? null,
+    open,
+  });
+  const emitenteAdditionalId = emitente.option && !emitente.option.is_default ? emitente.fiscalConfigId : null;
+  const [confirmEmitenteOpen, setConfirmEmitenteOpen] = useState(false);
+  const emitConfirmedRef = useRef(false);
+  const catalogs = useGoodsFiscalCatalogs(emitente.fiscalConfigId);
+  const { settings } = useGoodsFiscalSettings(emitente.fiscalConfigId);
+  const { settings: fiscalSettings, isLoading: fiscalSettingsLoading } = useFiscalSettings(emitenteAdditionalId);
   const isMobile = useIsMobile();
   const sources = useGoodsFiscalSources(
     draft.direction,
@@ -296,6 +312,22 @@ function GoodsFiscalWizardContent({ model, direction, open, onOpenChange, onSave
       .finally(() => { if (active) setSourceLoading(false); });
     return () => { active = false; };
   }, [open, model, sourceId, sourceType, initialNature, includeIdentifiedConsumer]);
+
+  // Troca de emitente: a série é do CNPJ, então volta à série padrão dele.
+  // Itens, destinatário, valores e ambiente escolhido ficam intactos.
+  useEffect(() => {
+    if (!open || emitente.isLoading) return;
+    const next = emitente.payloadId;
+    setDraft((current) => {
+      if ((current.fiscalConfigId ?? null) === next) return current;
+      const switched = current.fiscalConfigId !== undefined && (current.fiscalConfigId ?? null) !== next;
+      return {
+        ...current,
+        fiscalConfigId: next ?? undefined,
+        ...(switched || next ? { seriesId: null } : {}),
+      };
+    });
+  }, [open, emitente.isLoading, emitente.payloadId]);
 
   useEffect(() => {
     if (!open || model !== 55 || draft.seriesId || !availableSeries.length) return;
@@ -524,6 +556,16 @@ function GoodsFiscalWizardContent({ model, direction, open, onOpenChange, onSave
         return;
       }
     }
+    // Com mais de um CNPJ, confirma o emitente antes de falar com a SEFAZ.
+    if (emit && emitente.isMulti && !emitConfirmedRef.current) {
+      if (emitente.option && !emitente.option.ativo) {
+        toast.error(tEmit.inactiveDocument);
+        return;
+      }
+      setConfirmEmitenteOpen(true);
+      return;
+    }
+    emitConfirmedRef.current = false;
     try {
       if (emit) onBeforeEmit?.();
       const normalizedDraft = normalizeFinalConsumer(draft);
@@ -753,6 +795,26 @@ function GoodsFiscalWizardContent({ model, direction, open, onOpenChange, onSave
         {sourceLoading && <p role="status" className="mb-5 flex items-center gap-2"><Loader2 className="h-5 w-5 animate-spin" />Importando a venda confirmada…</p>}
         {sourceError && <p role="alert" className="mb-5 text-destructive">{sourceError}</p>}
         {sourceId && !sourceLoading && !sourceError && <p className="mb-5 text-sm text-muted-foreground">Venda concluída importada para conferência. A emissão fiscal não altera o pagamento.</p>}
+        {emitente.isMulti && (
+          emitente.canChoose && step === "dados" ? (
+            <section className="mb-6 space-y-2 rounded-xl border p-4">
+              <label htmlFor="goods-emitente" className="text-sm font-semibold">{tEmit.emitirPor}</label>
+              <EmitenteSelect
+                id="goods-emitente"
+                options={emitente.options}
+                value={emitente.fiscalConfigId}
+                onChange={(id) => {
+                  if (id === emitente.fiscalConfigId) return;
+                  emitente.setFiscalConfigId(id);
+                  toast.info(tEmit.changedToast);
+                }}
+                disabled={saver.isPending}
+              />
+            </section>
+          ) : (
+            <EmitenteBanner label={emitente.label} className="mb-6" />
+          )
+        )}
         {step === "dados" && (
           <section className="space-y-5">
             <header>
@@ -1650,6 +1712,19 @@ function GoodsFiscalWizardContent({ model, direction, open, onOpenChange, onSave
           </section>
         )}
       </div>
+      {emitente.isMulti && <EmitenteConfirmDialog
+        open={confirmEmitenteOpen}
+        onOpenChange={setConfirmEmitenteOpen}
+        label={emitente.label}
+        detail={model === 55 && selectedSeries
+          ? `NF-e · série ${selectedSeries.series} · próximo nº ${selectedSeries.nextNumber}`
+          : model === 65 ? "NFC-e" : "NF-e"}
+        onConfirm={() => {
+          setConfirmEmitenteOpen(false);
+          emitConfirmedRef.current = true;
+          void persist(true);
+        }}
+      />}
     </FullscreenWizard>
   );
 }

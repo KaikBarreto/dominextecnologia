@@ -1,6 +1,7 @@
 import { authorizeFiscalManager, corsHeaders, jsonResponse } from '../_shared/fiscal-auth.ts';
 import { isValidDocument } from '../_shared/document-validation.ts';
 import { danfeAppearanceOf } from '../_shared/danfe-appearance.ts';
+import { FiscalConfigError, loadFiscalConfig, parseFiscalConfigId } from '../_shared/fiscal-config.ts';
 
 type JsonObject = Record<string, unknown>;
 const object = (value: unknown): JsonObject => value && typeof value === 'object' && !Array.isArray(value) ? value as JsonObject : {};
@@ -23,9 +24,47 @@ const ensureRate = (value: unknown, label: string) => {
 
 type FiscalAuth = Extract<Awaited<ReturnType<typeof authorizeFiscalManager>>, { ok: true }>;
 
-async function assertDefaultSeries(auth: FiscalAuth, id: string | null, direction: 'entrada' | 'saida') {
+/**
+ * Emitente das configurações de NF-e/NFC-e e das séries. Corpo:
+ * `fiscal_config_id` (ausente/null = principal), lido por id + company_id.
+ */
+async function loadIssuer(auth: FiscalAuth, body: JsonObject): Promise<JsonObject | null> {
+  try {
+    return await loadFiscalConfig(auth.supabase, auth.companyId, parseFiscalConfigId(body.fiscal_config_id));
+  } catch (error) {
+    if (error instanceof FiscalConfigError) throw new SettingsError(error.code, error.message, error.status);
+    throw error;
+  }
+}
+
+/** Filtro da linha DO emitente (NULL = empresa ainda sem config fiscal). */
+type IssuerFilterable = { eq: (column: string, value: string) => unknown; is: (column: string, value: null) => unknown };
+/** Filtra a linha de configuração de NF-e/NFC-e do emitente (sem emitente = empresa sem configuração fiscal). */
+function forIssuer<Q>(query: Q, issuer: JsonObject | null): Q {
+  const id = text(issuer?.id);
+  const filterable = query as unknown as IssuerFilterable;
+  return (id ? filterable.eq('fiscal_config_id', id) : filterable.is('fiscal_config_id', null)) as Q;
+}
+
+/**
+ * Grava a linha de company_nfe_settings/company_nfce_settings DO emitente sem
+ * `onConflict: company_id` (a PK por empresa cai na M2): procura por
+ * (company_id, fiscal_config_id) → UPDATE com o mesmo filtro, senão INSERT.
+ */
+async function saveIssuerSettings(auth: FiscalAuth, table: 'company_nfe_settings' | 'company_nfce_settings', issuer: JsonObject | null, values: JsonObject) {
+  const existing = await forIssuer(auth.supabase.from(table).select('company_id').eq('company_id', auth.companyId), issuer).maybeSingle();
+  if (existing.error) return { error: existing.error };
+  if (existing.data) {
+    return await forIssuer(auth.supabase.from(table).update(values).eq('company_id', auth.companyId), issuer);
+  }
+  const id = text(issuer?.id);
+  return await auth.supabase.from(table).insert({ company_id: auth.companyId, ...(id ? { fiscal_config_id: id } : {}), ...values });
+}
+
+async function assertDefaultSeries(auth: FiscalAuth, issuer: JsonObject | null, id: string | null, direction: 'entrada' | 'saida') {
   if (!id) return null;
-  const result = await auth.supabase.from('nfe_series').select('id,direction,series').eq('id', id).eq('company_id', auth.companyId).eq('active', true).maybeSingle();
+  // A série padrão tem de ser DO emitente (numeração por CNPJ).
+  const result = await forIssuer(auth.supabase.from('nfe_series').select('id,direction,series').eq('id', id).eq('company_id', auth.companyId).eq('active', true), issuer).maybeSingle();
   if (result.error || !result.data || ![direction, 'ambos'].includes(result.data.direction)) throw new SettingsError('invalid_series', `Escolha uma série ativa para ${direction}.`);
   return result.data;
 }
@@ -39,13 +78,13 @@ async function saveDocumentSettings(auth: FiscalAuth, body: JsonObject) {
   if (nfce.enabled === true && !UF.has(uf)) throw new SettingsError('invalid_uf', 'Informe a UF de credenciamento da NFC-e.');
   const defaultExitSeriesId = uuid(nfe.defaultExitSeriesId);
   const defaultEntrySeriesId = uuid(nfe.defaultEntrySeriesId);
+  const issuer = await loadIssuer(auth, body);
   const [exitSeries, entrySeries] = await Promise.all([
-    assertDefaultSeries(auth, defaultExitSeriesId, 'saida'),
-    assertDefaultSeries(auth, defaultEntrySeriesId, 'entrada'),
+    assertDefaultSeries(auth, issuer, defaultExitSeriesId, 'saida'),
+    assertDefaultSeries(auth, issuer, defaultEntrySeriesId, 'entrada'),
   ]);
   const [nfeResult, nfceResult] = await Promise.all([
-    auth.supabase.from('company_nfe_settings').upsert({
-      company_id: auth.companyId,
+    saveIssuerSettings(auth, 'company_nfe_settings', issuer, {
       // NF-e não possui mais rollout manual: toda empresa com o módulo fica
       // habilitada. A autorização fiscal ainda valida entitlement e cadastro.
       enabled: true,
@@ -55,19 +94,21 @@ async function saveDocumentSettings(auth: FiscalAuth, body: JsonObject) {
       default_operation_nature: text(nfe.defaultOperationNature, 60) || null,
       // Estética do DANFE da NF-e. Valor desconhecido vira padrão, nunca erro.
       danfe_appearance: danfeAppearanceOf(nfe.danfeAppearance),
-    }, { onConflict: 'company_id' }),
-    auth.supabase.from('company_nfce_settings').upsert({
-      company_id: auth.companyId, enabled: nfce.enabled === true, series: nfceSeries, uf: uf || null,
+    }),
+    saveIssuerSettings(auth, 'company_nfce_settings', issuer, {
+      enabled: nfce.enabled === true, series: nfceSeries, uf: uf || null,
       after_payment_mode: nfce.afterPaymentMode === 'off' ? 'off' : 'ask',
       default_operation_nature: text(nfce.defaultOperationNature, 60) || 'VENDA A CONSUMIDOR',
       include_identified_consumer: nfce.includeIdentifiedConsumer !== false,
       open_danfce_after_authorization: nfce.openDanfceAfterAuthorization === true,
-    }, { onConflict: 'company_id' }),
+    }),
   ]);
   if (nfeResult.error || nfceResult.error) throw new SettingsError('save_failed', 'Não foi possível salvar as configurações fiscais agora.', 500);
 }
 
-async function upsertSeries(auth: FiscalAuth, raw: unknown) {
+async function upsertSeries(auth: FiscalAuth, raw: unknown, body: JsonObject = {}) {
+  // Série é numeração POR CNPJ: cria no emitente pedido; edita só se for dele.
+  const issuer = await loadIssuer(auth, body);
   const record = object(raw); const id = uuid(record.id); const series = integer(record.series, -1); const direction = text(record.direction);
   if (!text(record.label, 80) || series < 0 || series > 889 || !['entrada', 'saida', 'ambos'].includes(direction)) throw new SettingsError('invalid_series', 'Revise nome, número e direção da série.');
   const lastNumberUsed = integer(record.lastNumberUsed, record.lastNumberUsed == null ? 0 : -1);
@@ -79,15 +120,15 @@ async function upsertSeries(auth: FiscalAuth, raw: unknown) {
   if (id && record.advanceLastNumberUsed != null) {
     const advanceTo = integer(record.advanceLastNumberUsed, -1);
     if (advanceTo < 0 || advanceTo > 999_999_998) throw new SettingsError('invalid_last_number', 'A última numeração utilizada precisa estar entre 0 e 999.999.998.');
-    const current = await auth.supabase.from('nfe_series').select('next_number').eq('id', id).eq('company_id', auth.companyId).maybeSingle();
+    const current = await forIssuer(auth.supabase.from('nfe_series').select('next_number').eq('id', id).eq('company_id', auth.companyId), issuer).maybeSingle();
     const currentNext = Number(object(current.data).next_number);
     if (current.error || !Number.isInteger(currentNext)) throw new SettingsError('series_save_failed', 'Não foi possível conferir a numeração atual da série. Tente novamente.', 409);
     if (advanceTo + 1 < currentNext) throw new SettingsError('series_number_backwards', `A numeração só pode avançar. A próxima nota desta série já é a nº ${currentNext}.`, 409);
     if (advanceTo + 1 > currentNext) values.next_number = advanceTo + 1;
   }
   const query = id
-    ? auth.supabase.from('nfe_series').update(values).eq('id', id).eq('company_id', auth.companyId).select('id').maybeSingle()
-    : auth.supabase.from('nfe_series').insert({ ...values, next_number: lastNumberUsed + 1 }).select('id').single();
+    ? forIssuer(auth.supabase.from('nfe_series').update(values).eq('id', id).eq('company_id', auth.companyId), issuer).select('id').maybeSingle()
+    : auth.supabase.from('nfe_series').insert({ ...values, ...(text(issuer?.id) ? { fiscal_config_id: text(issuer?.id) } : {}), next_number: lastNumberUsed + 1 }).select('id').single();
   const result = await query;
   if (result.error || !result.data) throw new SettingsError('series_save_failed', 'Não foi possível salvar a série. Confira se o número já existe e se ela já foi usada.', 409);
   return result.data;
@@ -140,9 +181,12 @@ async function upsertCarrier(auth: FiscalAuth, raw: unknown) {
   return result.data;
 }
 
-async function removeRecord(auth: FiscalAuth, table: string, rawId: unknown) {
+async function removeRecord(auth: FiscalAuth, table: string, rawId: unknown, issuer?: JsonObject | null) {
   const id = uuid(rawId); if (!id) throw new SettingsError('invalid_record', 'Cadastro fiscal inválido.');
-  const result = await auth.supabase.from(table).delete().eq('id', id).eq('company_id', auth.companyId).select('id').maybeSingle();
+  let query = auth.supabase.from(table).delete().eq('id', id).eq('company_id', auth.companyId);
+  // Série: só exclui a do emitente pedido. Cenários/transportadoras são da empresa.
+  if (issuer !== undefined) query = forIssuer(query, issuer);
+  const result = await query.select('id').maybeSingle();
   if (result.error || !result.data) throw new SettingsError('delete_failed', table === 'nfe_series' ? 'A série já utilizada não pode ser excluída. Desative-a para preservar o histórico.' : 'Não foi possível excluir este cadastro fiscal.', 409);
 }
 
@@ -158,8 +202,8 @@ Deno.serve(async (req) => {
     const body = object(await req.json()); const action = text(body.action) || 'save_settings';
     let data: unknown = null;
     if (action === 'save_settings') await saveDocumentSettings(auth, body);
-    else if (action === 'upsert_series') data = await upsertSeries(auth, body.record);
-    else if (action === 'delete_series') await removeRecord(auth, 'nfe_series', body.id);
+    else if (action === 'upsert_series') data = await upsertSeries(auth, body.record, body);
+    else if (action === 'delete_series') await removeRecord(auth, 'nfe_series', body.id, await loadIssuer(auth, body));
     else if (action === 'upsert_scenario') data = await upsertScenario(auth, body.record);
     else if (action === 'delete_scenario') await removeRecord(auth, 'fiscal_goods_scenarios', body.id);
     else if (action === 'upsert_carrier') data = await upsertCarrier(auth, body.record);

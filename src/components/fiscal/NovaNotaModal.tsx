@@ -38,6 +38,10 @@ import { PessoasStep } from './nova-nota/PessoasStep';
 import { ServicoStep } from './nova-nota/ServicoStep';
 import { ValoresStep } from './nova-nota/ValoresStep';
 import { EmitirStep } from './nova-nota/EmitirStep';
+import { useEmitenteChoice } from '@/hooks/useEmitenteChoice';
+import { EmitenteSelect } from '@/components/fiscal/emitente/EmitenteSelect';
+import { EmitenteBanner } from '@/components/fiscal/emitente/EmitenteBanner';
+import { EmitenteConfirmDialog } from '@/components/fiscal/emitente/EmitenteConfirmDialog';
 import type {
   NfseCustomer,
   NfseIbsCbsState,
@@ -213,8 +217,13 @@ export function NovaNotaModal({
   const s = t.stepper;
   const { companyId } = useUserCompany();
   const { customers, isLoading: customersLoading } = useCustomers();
-  const { settings } = useFiscalSettings();
+  const tEmit = MESSAGES[locale].app.fiscalConfigs.selector;
+  // Emitente da nota: rascunho > última escolha do usuário > principal.
+  const emitente = useEmitenteChoice({ scope: 'nfse', documentConfigId: initialDraft?.fiscalConfigId, open });
+  const emitenteIsAdditional = !!emitente.option && !emitente.option.is_default;
+  const { settings } = useFiscalSettings(emitenteIsAdditional ? emitente.fiscalConfigId : null);
   const { settings: companySettings } = useCompanySettings();
+  const [confirmEmitenteOpen, setConfirmEmitenteOpen] = useState(false);
   const { invalidate: invalidateNfse } = useNfse();
 
   // ---- Estado do stepper ----
@@ -508,14 +517,23 @@ export function NovaNotaModal({
 
   // ---- Dados do prestador p/ revisão ----
   const prestador = useMemo(
-    () => ({
-      razaoSocial: companySettings?.name ?? null,
-      cnpj: companySettings?.document ?? null,
-      inscricaoMunicipal: settings.inscricao_municipal,
-      cidade: companySettings?.city ?? null,
-      uf: companySettings?.state ?? null,
-    }),
-    [companySettings, settings.inscricao_municipal],
+    () => (emitenteIsAdditional && emitente.option
+      ? {
+        // Emitente adicional: identidade própria, nunca o cadastro da empresa.
+        razaoSocial: emitente.option.razao_social,
+        cnpj: emitente.option.cnpj,
+        inscricaoMunicipal: settings.inscricao_municipal,
+        cidade: emitente.option.cidade,
+        uf: emitente.option.uf,
+      }
+      : {
+        razaoSocial: companySettings?.name ?? null,
+        cnpj: companySettings?.document ?? null,
+        inscricaoMunicipal: settings.inscricao_municipal,
+        cidade: companySettings?.city ?? null,
+        uf: companySettings?.state ?? null,
+      }),
+    [companySettings, settings.inscricao_municipal, emitenteIsAdditional, emitente.option],
   );
 
   // ---- Reset ----
@@ -555,6 +573,8 @@ export function NovaNotaModal({
   // ---- Montar body do rascunho ----
   const buildDraftBody = useCallback(() => ({
     ...(draftId ? { id: draftId } : {}),
+    // Só com mais de um CNPJ: com um só o payload continua idêntico ao de antes.
+    ...(emitente.payloadId ? { fiscal_config_id: emitente.payloadId } : {}),
     // Tomador/intermediário: cadastrado (id) XOR avulso (digitado na hora) —
     // manda as DUAS chaves sempre juntas (uma delas null) pra edge trocar de
     // modo sem esbarrar no CHECK de exclusão mútua do banco.
@@ -604,7 +624,7 @@ export function NovaNotaModal({
       consumidorFinal: ibsCbs.consumidorFinal,
       destinatarioDiferente: ibsCbs.destinatarioDiferente,
     },
-  }), [draftId, tomador, intermediario, dataCompetencia, isSimples, regimeApuracao, servico, valores, ibsCbs]);
+  }), [draftId, tomador, intermediario, dataCompetencia, isSimples, regimeApuracao, servico, valores, ibsCbs, emitente.payloadId]);
 
   // ---- Trava anti-duplo-toque ----
   const submittingRef = useRef(false);
@@ -637,6 +657,23 @@ export function NovaNotaModal({
    *   tentativa substitua com segurança uma rejeição anterior com a mesma
    *   chave determinística.
    */
+  /** Com mais de um CNPJ, confirma o emitente antes de falar com o Fisco. */
+  const requestEmit = () => {
+    if (!canEmit) {
+      toast.error(s.toasts.fixPendencias);
+      return;
+    }
+    if (emitente.isMulti) {
+      if (emitente.option && !emitente.option.ativo) {
+        toast.error(tEmit.inactiveDocument);
+        return;
+      }
+      setConfirmEmitenteOpen(true);
+      return;
+    }
+    void handleEmit();
+  };
+
   const handleEmit = async () => {
     if (submittingRef.current) return;
     if (!canEmit) {
@@ -668,6 +705,7 @@ export function NovaNotaModal({
       const emitBody = emissionIdToUse
         ? { emissionId: emissionIdToUse }
         : {
+            ...(emitente.payloadId ? { fiscal_config_id: emitente.payloadId } : {}),
             ...(tomador?.partyEntryMode === 'manual'
               ? { tomadorAvulso: buildPessoaAvulsoPayload(tomador) }
               : { customerId: tomador!.id }),
@@ -856,6 +894,27 @@ export function NovaNotaModal({
         </h2>
       </header>
 
+      {emitente.isMulti && (
+        emitente.canChoose && activeStep === 'pessoas' ? (
+          <section className="space-y-2 rounded-xl border p-4">
+            <label htmlFor="nfse-emitente" className="text-sm font-semibold">{tEmit.emitirPor}</label>
+            <EmitenteSelect
+              id="nfse-emitente"
+              options={emitente.options}
+              value={emitente.fiscalConfigId}
+              onChange={(id) => {
+                if (id === emitente.fiscalConfigId) return;
+                emitente.setFiscalConfigId(id);
+                toast.info(tEmit.changedToast);
+              }}
+              disabled={loading}
+            />
+          </section>
+        ) : (
+          <EmitenteBanner label={emitente.label} />
+        )
+      )}
+
       {activeStep === 'pessoas' && (
         <PessoasStep
           customers={customers}
@@ -980,7 +1039,7 @@ export function NovaNotaModal({
               <TooltipTrigger asChild>
                 <span className={isMobile ? 'w-full' : ''}>
                   <FullscreenWizardAction
-                    onClick={handleEmit}
+                    onClick={requestEmit}
                     disabled={loading || !canEmit}
                     className={isMobile ? 'w-full' : ''}
                   >
@@ -1021,6 +1080,17 @@ export function NovaNotaModal({
       >
         {stepContent}
       </FullscreenWizard>
+
+      {emitente.isMulti && <EmitenteConfirmDialog
+        open={confirmEmitenteOpen}
+        onOpenChange={setConfirmEmitenteOpen}
+        label={emitente.label}
+        detail="NFS-e"
+        onConfirm={() => {
+          setConfirmEmitenteOpen(false);
+          void handleEmit();
+        }}
+      />}
 
       {/* Confirmação de cancelamento com dados não salvos */}
       <ResponsiveModal

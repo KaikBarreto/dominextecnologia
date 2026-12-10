@@ -3,6 +3,8 @@ import {beforeEach,describe,expect,it,vi} from 'vitest';
 import type {ReactNode} from 'react';
 import {GoodsFiscalTab} from './GoodsFiscalTab';
 const state=vi.hoisted(()=>({allowed:true,scope:'a',documents:[] as Record<string,unknown>[],invoke:vi.fn(),refetch:vi.fn(),wizard:vi.fn(),pending:vi.fn(),reconcile:vi.fn(),navigate:vi.fn()}));
+// Empresa com um CNPJ só (comportamento histórico): sem seletor de emitente.
+vi.mock('@/hooks/useFiscalConfigs',()=>({useFiscalConfigs:()=>({configs:[],activeConfigs:[],defaultConfig:{id:'cfg-principal',is_default:true,ativo:true},labelsById:{},isMultiEmitente:false,canChooseEmitente:false,isLoading:false})}));
 vi.mock('@/contexts/AppLocaleContext',()=>({useAppLocaleContext:()=>({locale:'pt-br',timezone:'America/Sao_Paulo'})}));
 vi.mock('@/hooks/useGoodsFiscalAccess',()=>({useGoodsFiscalAccess:()=>({allowed:state.allowed,scopeId:state.scope,isLoading:false})}));
 vi.mock('@/hooks/useGoodsFiscal',()=>({useGoodsFiscalDocuments:()=>({data:state.documents,isLoading:false,isError:false,refetch:state.refetch}),useGoodsFiscalDocumentAction:()=>({mutateAsync:state.invoke,isPending:false}),useGoodsFiscalAutoReconciliation:(...args:unknown[])=>state.reconcile(...args)}));

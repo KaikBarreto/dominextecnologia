@@ -15,12 +15,15 @@ export function projectGoodsReadiness(value: unknown): GoodsFiscalReadiness {
   });
   return {ready:row.ready === true && issues.length === 0,issues,environment:row.environment as GoodsFiscalReadiness['environment']};
 }
-export function useGoodsFiscalReadiness(model: GoodsModel, enabled = true) {
+/** Prontidão do emitente para o modelo. `fiscalConfigId` null = principal (payload histórico). */
+export function useGoodsFiscalReadiness(model: GoodsModel, enabled = true, fiscalConfigId: string | null = null) {
   const access = useGoodsFiscalAccess();
   const query = useQuery({
-    queryKey:[...access.key,'readiness',model],enabled:access.allowed && enabled,staleTime:30_000,gcTime:0,retry:false,
+    queryKey:[...access.key,'readiness',model,fiscalConfigId],enabled:access.allowed && enabled,staleTime:30_000,gcTime:0,retry:false,
     queryFn:async()=>{
-      const {data,error}=await supabase.functions.invoke('fiscal-goods-document',{body:{action:'readiness',model}});
+      const body: Record<string, unknown> = {action:'readiness',model};
+      if(fiscalConfigId)body.fiscal_config_id=fiscalConfigId;
+      const {data,error}=await supabase.functions.invoke('fiscal-goods-document',{body});
       if(error)throw new Error('Não foi possível conferir a configuração fiscal. Tente novamente.');
       return projectGoodsReadiness(data);
     },

@@ -57,6 +57,7 @@ import { employees } from './employees';
 import { equipment } from './equipment';
 import { contracts } from './contracts';
 import { nfse } from './nfse';
+import { fiscalConfigs } from './fiscalConfigs';
 import { timeclock } from './timeclock';
 import { settings } from './settings';
 import { technicianTools } from './technicianTools';
@@ -86,6 +87,7 @@ function sliceForLocale(locale: LocaleCode) {
     equipment: equipment[locale],
     contracts: contracts[locale],
     nfse: nfse[locale],
+    fiscalConfigs: fiscalConfigs[locale],
     timeclock: timeclock[locale],
     settings: settings[locale],
     technicianTools: technicianTools[locale],

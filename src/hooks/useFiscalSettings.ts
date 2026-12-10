@@ -87,6 +87,10 @@ export function isFiscalReadyToEmit(
 }
 
 export interface FiscalSettings {
+  /** Linha da configuração (emitente). null = empresa ainda sem configuração. */
+  id: string | null;
+  /** Configuração principal (identidade do cadastro da empresa). */
+  is_default: boolean;
   // Editáveis
   regime_tributario: string | null;
   inscricao_municipal: string | null;
@@ -172,6 +176,8 @@ export function validateDpsNumbering(
 }
 
 const EMPTY: FiscalSettings = {
+  id: null,
+  is_default: true,
   regime_tributario: null,
   inscricao_municipal: null,
   inscricao_estadual: null,
@@ -197,22 +203,43 @@ const EMPTY: FiscalSettings = {
 };
 
 const SELECT_COLS =
-  'regime_tributario, inscricao_municipal, inscricao_estadual, codigo_servico_default, codigo_nbs_default, item_lc116, iss_aliquota, municipio_ibge, fiscal_ambiente, reg_ap_trib_sn, percentual_trib_sn, nfse_ibscbs_ativo, nfse_ibscbs_cindop, nfse_ibscbs_cst, nfse_ibscbs_cclasstrib, nfse_ibscbs_indfinal, nfse_ibscbs_inddest, serie_dps, ultimo_numero_dps, certificado_ref, certificate_expires_at, pode_emitir';
+  'id, is_default, regime_tributario, inscricao_municipal, inscricao_estadual, codigo_servico_default, codigo_nbs_default, item_lc116, iss_aliquota, municipio_ibge, fiscal_ambiente, reg_ap_trib_sn, percentual_trib_sn, nfse_ibscbs_ativo, nfse_ibscbs_cindop, nfse_ibscbs_cst, nfse_ibscbs_cclasstrib, nfse_ibscbs_indfinal, nfse_ibscbs_inddest, serie_dps, ultimo_numero_dps, certificado_ref, certificate_expires_at, pode_emitir';
 
-export function useFiscalSettings() {
+/**
+ * Configuração fiscal de UM emitente.
+ *
+ * Sem `fiscalConfigId` = a PRINCIPAL da empresa (caminho histórico; mesma chave
+ * de cache de sempre). Com id = aquela linha, sempre escopada pela empresa. A
+ * chave por id é SUFIXO da principal, então invalidar
+ * `['fiscal-settings', companyId]` derruba todas.
+ *
+ * Toda escrita filtra por `id`: com mais de um CNPJ, filtrar só por empresa
+ * gravaria em todos (WRITE-ALL).
+ */
+export function useFiscalSettings(fiscalConfigId?: string | null) {
   const { companyId } = useUserCompany();
   const queryClient = useQueryClient();
-  const queryKey = ['fiscal-settings', companyId];
+  const byId = !!fiscalConfigId;
+  const queryKey = byId
+    ? ['fiscal-settings', companyId, 'by-id', fiscalConfigId]
+    : ['fiscal-settings', companyId];
 
   const query = useQuery({
     queryKey,
     enabled: !!companyId,
     queryFn: async (): Promise<FiscalSettings> => {
-      const { data, error } = await supabase
+      // Colunas da M1 (id/is_default) ainda fora dos tipos gerados.
+      const base = supabase
         .from('company_fiscal_settings')
-        .select(SELECT_COLS)
-        .eq('company_id', companyId!)
-        .maybeSingle();
+        .select(SELECT_COLS as 'regime_tributario')
+        .eq('company_id', companyId!);
+      const { data, error } = byId
+        ? await base.eq('id', fiscalConfigId!).maybeSingle()
+        : await base
+          .order('is_default' as 'regime_tributario', { ascending: false })
+          .order('created_at', { ascending: true })
+          .limit(1)
+          .maybeSingle();
       if (error) throw error;
       if (!data) return EMPTY;
       // Normaliza a linha em um record genérico para aplicar defaults e enums
@@ -221,6 +248,8 @@ export function useFiscalSettings() {
       return {
         ...EMPTY,
         ...row,
+        id: typeof row.id === 'string' ? row.id : null,
+        is_default: row.is_default !== false,
         certificado_ref: (row.certificado_ref as string | null | undefined) ?? null,
         // `fiscal_ambiente` no banco é text livre — normaliza pro union.
         fiscal_ambiente: row.fiscal_ambiente === 'producao' ? 'producao' : 'homologacao',
@@ -243,17 +272,22 @@ export function useFiscalSettings() {
       if ('reg_ap_trib_sn' in normalized) {
         normalized.reg_ap_trib_sn = normalizeRegApTribSN(normalized.reg_ap_trib_sn);
       }
-      // upsert por company_id: cria a linha se ainda não existir (1ª config).
-      // O cast preserva o payload parcial da tela no contrato de upsert gerado.
+      const currentId = query.data?.id ?? null;
+      if (currentId) {
+        // Linha conhecida: UPDATE por id (+ empresa), nunca só por empresa.
+        const { error } = await supabase
+          .from('company_fiscal_settings')
+          .update(normalized as never)
+          .eq('id', currentId)
+          .eq('company_id', companyId);
+        if (error) throw new Error(getErrorMessage(error, 'Não foi possível salvar as configurações fiscais.'));
+        return;
+      }
+      if (byId) throw new Error('Configuração fiscal não encontrada. Recarregue a página.');
+      // Primeira configuração da empresa: o banco a marca como principal.
       const { error } = await supabase
         .from('company_fiscal_settings')
-        .upsert(
-          {
-            company_id: companyId,
-            ...normalized,
-          } as never,
-          { onConflict: 'company_id' },
-        );
+        .insert({ company_id: companyId, ...normalized } as never);
       if (error) throw new Error(getErrorMessage(error, 'Não foi possível salvar as configurações fiscais.'));
     },
     onSuccess: () => {
@@ -276,6 +310,24 @@ export function useFiscalSettings() {
 
       // O filtro no próprio UPDATE evita regressão se uma emissão reservar um
       // número entre o carregamento da tela e o clique em salvar.
+      const currentId = query.data?.id ?? null;
+      if (currentId) {
+        const { data, error } = await supabase
+          .from('company_fiscal_settings')
+          .update(payload)
+          .eq('id', currentId)
+          .eq('company_id', companyId)
+          .lte('ultimo_numero_dps', values.ultimoNumeroDps)
+          .select('serie_dps, ultimo_numero_dps')
+          .maybeSingle();
+        if (error) {
+          throw new Error(getErrorMessage(error, 'Não foi possível salvar a numeração da DPS.'));
+        }
+        if (data) return data;
+        throw new Error('A numeração avançou durante a edição. Recarregue e tente novamente.');
+      }
+      if (byId) throw new Error('Configuração fiscal não encontrada. Recarregue a página.');
+
       const { data, error } = await supabase
         .from('company_fiscal_settings')
         .update(payload)
@@ -323,6 +375,8 @@ export function useFiscalSettings() {
 
   return {
     settings,
+    /** Id da configuração carregada (null antes da primeira configuração). */
+    configId: settings.id,
     /** Empresa realmente apta a emitir (município + A1 próprio válido). */
     readyToEmit: isFiscalReadyToEmit(settings),
     isLoading: query.isLoading,

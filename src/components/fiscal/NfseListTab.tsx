@@ -72,6 +72,8 @@ import { NfseDetailModal, type NfseDetailAction } from '@/components/fiscal/Nfse
 import { nfseDisplayDate, nfseRowToEmission, type NfseListRow } from '@/components/fiscal/nfseRow';
 import type { NfseInitialDraft, TribIssqn, TpRetIssqn } from '@/components/fiscal/nova-nota/types';
 import { resolveNfseDisplayStatus } from '@/lib/fiscal/nfseStatusTruth';
+import { useFiscalConfigs } from '@/hooks/useFiscalConfigs';
+import { EmitenteSelect, ALL_EMITENTES } from '@/components/fiscal/emitente/EmitenteSelect';
 
 // ─── Constantes ──────────────────────────────────────────────────────────────
 
@@ -138,6 +140,11 @@ export function NfseListTab({ canEmit, dateStart, dateEnd }: NfseListTabProps) {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
+  // Filtro por CNPJ emitente — só existe com 2+ configurações fiscais.
+  const { configs: fiscalConfigs, labelsById: emitenteLabels, isMultiEmitente } = useFiscalConfigs();
+  const [emitenteFilter, setEmitenteFilter] = useState<string>(ALL_EMITENTES);
+  const tEmit = MESSAGES[locale].app.fiscalConfigs.selector;
+  const emitenteFilterId = isMultiEmitente && emitenteFilter !== ALL_EMITENTES ? emitenteFilter : null;
   const [filterOpen, setFilterOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState<number | 'all'>(() => {
@@ -178,13 +185,14 @@ export function NfseListTab({ canEmit, dateStart, dateEnd }: NfseListTabProps) {
   // Reset p/ página 1 quando filtros mudam.
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearch, statusFilter, itemsPerPage, dateStart, dateEnd]);
+  }, [debouncedSearch, statusFilter, itemsPerPage, dateStart, dateEnd, emitenteFilterId]);
 
   // Fetch server-side.
   useEffect(() => {
     fetch({
       statuses: statusFilter.length ? statusFilter : undefined,
       search: debouncedSearch || undefined,
+      fiscalConfigId: emitenteFilterId,
       dateStart: dateStart ?? null,
       dateEnd: dateEnd ?? null,
       sortKey: SERVER_SORT_KEYS.has(sortKey) ? sortKey : 'created_at',
@@ -196,6 +204,7 @@ export function NfseListTab({ canEmit, dateStart, dateEnd }: NfseListTabProps) {
     fetch,
     debouncedSearch,
     statusFilter,
+    emitenteFilterId,
     currentPage,
     itemsPerPage,
     dateStart,
@@ -246,6 +255,7 @@ export function NfseListTab({ canEmit, dateStart, dateEnd }: NfseListTabProps) {
     // colunas abaixo existem no schema — o cast só mascarava nome errado.
     const draft: NfseInitialDraft = {
       id: draftEmission.id,
+      fiscalConfigId: (draftEmission as { fiscal_config_id?: string | null }).fiscal_config_id ?? null,
       customerId: draftEmission.customer_id ?? null,
       intermediarioCustomerId: draftEmission.intermediario_customer_id ?? null,
       dataCompetencia: draftEmission.data_competencia ?? null,
@@ -897,7 +907,11 @@ export function NfseListTab({ canEmit, dateStart, dateEnd }: NfseListTabProps) {
           {filterButton}
           {statusInlineFilter}
         </MobileListToolbar>
-      ) : (
+      ) : null}
+      {isMobile && isMultiEmitente && (
+        <EmitenteSelect variant="filter" options={fiscalConfigs} includeInactive value={emitenteFilter} onChange={setEmitenteFilter} />
+      )}
+      {isMobile ? null : (
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
@@ -915,7 +929,12 @@ export function NfseListTab({ canEmit, dateStart, dateEnd }: NfseListTabProps) {
             {filterButton}
           </div>
           {/* Filtro mais usado em linha própria — sem precisar abrir o painel. */}
-          <div className="flex flex-wrap items-center gap-2">{statusInlineFilter}</div>
+          <div className="flex flex-wrap items-center gap-2">
+            {statusInlineFilter}
+            {isMultiEmitente && (
+              <EmitenteSelect variant="filter" options={fiscalConfigs} includeInactive value={emitenteFilter} onChange={setEmitenteFilter} />
+            )}
+          </div>
         </div>
       )}
 
@@ -954,6 +973,12 @@ export function NfseListTab({ canEmit, dateStart, dateEnd }: NfseListTabProps) {
                 <p className="font-semibold text-sm truncate leading-tight">
                   {row.customer_name || tList.customerFallback}
                 </p>
+                {/* Linha própria: nunca concatenar com número/série num truncate. */}
+                {isMultiEmitente && row.fiscal_config_id && emitenteLabels[row.fiscal_config_id] && (
+                  <p className="truncate text-xs text-muted-foreground" title={emitenteLabels[row.fiscal_config_id].full}>
+                    {tEmit.rowLabel}: {emitenteLabels[row.fiscal_config_id].short}
+                  </p>
+                )}
                 <div className="flex items-center gap-1.5 mt-0.5 text-xs text-muted-foreground">
                   {/* Sem número não quer dizer rascunho: nota REJEITADA também
                       fica sem numeração. Aqui só mostramos o número quando ele
@@ -1109,6 +1134,11 @@ export function NfseListTab({ canEmit, dateStart, dateEnd }: NfseListTabProps) {
                       </TableCell>
                       <TableCell className="w-[180px]">
                         <span className="block truncate">{row.customer_name || '—'}</span>
+                        {isMultiEmitente && row.fiscal_config_id && emitenteLabels[row.fiscal_config_id] && (
+                          <span className="block truncate text-xs text-muted-foreground" title={emitenteLabels[row.fiscal_config_id].full}>
+                            {tEmit.rowLabel}: {emitenteLabels[row.fiscal_config_id].short}
+                          </span>
+                        )}
                       </TableCell>
                       <TableCell>
                         <span className="block truncate text-muted-foreground">

@@ -47,6 +47,11 @@ import {
   withoutColumn,
 } from "./common.ts";
 import type { PessoaAvulsa } from "./common.ts";
+import {
+  FiscalConfigError,
+  loadFiscalConfig,
+  parseFiscalConfigId,
+} from "../fiscal-config.ts";
 
 function clean(v: unknown): string {
   return typeof v === "string" ? v.trim() : "";
@@ -70,6 +75,12 @@ function parseNonNegative(v: unknown): number | null {
 
 interface DraftBody {
   id?: string;
+  /**
+   * Emitente do rascunho (linha de `company_fiscal_settings`). Ausente no
+   * INSERT = principal; ausente no UPDATE = mantém o gravado. Validado contra o
+   * tenant; emitente inativo não recebe rascunho.
+   */
+  fiscal_config_id?: string | null;
   customerId?: string;
   intermediarioCustomerId?: string;
   /**
@@ -399,6 +410,29 @@ export async function handleNfseSaveDraft(req: Request): Promise<Response> {
     }
     const draftId = clean(body?.id);
 
+    // ---- Emitente. No UPDATE só muda quando a chave veio no body; no INSERT,
+    // body → principal. Sempre lido por id + company_id do token.
+    const emitenteInformado = !!body && typeof body === "object" &&
+      "fiscal_config_id" in body;
+    let fiscalDoRascunho: Record<string, unknown> | null = null;
+    if (!draftId || emitenteInformado) {
+      try {
+        fiscalDoRascunho = await loadFiscalConfig(
+          supabase,
+          companyId,
+          parseFiscalConfigId(body?.fiscal_config_id),
+          { requireActive: true },
+        );
+      } catch (err) {
+        if (err instanceof FiscalConfigError) {
+          return jsonResponse(err.body(), err.status);
+        }
+        throw err;
+      }
+      const fiscalConfigId = clean(fiscalDoRascunho?.id);
+      if (fiscalConfigId) cols.fiscal_config_id = fiscalConfigId;
+    }
+
     if (draftId) {
       // ---- UPDATE de rascunho existente (escopado por company + status='rascunho').
       // Só as colunas presentes no body são sobrescritas. updated_at explícito.
@@ -450,14 +484,10 @@ export async function handleNfseSaveDraft(req: Request): Promise<Response> {
     // o usuário digitou (mapBodyToColumns só grava `percentual_trib_sn` quando
     // "percentualTribSn" veio no body). Falha nessa leitura é NÃO-crítica: o
     // rascunho segue sem default, exatamente como hoje.
+    // Default vem do EMITENTE do rascunho (já carregado acima).
     if (!("percentual_trib_sn" in cols)) {
-      const { data: fiscalRow } = await supabase
-        .from("company_fiscal_settings")
-        .select("percentual_trib_sn")
-        .eq("company_id", companyId)
-        .maybeSingle();
-      if (fiscalRow?.percentual_trib_sn != null) {
-        cols.percentual_trib_sn = fiscalRow.percentual_trib_sn;
+      if (fiscalDoRascunho?.percentual_trib_sn != null) {
+        cols.percentual_trib_sn = fiscalDoRascunho.percentual_trib_sn;
       }
     }
 

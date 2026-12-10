@@ -154,6 +154,8 @@ export interface NfseTaxResult {
 /** Props de rascunho inicial (Onda 3 — reabrir rascunho existente). */
 export interface NfseInitialDraft {
   id: string;
+  /** Emitente gravado no rascunho (múltiplas configurações fiscais). */
+  fiscalConfigId?: string | null;
   customerId?: string | null;
   intermediarioCustomerId?: string | null;
   dataCompetencia?: string | null;

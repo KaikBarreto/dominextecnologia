@@ -20,6 +20,10 @@ import type { NfseProviderCtx } from "../nfse-provider.ts";
 import { NFSE_STATUS } from "../nfse-status.ts";
 import { clean, logId, providerErrorResponse } from "./common.ts";
 import { fiscalContextForEmission } from "./environment.ts";
+import {
+  FiscalConfigError,
+  loadFiscalConfigForDocument,
+} from "../fiscal-config.ts";
 
 const TAG = "[nfse-status]";
 
@@ -91,11 +95,17 @@ export async function handleNfseStatus(req: Request): Promise<Response> {
     }
 
     // ---- Motor próprio (linha inteira de company_fiscal_settings vira o contexto).
-    const { data: fiscal } = await supabase
-      .from("company_fiscal_settings")
-      .select("*")
-      .eq("company_id", companyId)
-      .maybeSingle();
+    // Emitente GRAVADO na nota (mesmo que hoje esteja inativo): o certificado
+    // e o CNPJ do evento são os de quem emitiu, nunca os do emitente da vez.
+    let fiscal: Record<string, unknown> | null;
+    try {
+      fiscal = await loadFiscalConfigForDocument(supabase, companyId, emission);
+    } catch (err) {
+      if (err instanceof FiscalConfigError) {
+        return jsonResponse(err.body(), err.status);
+      }
+      throw err;
+    }
     const fiscalContext = fiscalContextForEmission(
       (fiscal ?? {}) as Record<string, unknown>,
       emission as Record<string, unknown>,

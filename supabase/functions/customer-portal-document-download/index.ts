@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders, handleCors } from "../_shared/cors.ts";
 import { getNfseEngine } from "../_shared/nfse-provider.ts";
 import type { NfseProviderCtx } from "../_shared/nfse-provider.ts";
+import { loadFiscalConfigForDocument } from "../_shared/fiscal-config.ts";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -290,11 +291,13 @@ Deno.serve(async (req) => {
     clean(emission.referencia_fiscal);
   if (!reference) return json(req, { error: "download_unavailable" }, 409);
 
-  const { data: fiscal } = await service
-    .from("company_fiscal_settings")
-    .select("*")
-    .eq("company_id", companyId)
-    .maybeSingle();
+  // Certificado do EMITENTE gravado na nota (pode ser um CNPJ adicional).
+  let fiscal: Record<string, unknown> | null = null;
+  try {
+    fiscal = await loadFiscalConfigForDocument(service, companyId, emission);
+  } catch {
+    fiscal = null;
+  }
   if (!fiscal) return json(req, { error: "download_unavailable" }, 503);
 
   try {

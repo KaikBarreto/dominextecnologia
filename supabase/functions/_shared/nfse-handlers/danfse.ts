@@ -26,6 +26,10 @@ import { getNfseEngine } from "../nfse-provider.ts";
 import type { NfseProviderCtx } from "../nfse-provider.ts";
 import { clean, logId, providerErrorResponse } from "./common.ts";
 import { fiscalContextForEmission } from "./environment.ts";
+import {
+  FiscalConfigError,
+  loadFiscalConfigForDocument,
+} from "../fiscal-config.ts";
 
 const TAG = "[nfse-danfse]";
 
@@ -109,11 +113,17 @@ export async function handleNfseDanfse(req: Request): Promise<Response> {
       );
     }
 
-    const { data: fiscal } = await supabase
-      .from("company_fiscal_settings")
-      .select("*")
-      .eq("company_id", companyId)
-      .maybeSingle();
+    // Emitente GRAVADO na nota (mesmo que hoje esteja inativo): o certificado
+    // e o CNPJ do evento são os de quem emitiu, nunca os do emitente da vez.
+    let fiscal: Record<string, unknown> | null;
+    try {
+      fiscal = await loadFiscalConfigForDocument(supabase, companyId, emission);
+    } catch (err) {
+      if (err instanceof FiscalConfigError) {
+        return jsonResponse(err.body(), err.status);
+      }
+      throw err;
+    }
 
     if (!fiscal) {
       return jsonResponse(

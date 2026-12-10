@@ -92,6 +92,8 @@ export interface GoodsFiscalDraft {
   payments: GoodsFiscalPayment[];
   freightMode: number;
   notes: string;
+  /** Emitente (CNPJ) da nota. Ausente = configuração principal. */
+  fiscalConfigId?: string | null;
 }
 
 type RpcResult = { data: unknown; error: { message?: string } | null };
@@ -282,7 +284,7 @@ export function useGoodsFiscalDocuments(model: GoodsModel, sourceId?: string | n
       type Builder = { eq: (column: string, value: string) => Builder; order: (column: string, options: { ascending: boolean }) => Builder; limit: (count: number) => Promise<RpcResult> };
       const client = supabase as unknown as { from: (name: string) => { select: (fields: string) => Builder } };
       let builder = client.from(model === 55 ? 'nfe_documents' : 'nfce_documents')
-        .select(`id,status,official_status,environment,series,number,access_key,protocol,draft_payload,stock_id,source_type,source_id,processed_xml_path,${model === 55 ? 'danfe_pdf_path' : 'danfce_pdf_path'},last_error_code,last_error_message,official_checked_at,authorized_at,cancelled_at,created_at,updated_at`)
+        .select(`id,fiscal_config_id,status,official_status,environment,series,number,access_key,protocol,draft_payload,stock_id,source_type,source_id,processed_xml_path,${model === 55 ? 'danfe_pdf_path' : 'danfce_pdf_path'},last_error_code,last_error_message,official_checked_at,authorized_at,cancelled_at,created_at,updated_at`)
         .eq('company_id', access.companyId!);
       if (sourceId) builder = builder.eq('source_type', 'pdv_sale').eq('source_id', sourceId);
       const { data, error } = await builder.order('created_at', { ascending: false }).limit(sourceId ? 1 : 100);

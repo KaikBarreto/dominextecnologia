@@ -16,6 +16,11 @@ import {
 import { getNfseEngine } from "../nfse-provider.ts";
 import type { NfseProviderCtx } from "../nfse-provider.ts";
 import { logId, providerErrorResponse } from "./common.ts";
+import {
+  FiscalConfigError,
+  loadFiscalConfig,
+  parseFiscalConfigId,
+} from "../fiscal-config.ts";
 
 const TAG = "[nfse-check-coverage]";
 const IBGE_REGEX = /^\d{7}$/;
@@ -59,20 +64,31 @@ export async function handleNfseCheckCoverage(req: Request): Promise<Response> {
     if (!auth.ok) return auth.response;
     const { companyId, supabase } = auth;
 
-    // ---- IBGE: do body (se enviado) ou de company_fiscal_settings.
+    // ---- IBGE: do body (se enviado) ou da config do EMITENTE.
+    // Corpo: { ibge?, fiscal_config_id? } — ausente = principal.
     let bodyIbge: string | null = null;
+    let bodyFiscalConfigId: unknown = undefined;
     try {
       const body = await req.json().catch(() => null);
       if (body && typeof body.ibge === "string") bodyIbge = body.ibge.trim();
+      if (body && typeof body === "object") bodyFiscalConfigId = body.fiscal_config_id;
     } catch {
       // body opcional — segue pro fallback do banco.
     }
 
-    const { data: fiscal } = await supabase
-      .from("company_fiscal_settings")
-      .select("*")
-      .eq("company_id", companyId)
-      .maybeSingle();
+    let fiscal: Record<string, unknown> | null;
+    try {
+      fiscal = await loadFiscalConfig(
+        supabase,
+        companyId,
+        parseFiscalConfigId(bodyFiscalConfigId),
+      );
+    } catch (err) {
+      if (err instanceof FiscalConfigError) {
+        return jsonResponse(err.body(), err.status);
+      }
+      throw err;
+    }
 
     let ibge = bodyIbge ?? "";
     if (!ibge) {
@@ -107,17 +123,29 @@ export async function handleNfseCheckCoverage(req: Request): Promise<Response> {
       fiscal: (fiscal ?? {}) as Record<string, unknown>,
     };
 
+    // Escrita SEMPRE por id do emitente (+ company_id). Empresa ainda sem
+    // nenhuma config: cria a 1ª linha (que nasce principal), como o upsert
+    // antigo fazia — sem `onConflict: company_id`, que deixa de existir na M2.
+    let fiscalConfigId = typeof fiscal?.id === "string" ? fiscal.id : "";
     const persistir = async (podeEmitir: boolean): Promise<void> => {
-      const { error: upsertErr } = await supabase
-        .from("company_fiscal_settings")
-        .upsert(
-          {
-            company_id: companyId,
-            municipio_ibge: ibge,
-            pode_emitir: podeEmitir,
-          },
-          { onConflict: "company_id" },
-        );
+      const colunas = { municipio_ibge: ibge, pode_emitir: podeEmitir };
+      let upsertErr: { message: string } | null = null;
+      if (fiscalConfigId) {
+        const { error } = await supabase
+          .from("company_fiscal_settings")
+          .update(colunas)
+          .eq("id", fiscalConfigId)
+          .eq("company_id", companyId);
+        upsertErr = error;
+      } else {
+        const { data, error } = await supabase
+          .from("company_fiscal_settings")
+          .insert({ company_id: companyId, ...colunas })
+          .select("id")
+          .single();
+        upsertErr = error;
+        if (!error && typeof data?.id === "string") fiscalConfigId = data.id;
+      }
       if (upsertErr) {
         console.error(`${TAG} upsert error`, {
           company_id: logId(companyId),

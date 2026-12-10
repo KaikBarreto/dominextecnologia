@@ -226,20 +226,27 @@ export function useInboundNoteXml() {
 }
 
 /** NF-e RECEBIDAS (produto, emitidas CONTRA o CNPJ do cliente). */
-export function useInboundNfe() {
+/**
+ * `fiscalConfigId` = CNPJ consultado (múltiplas configurações fiscais): lista,
+ * cursor e sincronização daquele emitente. null = comportamento histórico
+ * (empresa com um CNPJ só).
+ */
+export function useInboundNfe(fiscalConfigId: string | null = null) {
   const { companyId } = useUserCompany();
   const queryClient = useQueryClient();
-  const listKey = ['inbound-nfe', companyId];
-  const syncStateKey = ['dfe-sync-state', companyId, 'nfe'];
+  // Sufixo (nunca prefixo novo): invalidar ['inbound-nfe', companyId] derruba todas.
+  const listKey = ['inbound-nfe', companyId, fiscalConfigId ?? 'all'];
+  const syncStateKey = ['dfe-sync-state', companyId, 'nfe', fiscalConfigId ?? 'all'];
 
   const query = useQuery({
     queryKey: listKey,
     enabled: !!companyId,
     queryFn: async (): Promise<InboundNfe[]> => {
-      const { data, error } = await supabase
+      let listQuery = supabase
         .from('inbound_nfe' as any)
-        .select(NFE_COLS)
-        .order('data_emissao', { ascending: false });
+        .select(NFE_COLS);
+      if (fiscalConfigId) listQuery = listQuery.eq('fiscal_config_id', fiscalConfigId);
+      const { data, error } = await listQuery.order('data_emissao', { ascending: false });
       if (error) throw error;
       return (data || []) as unknown as InboundNfe[];
     },
@@ -256,6 +263,7 @@ export function useInboundNfe() {
         )
         .eq('company_id', companyId!)
         .eq('tipo', 'nfe')
+        .match(fiscalConfigId ? { fiscal_config_id: fiscalConfigId } : {})
         .maybeSingle();
       if (error) throw error;
       return (data as unknown as DfeSyncState) ?? null;
@@ -266,7 +274,7 @@ export function useInboundNfe() {
     mutationFn: async (): Promise<DfeSyncResult> =>
       invokeDfeFunction<DfeSyncResult>(
         'dfe-sync',
-        { tipo: 'nfe' },
+        fiscalConfigId ? { tipo: 'nfe', fiscal_config_id: fiscalConfigId } : { tipo: 'nfe' },
         'Não foi possível sincronizar as NF-e agora. Tente de novo em instantes.',
       ),
     onSuccess: () => {
@@ -365,20 +373,27 @@ export function useInboundNfeXml(id: string | null) {
 }
 
 /** NFS-e RECEBIDAS (serviço TOMADO, emitidas CONTRA o CNPJ do cliente). Sem manifestação. */
-export function useInboundNfse() {
+/**
+ * `fiscalConfigId` = CNPJ consultado (múltiplas configurações fiscais): lista,
+ * cursor e sincronização daquele emitente. null = comportamento histórico
+ * (empresa com um CNPJ só).
+ */
+export function useInboundNfse(fiscalConfigId: string | null = null) {
   const { companyId } = useUserCompany();
   const queryClient = useQueryClient();
-  const listKey = ['inbound-nfse', companyId];
-  const syncStateKey = ['dfe-sync-state', companyId, 'nfse'];
+  // Sufixo (nunca prefixo novo): invalidar ['inbound-nfse', companyId] derruba todas.
+  const listKey = ['inbound-nfse', companyId, fiscalConfigId ?? 'all'];
+  const syncStateKey = ['dfe-sync-state', companyId, 'nfse', fiscalConfigId ?? 'all'];
 
   const query = useQuery({
     queryKey: listKey,
     enabled: !!companyId,
     queryFn: async (): Promise<InboundNfse[]> => {
-      const { data, error } = await supabase
+      let listQuery = supabase
         .from('inbound_nfse' as any)
-        .select(NFSE_COLS)
-        .order('data_emissao', { ascending: false });
+        .select(NFSE_COLS);
+      if (fiscalConfigId) listQuery = listQuery.eq('fiscal_config_id', fiscalConfigId);
+      const { data, error } = await listQuery.order('data_emissao', { ascending: false });
       if (error) throw error;
       return (data || []) as unknown as InboundNfse[];
     },
@@ -395,6 +410,7 @@ export function useInboundNfse() {
         )
         .eq('company_id', companyId!)
         .eq('tipo', 'nfse')
+        .match(fiscalConfigId ? { fiscal_config_id: fiscalConfigId } : {})
         .maybeSingle();
       if (error) throw error;
       return (data as unknown as DfeSyncState) ?? null;
@@ -405,7 +421,7 @@ export function useInboundNfse() {
     mutationFn: async (): Promise<DfeSyncResult> =>
       invokeDfeFunction<DfeSyncResult>(
         'dfe-sync',
-        { tipo: 'nfse' },
+        fiscalConfigId ? { tipo: 'nfse', fiscal_config_id: fiscalConfigId } : { tipo: 'nfse' },
         'Não foi possível sincronizar as NFS-e agora. Tente de novo em instantes.',
       ),
     onSuccess: () => {
@@ -458,28 +474,36 @@ export interface DfeOptIn {
 /**
  * Opt-in de recebimento automático (`dfe_nfe_ativo`/`dfe_nfse_ativo` em
  * `company_fiscal_settings`). Nasce desligado nos dois — ver migration
- * 20260924160000. Ligar é um UPDATE parcial (upsert por `company_id`, só a
- * coluna do tipo ligado entra no payload): o Supabase faz merge por coluna no
- * conflito, então as demais configurações fiscais da empresa não são tocadas.
+ * 20260924160000. Ligar é um UPDATE parcial por `id` do emitente (só a coluna
+ * do tipo ligado entra no payload), então as demais configurações fiscais e os
+ * outros CNPJs da empresa não são tocados.
  */
-export function useDfeOptIn() {
+export function useDfeOptIn(fiscalConfigId: string | null = null) {
   const { companyId } = useUserCompany();
   const queryClient = useQueryClient();
-  const queryKey = ['dfe-optin', companyId];
+  const queryKey = ['dfe-optin', companyId, fiscalConfigId ?? 'principal'];
 
   const query = useQuery({
     queryKey,
     enabled: !!companyId,
-    queryFn: async (): Promise<DfeOptIn> => {
-      const cols = 'dfe_nfe_ativo, dfe_nfse_ativo';
-      const { data, error } = await supabase
+    queryFn: async (): Promise<DfeOptIn & { id: string | null }> => {
+      // Opt-in é POR EMITENTE (cada CNPJ tem cursor e certificado próprios).
+      // Sem id = a configuração principal.
+      const base = supabase
         .from('company_fiscal_settings')
-        .select(cols)
-        .eq('company_id', companyId!)
-        .maybeSingle();
+        .select('id, dfe_nfe_ativo, dfe_nfse_ativo' as 'dfe_nfe_ativo')
+        .eq('company_id', companyId!);
+      const { data, error } = fiscalConfigId
+        ? await base.eq('id', fiscalConfigId).maybeSingle()
+        : await base
+          .order('is_default' as 'dfe_nfe_ativo', { ascending: false })
+          .order('created_at', { ascending: true })
+          .limit(1)
+          .maybeSingle();
       if (error) throw error;
       const row = (data ?? {}) as unknown as Record<string, unknown>;
       return {
+        id: typeof row.id === 'string' ? row.id : null,
         dfe_nfe_ativo: !!row.dfe_nfe_ativo,
         dfe_nfse_ativo: !!row.dfe_nfse_ativo,
       };
@@ -490,9 +514,18 @@ export function useDfeOptIn() {
     mutationFn: async (tipo: 'nfe' | 'nfse') => {
       if (!companyId) throw new Error('Empresa não identificada.');
       const column = tipo === 'nfe' ? 'dfe_nfe_ativo' : 'dfe_nfse_ativo';
-      const { error } = await supabase
-        .from('company_fiscal_settings')
-        .upsert({ company_id: companyId, [column]: true } as never, { onConflict: 'company_id' });
+      const rowId = query.data?.id ?? null;
+      // Linha conhecida: UPDATE por id (filtrar só por empresa ligaria todos
+      // os CNPJs). Sem linha: primeira configuração fiscal da empresa.
+      const { error } = rowId
+        ? await supabase
+          .from('company_fiscal_settings')
+          .update({ [column]: true } as never)
+          .eq('id', rowId)
+          .eq('company_id', companyId)
+        : await supabase
+          .from('company_fiscal_settings')
+          .insert({ company_id: companyId, [column]: true } as never);
       if (error) throw new Error(getErrorMessage(error, 'Não foi possível ligar o recebimento automático agora.'));
     },
     onSuccess: () => {

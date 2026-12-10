@@ -1,3 +1,5 @@
+import { useFiscalConfigs } from '@/hooks/useFiscalConfigs';
+import { EmitenteSelect } from '@/components/fiscal/emitente/EmitenteSelect';
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2, RefreshCw, Search, ShieldCheck, FileText, Upload } from 'lucide-react';
@@ -63,7 +65,14 @@ export function NotasRecebidasTab() {
   const xmlImport = useInboundXmlImport();
   const noteXml = useInboundNoteXml();
 
-  const { settings: fiscalSettings } = useFiscalSettings();
+  // CNPJ consultado: cada emitente tem opt-in, cursor NSU, certificado e lista
+  // próprios. Com um CNPJ só, nada muda (sem seletor, consultas históricas).
+  const tEmit = MESSAGES[locale].app.fiscalConfigs;
+  const { configs: fiscalConfigs, defaultConfig, isMultiEmitente } = useFiscalConfigs();
+  const [emitenteId, setEmitenteId] = useState<string | null>(null);
+  const consultedId = isMultiEmitente ? (emitenteId ?? defaultConfig?.id ?? null) : null;
+  const consultedIsAdditional = !!consultedId && consultedId !== defaultConfig?.id;
+  const { settings: fiscalSettings } = useFiscalSettings(consultedIsAdditional ? consultedId : null);
   // Recebimento não exige cobertura municipal, mas exige A1 próprio dentro da
   // validade. Validade ausente ou inválida falha fechado.
   const certificateExpiresAt = fiscalSettings.certificate_expires_at
@@ -74,9 +83,9 @@ export function NotasRecebidasTab() {
     Number.isFinite(certificateExpiresAt) &&
     certificateExpiresAt > Date.now();
 
-  const { optIn, activate, isActivating } = useDfeOptIn();
-  const nfe = useInboundNfe();
-  const nfse = useInboundNfse();
+  const { optIn, activate, isActivating } = useDfeOptIn(consultedIsAdditional ? consultedId : null);
+  const nfe = useInboundNfe(consultedId);
+  const nfse = useInboundNfse(consultedId);
 
   const active = subtab === 'nfe' ? nfe : nfse;
   const activeOptIn = subtab === 'nfe' ? optIn.dfe_nfe_ativo : optIn.dfe_nfse_ativo;
@@ -383,11 +392,27 @@ export function NotasRecebidasTab() {
         </Button>
       </div>
 
+      {isMultiEmitente && (
+        <div className="flex flex-col gap-2 rounded-xl border border-border/70 bg-card p-3 sm:flex-row sm:items-center">
+          <span className="shrink-0 text-sm font-semibold">{tEmit.inbound.cnpjLabel}</span>
+          <div className="min-w-0 flex-1">
+            <EmitenteSelect
+              options={fiscalConfigs}
+              value={consultedId}
+              onChange={(id) => { setEmitenteId(id); setSearch(''); }}
+              includeInactive
+              ariaLabel={tEmit.inbound.cnpjLabel}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground sm:max-w-xs">{tEmit.inbound.quotaShared}</p>
+        </div>
+      )}
+
       {!hasCertificate && (
         <NoticeBanner variant="warning" title={t.emptyNoCertificate.title}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <span>{t.emptyNoCertificate.description}</span>
-            <Button variant="outline" size="sm" className="w-full shrink-0 sm:w-auto" onClick={() => navigate('/notas-fiscais/configuracoes')}>
+            <Button variant="outline" size="sm" className="w-full shrink-0 sm:w-auto" onClick={() => navigate(consultedIsAdditional ? `/notas-fiscais/configuracoes?tab=certificado&emitente=${consultedId}` : '/notas-fiscais/configuracoes')}>
               <ShieldCheck className="mr-2 h-4 w-4" /> {t.emptyNoCertificate.action}
             </Button>
           </div>

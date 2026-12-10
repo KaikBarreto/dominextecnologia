@@ -30,11 +30,16 @@ const paths:string[]=[];
 const documentWrites:Record<string,unknown>[]=[];
 const motorBodies:Record<string,unknown>[]=[];
 let reservationArgs:Record<string,unknown>|null=null;
+const principalConfigId='a6020000-0000-4000-8000-0000000000c1';
+const adicionalConfigId='a6020000-0000-4000-8000-0000000000c2';
+const foreignConfigId='a6020000-0000-4000-8000-0000000000f9';
+const adicionalCnpj='11222333000181';
+const configQueries:string[]=[];
 const storedArtifacts=new Map<string,string>();
 const json = (value:unknown) => new Response(JSON.stringify(value),{status:200,headers:{'content-type':'application/json'}});
 function setup() {
  danfeAppearanceSetting=undefined;
- moduleAllowed=true;issuerAllowed=true;sourceAllowed=true;existingStatus='draft';environment='homologacao';hasCertificate=false;expiresAt='2099-01-01';nfeHomologationApproved=true;nfeProductionApproved=false;nfeSettingsMissing=false;seriesAllowed=true;seriesActive=true;seriesDirection='saida';carrierAllowed=true;carrierActive=true;serviceCstat='107';completeMode=false;faultStage='';storedStatus='draft';claimCompared=false;rowExtra={};transmitCompared=false;rowVersion=0;reservationArgs=null;storedArtifacts.clear();patches.length=0;paths.length=0;documentWrites.length=0;motorBodies.length=0;
+ moduleAllowed=true;issuerAllowed=true;sourceAllowed=true;existingStatus='draft';environment='homologacao';hasCertificate=false;expiresAt='2099-01-01';nfeHomologationApproved=true;nfeProductionApproved=false;nfeSettingsMissing=false;seriesAllowed=true;seriesActive=true;seriesDirection='saida';carrierAllowed=true;carrierActive=true;serviceCstat='107';completeMode=false;faultStage='';storedStatus='draft';claimCompared=false;rowExtra={};transmitCompared=false;rowVersion=0;reservationArgs=null;configQueries.length=0;storedArtifacts.clear();patches.length=0;paths.length=0;documentWrites.length=0;motorBodies.length=0;
  globalThis.fetch = ((input:RequestInfo|URL, init?:RequestInit) => {
   const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url);
   assert(['backend.example.invalid','engine.example.invalid'].includes(url.hostname),'Tentativa de rede externa durante teste fiscal');
@@ -42,7 +47,9 @@ function setup() {
     paths.push(`MOTOR:${url.pathname}`);
     const motorBody=JSON.parse(String(init?.body));motorBodies.push(motorBody);
     const model=url.pathname.includes('/nfe/')?'55':'65';
-    if(url.pathname.endsWith('/preparar'))return Promise.resolve(json({tenantId:faultStage==='wrong_tenant'?'other-fictitious-company':company,operationId:doc,snapshotHash:motorBody.snapshotHash,status:'preparada',chave:'0'.repeat(20)+model+'0'.repeat(22),xmlAssinado:'<NFe>FICTITIOUS-SIGNED</NFe>'.repeat(30)}));
+    // Chave com o CNPJ do emitente do documento (principal fictício = zeros: igual a antes).
+    const emitterCnpj=String(motorBody?.documento?.fiscal_config?.cnpj??'').padStart(14,'0').slice(0,14);
+    if(url.pathname.endsWith('/preparar'))return Promise.resolve(json({tenantId:faultStage==='wrong_tenant'?'other-fictitious-company':company,operationId:doc,snapshotHash:motorBody.snapshotHash,status:'preparada',chave:'0'.repeat(6)+emitterCnpj+model+'0'.repeat(22),xmlAssinado:'<NFe>FICTITIOUS-SIGNED</NFe>'.repeat(30)}));
     if(url.pathname.endsWith('/status-servico'))return serviceCstat===null?Promise.resolve(new Response('{}',{status:503})):Promise.resolve(json({cstat:serviceCstat,motivo:'Fictício'}));
     if(url.pathname.endsWith('/autorizar')||url.pathname.endsWith('/consultar'))return Promise.resolve(json({outcome:'authorized',situacaoOficial:'autorizada',resposta:{cstat:'100'},prova:{protocol:'1'.repeat(15)},xmlProcessado:'<nfeProc>FICTITIOUS-PROOF</nfeProc>'.repeat(30),...(model==='55'?{danfeBase64:btoa('%PDF-FICTITIOUS')}:{danfceBase64:btoa('%PDF-FICTITIOUS')})}));
     throw new Error('Unexpected motor test route');
@@ -102,7 +109,15 @@ function setup() {
     return Promise.resolve(json({id:doc}));
   }
   if(name==='reserve_goods_fiscal_number'){reservationArgs=JSON.parse(String(init?.body));return Promise.resolve(json([{series:1,number:12}]));}
-  if(name==='company_fiscal_settings')return Promise.resolve(json({certificado_ref:hasCertificate?'fictitious-reference':null,certificate_expires_at:expiresAt,fiscal_ambiente:environment,...(completeMode?{regime_tributario:'simples_nacional',inscricao_estadual:'12345678',municipio_ibge:'3304557',certificado_dek_envelopada:'fictitious-dek',certificado_senha_cifrada:'fictitious-cipher',certificado_nonce:'fictitious-nonce'}:{})}));
+  if(name==='company_fiscal_settings'){
+    configQueries.push(url.search);
+    assertEquals(url.searchParams.get('company_id'),`eq.${company}`);
+    const requested=(url.searchParams.get('id')??'').replace(/^eq\./,'');
+    if(requested===foreignConfigId)return Promise.resolve(json(null));
+    if(requested===adicionalConfigId)return Promise.resolve(json({id:adicionalConfigId,company_id:company,is_default:false,ativo:true,cnpj:adicionalCnpj,razao_social:'Filial fictícia LTDA',logradouro:'Av. fictícia',numero:'10',bairro:'Centro',cidade:'Cidade fictícia',uf:'RJ',cep:'20000000',
+      certificado_ref:hasCertificate?'fictitious-reference-filial':null,certificate_expires_at:expiresAt,fiscal_ambiente:environment,regime_tributario:'simples_nacional',inscricao_estadual:'87654321',municipio_ibge:'3304557',certificado_dek_envelopada:'fictitious-dek',certificado_senha_cifrada:'fictitious-cipher',certificado_nonce:'fictitious-nonce'}));
+    return Promise.resolve(json({id:principalConfigId,company_id:company,is_default:true,ativo:true,certificado_ref:hasCertificate?'fictitious-reference':null,certificate_expires_at:expiresAt,fiscal_ambiente:environment,...(completeMode?{regime_tributario:'simples_nacional',inscricao_estadual:'12345678',municipio_ibge:'3304557',certificado_dek_envelopada:'fictitious-dek',certificado_senha_cifrada:'fictitious-cipher',certificado_nonce:'fictitious-nonce'}:{})}));
+  }
   if(name==='companies')return Promise.resolve(json({cnpj:'00000000000000',state:'RJ',name:'Emitente fictício',address:'Rua fictícia',neighborhood:'Centro',city:'Cidade fictícia',zip_code:'00000000'}));
   if(name==='company_settings')return Promise.resolve(json(null));
   throw new Error(`Rota local inesperada: ${url.pathname}`);
@@ -467,5 +482,40 @@ Deno.test('NFC-e nova não usa o atalho da NF-e',async()=>{
   assertEquals(response.status,201);
   assert(!paths.includes('MOTOR:/v1/nfce/status-servico'));
   assert(!('preChecagemFeita' in motorBody('/autorizar')!));
+ }finally{globalThis.fetch=originalFetch;}
+});
+
+// ---- Múltiplas configurações fiscais (emitente) --------------------------------
+Deno.test('NF-e sem fiscal_config_id usa a principal com payload de numeração idêntico',async()=>{
+ setup();completeMode=true;hasCertificate=true;try{
+  const response=await handler(request({action:'emit',draft:completeNfeDraft}));
+  assertEquals(response.status,201);
+  assertEquals(reservationArgs,{p_company_id:company,p_model:55,p_series_id:seriesId,p_direction:'saida'});
+  const prepare=motorBodies.find(body=>'documento' in body) as {documento?:{fiscal_config?:{cnpj?:string}}}|undefined;
+  assertEquals(prepare?.documento?.fiscal_config?.cnpj,'00000000000000');
+  assertEquals(documentWrites.find(w=>'fiscal_config_id' in w)?.fiscal_config_id,principalConfigId);
+ }finally{globalThis.fetch=originalFetch;}
+});
+Deno.test('NF-e recusa fiscal_config_id de outra empresa antes de gravar ou reservar',async()=>{
+ setup();completeMode=true;hasCertificate=true;try{
+  const response=await handler(request({action:'emit',draft:{...completeNfeDraft,fiscal_config_id:foreignConfigId}}));
+  assertEquals(response.status,404);assertEquals((await response.json()).error,'fiscal_config_not_found');
+  assert(!paths.some(p=>p.startsWith('POST:')&&p.includes('nfe_documents')));
+  assert(!paths.some(p=>p.includes('reserve_goods_fiscal_number')||p.startsWith('MOTOR:')));
+ }finally{globalThis.fetch=originalFetch;}
+});
+Deno.test('NF-e por emitente adicional usa CNPJ/identidade próprios e reserva a numeração dele',async()=>{
+ setup();completeMode=true;hasCertificate=true;try{
+  const response=await handler(request({action:'emit',draft:{...completeNfeDraft,fiscal_config_id:adicionalConfigId}}));
+  assertEquals(response.status,201);
+  assertEquals(reservationArgs,{p_company_id:company,p_model:55,p_series_id:seriesId,p_direction:'saida',p_fiscal_config_id:adicionalConfigId});
+  const prepare=motorBodies.find(body=>'documento' in body) as {documento?:{fiscal_config?:Record<string,unknown>;payload?:{emitente?:Record<string,unknown>}}}|undefined;
+  assertEquals(prepare?.documento?.fiscal_config?.cnpj,adicionalCnpj);
+  assertEquals(prepare?.documento?.fiscal_config?.razao_social,'Filial fictícia LTDA');
+  assertEquals(prepare?.documento?.fiscal_config?.inscricao_estadual,'87654321');
+  assertEquals(prepare?.documento?.payload?.emitente?.cpfCnpj,adicionalCnpj);
+  assertEquals(documentWrites.find(w=>'fiscal_config_id' in w)?.fiscal_config_id,adicionalConfigId);
+  // Série escolhida conferida contra o emitente.
+  assert(paths.some(p=>p.startsWith('GET:')&&p.includes('nfe_series')));
  }finally{globalThis.fetch=originalFetch;}
 });

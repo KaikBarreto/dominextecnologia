@@ -40,6 +40,11 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corpoBase } from "./providers/sefin.ts";
 import type { NfseProviderCtx } from "./nfse-provider.ts";
+import {
+  incompleteIssuerMessage,
+  isDefaultFiscalConfig,
+  loadFiscalConfig,
+} from "./fiscal-config.ts";
 
 const TAG = "[dfe]";
 
@@ -412,10 +417,21 @@ export async function resolverIdentidadeFiscal(
    * Dados Nacional é, como o nome diz, nacional: a rota de NFS-e não recebe UF.
    * Exigi-la ali bloquearia a busca de nota de serviço por causa de um campo de
    * cadastro que não muda nada na consulta — daí o gate ser opcional.
+   *
+   * `fiscal`: a config do EMITENTE. Adicional (`is_default = false`) usa CNPJ e
+   * UF da própria linha; principal (ou ausente) segue no cadastro da empresa.
    */
-  opts: { exigirUf?: boolean } = {},
+  opts: { exigirUf?: boolean; fiscal?: Record<string, unknown> | null } = {},
 ): Promise<{ ok: true; identidade: IdentidadeFiscal } | { ok: false; motivo: string }> {
   const exigirUf = opts.exigirUf !== false;
+  if (opts.fiscal && !isDefaultFiscalConfig(opts.fiscal)) {
+    const cnpj = String(opts.fiscal.cnpj ?? "").replace(/\D/g, "");
+    const uf = String(opts.fiscal.uf ?? "").trim().toUpperCase();
+    if (cnpj.length !== 14 || (exigirUf && !/^[A-Z]{2}$/.test(uf))) {
+      return { ok: false, motivo: incompleteIssuerMessage(opts.fiscal) };
+    }
+    return { ok: true, identidade: { cnpj, uf } };
+  }
   const { data } = await supabase
     .from("companies")
     .select("cnpj, state")
@@ -568,21 +584,52 @@ export async function manifestar(
 // Auxiliares de leitura da config fiscal
 // -----------------------------------------------------------------------------
 
-/** Linha de `company_fiscal_settings` + o que a custódia precisa. */
+/**
+ * Colunas que o DF-e precisa da config: custódia, opt-ins e identidade do
+ * emitente adicional (CNPJ/UF próprios).
+ */
+export const DFE_CONFIG_SELECT =
+  "id, company_id, is_default, ativo, apelido, razao_social, cnpj, uf, " +
+  "fiscal_ambiente, certificado_ref, certificado_dek_envelopada, " +
+  "certificado_senha_cifrada, certificado_nonce, certificado_algoritmo, " +
+  "dfe_nfe_ativo, dfe_nfse_ativo";
+
+/**
+ * Linha de `company_fiscal_settings` DO EMITENTE + o que a custódia precisa.
+ * `fiscalConfigId` ausente = principal. De outra empresa lança
+ * `FiscalConfigError` (404) — quem chama decide a resposta.
+ */
 export async function carregarConfigFiscal(
   supabase: SupabaseClient,
   companyId: string,
+  fiscalConfigId: string | null = null,
 ): Promise<Record<string, unknown> | null> {
-  const { data } = await supabase
+  try {
+    return await loadFiscalConfig(supabase, companyId, fiscalConfigId, {
+      select: DFE_CONFIG_SELECT,
+    });
+  } catch (err) {
+    // Sem emitente explícito, falha de leitura mantém o contrato antigo
+    // ("sem config" → aviso PT-BR, nunca exceção no núcleo/cron).
+    if (!fiscalConfigId) return null;
+    throw err;
+  }
+}
+
+/**
+ * Configs com ALGUM opt-in de recebimento ligado e ATIVAS — a fila do cron é
+ * por EMITENTE (cada CNPJ tem cursor NSU, certificado e janela próprios).
+ */
+export async function carregarConfigsComOptIn(
+  supabase: SupabaseClient,
+): Promise<Array<Record<string, unknown>>> {
+  const { data, error } = await supabase
     .from("company_fiscal_settings")
-    .select(
-      "id, company_id, fiscal_ambiente, certificado_ref, certificado_dek_envelopada, " +
-        "certificado_senha_cifrada, certificado_nonce, certificado_algoritmo, " +
-        "dfe_nfe_ativo, dfe_nfse_ativo",
-    )
-    .eq("company_id", companyId)
-    .maybeSingle();
-  return (data as Record<string, unknown> | null) ?? null;
+    .select(DFE_CONFIG_SELECT)
+    .or("dfe_nfe_ativo.eq.true,dfe_nfse_ativo.eq.true");
+  if (error) throw error;
+  return ((data ?? []) as unknown as Array<Record<string, unknown>>)
+    .filter((f) => f.ativo !== false);
 }
 
 /** true quando o certificado A1 está custodiado (sem ele, nenhuma consulta sai). */

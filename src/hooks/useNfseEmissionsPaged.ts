@@ -11,6 +11,8 @@ import { subscribeNfsePagedRefresh } from '@/lib/fiscal/nfseRefreshSignal';
  */
 export interface NfseEmissionRow {
   id: string;
+  /** Emitente que assinou a nota (múltiplas configurações fiscais). */
+  fiscal_config_id?: string | null;
   status: string;
   status_fiscal_confirmado: boolean;
   status_fiscal_confirmado_em: string | null;
@@ -73,6 +75,8 @@ export interface FetchEmissionsPagedParams {
   dateEnd?: string | null;
   /** Busca por número, tomador ou descrição. */
   search?: string;
+  /** CNPJ emitente (`company_fiscal_settings.id`). undefined = todos. */
+  fiscalConfigId?: string | null;
   /** created_at | numero_nfse | valor_servico | status. Default created_at. */
   sortKey?: string;
   /** asc | desc. Default desc. */
@@ -113,7 +117,14 @@ export function useNfseEmissionsPaged(): UseNfseEmissionsPagedReturn {
     if (!silent) setLoading(true);
 
     try {
-      const { data, error } = await supabase.rpc('get_nfse_emissions_paged', {
+      // `p_fiscal_config_id` (lista por emitente) ainda fora dos tipos gerados:
+      // só vai no payload quando há filtro, mantendo a chamada histórica.
+      const rpc = supabase.rpc.bind(supabase) as unknown as (
+        fn: string,
+        args: Record<string, unknown>,
+      ) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+      const { data, error } = await rpc('get_nfse_emissions_paged', {
+        ...(params.fiscalConfigId ? { p_fiscal_config_id: params.fiscalConfigId } : {}),
         p_statuses: params.statuses && params.statuses.length ? params.statuses : undefined,
         p_date_start: params.dateStart ?? undefined,
         p_date_end: params.dateEnd ?? undefined,

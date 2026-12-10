@@ -67,6 +67,9 @@ import {
   type GoodsModel,
 } from '@/hooks/useGoodsFiscal';
 import { useAppLocaleContext } from '@/contexts/AppLocaleContext';
+import { MESSAGES } from '@/lib/i18n/messages';
+import { useFiscalConfigs } from '@/hooks/useFiscalConfigs';
+import { EmitenteSelect, ALL_EMITENTES } from '@/components/fiscal/emitente/EmitenteSelect';
 import { formatDate, formatMoney, formatNumber } from '@/lib/format';
 import { cn, fuzzyIncludesAny } from '@/lib/utils';
 import { cpfCnpjMask } from '@/utils/masks';
@@ -200,6 +203,14 @@ function GoodsFiscalTabContext({ model }: { model: GoodsModel }) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
   const [directionFilter, setDirectionFilter] = useState<GoodsDirection[]>([]);
+  // CNPJ emitente: filtro e marca só aparecem com 2+ configurações fiscais.
+  const { configs: fiscalConfigs, labelsById: emitenteLabels, isMultiEmitente } = useFiscalConfigs();
+  const [emitenteFilter, setEmitenteFilter] = useState<string>(ALL_EMITENTES);
+  const tEmit = MESSAGES[locale].app.fiscalConfigs.selector;
+  const emitenteOf = (row: GoodsRow) => {
+    const id = typeof row.raw.fiscal_config_id === 'string' ? row.raw.fiscal_config_id : null;
+    return isMultiEmitente && id ? emitenteLabels[id] ?? null : null;
+  };
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -222,12 +233,13 @@ function GoodsFiscalTabContext({ model }: { model: GoodsModel }) {
       rows.filter((row) => {
         if (statusFilter.length > 0 && !statusFilter.includes(goodsStatusFilterKey(row.status))) return false;
         if (directionFilter.length > 0 && !directionFilter.includes(row.direction)) return false;
+        if (isMultiEmitente && emitenteFilter !== ALL_EMITENTES && row.raw.fiscal_config_id !== emitenteFilter) return false;
         return fuzzyIncludesAny(
           [row.number ? String(row.number) : null, row.partyName, row.partyDocument, row.nature, row.accessKey],
           search,
         );
       }),
-    [rows, statusFilter, directionFilter, search],
+    [rows, statusFilter, directionFilter, search, isMultiEmitente, emitenteFilter],
   );
 
   const { sortedItems, sortConfig, handleSort } = useTableSort(filteredRows);
@@ -254,8 +266,11 @@ function GoodsFiscalTabContext({ model }: { model: GoodsModel }) {
     }
   };
 
-  const openDraft = (id: string | null, draft: GoodsFiscalDraft) => {
-    setEditing({ id, draft });
+  const openDraft = (id: string | null, draft: GoodsFiscalDraft, fiscalConfigId?: unknown) => {
+    // O emitente gravado na linha prevalece sobre o do payload do rascunho.
+    const emitenteId = typeof fiscalConfigId === 'string' && fiscalConfigId ? fiscalConfigId : draft.fiscalConfigId ?? null;
+    // Sem emitente gravado (empresa com um CNPJ só): rascunho idêntico ao de antes.
+    setEditing({ id, draft: emitenteId ? { ...draft, fiscalConfigId: emitenteId } : draft });
     setDirection(draft.direction === 'entrada' ? 'entrada' : 'saida');
     setOpen(true);
   };
@@ -296,7 +311,7 @@ function GoodsFiscalTabContext({ model }: { model: GoodsModel }) {
   const runRecovery = async (row: GoodsRow, recovery: NonNullable<ReturnType<typeof goodsDocumentRecovery>>) => {
     try {
       if (recovery.action === 'reissue') {
-        openDraft(null, cloneGoodsDraftForReissue(row.payload) as unknown as GoodsFiscalDraft);
+        openDraft(null, cloneGoodsDraftForReissue(row.payload) as unknown as GoodsFiscalDraft, row.raw.fiscal_config_id);
         return;
       }
       setBusyId(row.id);
@@ -304,7 +319,7 @@ function GoodsFiscalTabContext({ model }: { model: GoodsModel }) {
       if (!alive.current) return;
       await documents.refetch();
       if (!alive.current) return;
-      if (recovery.action === 'revise') openDraft(row.id, row.payload as unknown as GoodsFiscalDraft);
+      if (recovery.action === 'revise') openDraft(row.id, row.payload as unknown as GoodsFiscalDraft, row.raw.fiscal_config_id);
       else toast.message('Emissão retomada. Acompanhe a situação desta mesma nota.');
     } catch (error) {
       if (alive.current) toast.error((error as Error).message);
@@ -351,7 +366,7 @@ function GoodsFiscalTabContext({ model }: { model: GoodsModel }) {
         </DropdownMenuItem>
         {row.status === 'draft' && (
           <DropdownMenuItem
-            onClick={() => openDraft(row.id, row.payload as unknown as GoodsFiscalDraft)}
+            onClick={() => openDraft(row.id, row.payload as unknown as GoodsFiscalDraft, row.raw.fiscal_config_id)}
             className={itemClass}
           >
             <Pencil className="h-4 w-4" />
@@ -587,7 +602,11 @@ function GoodsFiscalTabContext({ model }: { model: GoodsModel }) {
           {statusFilterControl}
           {directionFilterControl}
         </MobileListToolbar>
-      ) : (
+      ) : null}
+      {isMobile && isMultiEmitente && (
+        <EmitenteSelect variant="filter" options={fiscalConfigs} includeInactive value={emitenteFilter} onChange={setEmitenteFilter} />
+      )}
+      {isMobile ? null : (
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
@@ -608,6 +627,9 @@ function GoodsFiscalTabContext({ model }: { model: GoodsModel }) {
           <div className="flex flex-wrap items-center gap-2">
             {statusFilterControl}
             {directionFilterControl}
+            {isMultiEmitente && (
+              <EmitenteSelect variant="filter" options={fiscalConfigs} includeInactive value={emitenteFilter} onChange={setEmitenteFilter} />
+            )}
           </div>
         </div>
       )}
@@ -686,6 +708,11 @@ function GoodsFiscalTabContext({ model }: { model: GoodsModel }) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-sm truncate leading-tight">{row.partyName || partyFallback}</p>
+                    {emitenteOf(row) && (
+                      <p className="truncate text-xs text-muted-foreground" title={emitenteOf(row)!.full}>
+                        {tEmit.rowLabel}: {emitenteOf(row)!.short}
+                      </p>
+                    )}
                     <div className="flex items-center gap-1.5 mt-0.5 text-xs text-muted-foreground">
                       {row.number && (
                         <>
@@ -777,6 +804,11 @@ function GoodsFiscalTabContext({ model }: { model: GoodsModel }) {
                       <TableCell className="whitespace-nowrap">{fmtDate(row.date)}</TableCell>
                       <TableCell>
                         <span className="block truncate">{row.partyName || partyFallback}</span>
+                        {emitenteOf(row) && (
+                          <span className="block truncate text-xs text-muted-foreground" title={emitenteOf(row)!.full}>
+                            {tEmit.rowLabel}: {emitenteOf(row)!.short}
+                          </span>
+                        )}
                       </TableCell>
                       <TableCell>
                         <span className="block truncate text-muted-foreground">{row.nature || '—'}</span>

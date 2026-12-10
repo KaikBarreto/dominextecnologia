@@ -335,6 +335,15 @@ Deno.serve(async (req) => {
       targetMonthlyValue += Number(whatsappPrice.price) || 0;
     }
 
+    // Configurações fiscais adicionais (CNPJs emitentes além dos inclusos)
+    // continuam contratadas enquanto o módulo de Notas Fiscais segue no alvo.
+    // Sem o módulo não há emissão e o adicional não é cobrado.
+    const extraFiscalConfigs = Math.max(0, Math.floor(Number(company.extra_fiscal_configs) || 0));
+    if (extraFiscalConfigs > 0 && targetModules.includes("nfe")) {
+      const extraFiscalConfigPrice = Math.max(0, Number(company.extra_fiscal_configs_price) || 0);
+      targetMonthlyValue += extraFiscalConfigs * extraFiscalConfigPrice;
+    }
+
     // --- Valor EFETIVO atual (custom_price se promoção ativa, senão subscription_value) ---
     const cp = Number(company.custom_price) || 0;
     const cpPermanent = company.custom_price_permanent === true;

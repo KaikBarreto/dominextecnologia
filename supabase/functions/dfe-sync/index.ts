@@ -13,7 +13,10 @@
 // -----------------------------------------------------------------------------
 // CONTRATO COM O FRONT
 // -----------------------------------------------------------------------------
-// entrada  POST { tipo?: 'nfe' | 'nfse' }      (ausente = 'nfe')
+// entrada  POST { tipo?: 'nfe' | 'nfse', fiscal_config_id?: uuid }
+//          tipo ausente = 'nfe'; fiscal_config_id ausente/null = principal.
+//          O emitente é lido por id + company_id do token (de outra empresa =
+//          404); emitente desativado = 422 `fiscal_config_inactive`.
 //
 //   'nfe'  → Distribuição DF-e da SEFAZ (notas de mercadoria recebidas).
 //   'nfse' → distribuição do Ambiente de Dados Nacional (serviço tomado).
@@ -57,6 +60,11 @@ import {
   sincronizarNfseDestinada,
 } from "../_shared/dfe-sync-core.ts";
 import { carregarConfigFiscal } from "../_shared/dfe-client.ts";
+import {
+  FiscalConfigError,
+  fiscalConfigLabel,
+  parseFiscalConfigId,
+} from "../_shared/fiscal-config.ts";
 
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
@@ -73,9 +81,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (!auth.ok) return auth.response;
   const { supabase, companyId } = auth;
 
-  let body: { tipo?: string } = {};
+  let body: { tipo?: string; fiscal_config_id?: unknown } = {};
   try {
-    body = (await req.json()) as { tipo?: string };
+    body = (await req.json()) as { tipo?: string; fiscal_config_id?: unknown };
   } catch {
     body = {};
   }
@@ -91,7 +99,29 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // A config fiscal é lida UMA vez e passada adiante: as duas filas leem a mesma
   // linha (opt-in + certificado custodiado), e reler seria um round-trip a mais
   // por clique.
-  const fiscal = await carregarConfigFiscal(supabase, companyId);
+  //
+  // Emitente: cada CNPJ tem cursor NSU, opt-in e certificado próprios.
+  let fiscal: Record<string, unknown> | null;
+  try {
+    fiscal = await carregarConfigFiscal(
+      supabase,
+      companyId,
+      parseFiscalConfigId(body?.fiscal_config_id),
+    );
+  } catch (err) {
+    if (err instanceof FiscalConfigError) {
+      return jsonResponse({ ok: false, ...err.body() }, err.status);
+    }
+    throw err;
+  }
+  if (fiscal && fiscal.ativo === false) {
+    const message =
+      `O emitente ${fiscalConfigLabel(fiscal)} está desativado. Reative-o em Configurações fiscais para buscar as notas recebidas.`;
+    return jsonResponse(
+      { ok: false, error: "fiscal_config_inactive", motivo: "desativado", message, aviso: message },
+      422,
+    );
+  }
 
   // ---------------------------------------------------------------------------
   // As duas filas usam o MESMO handler compartilhado com o cron, cada uma com a

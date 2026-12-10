@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import type { GoodsFiscalDraft } from '@/hooks/useGoodsFiscal';
 import { GoodsFiscalWizard } from './GoodsFiscalWizard';
 const state=vi.hoisted(()=>({importer:vi.fn(),save:vi.fn(),toastError:vi.fn()}));
+// Empresa com um CNPJ só (comportamento histórico): sem seletor de emitente.
+vi.mock('@/hooks/useEmitenteChoice',()=>({useEmitenteChoice:()=>({fiscalConfigId:null,setFiscalConfigId:()=>undefined,option:null,label:null,options:[],canChoose:false,isMulti:false,locked:false,isLoading:false,payloadId:null})}));
 vi.mock('@/contexts/AppLocaleContext',()=>({useAppLocaleContext:()=>({locale:'pt-br'})}));
 vi.mock('@/hooks/useGoodsFiscalAccess',()=>({useGoodsFiscalAccess:()=>({allowed:true,scopeId:'company-a:user-a:emit'})}));
 vi.mock('@/hooks/useGoodsFiscalCatalogs',()=>({useGoodsFiscalCatalogs:()=>({series:[{id:'series-a',label:'Principal',series:1,nextNumber:16,direction:'saida',active:true}],scenarios:[],carriers:[],isLoading:false})}));

@@ -6,11 +6,15 @@ import { useGoodsFiscalSettings } from './useGoodsFiscalSettings';
 import { useGoodsFiscalAccess } from './useGoodsFiscalAccess';
 import { projectGoodsSnapshot, useGoodsFiscalSourceImport } from './useGoodsFiscal';
 const state = vi.hoisted(() => ({ userId:'operator-a', profileUserId:'operator-a', companyId:'company-a', loading:false, profileLoading:false, profileActive:true as boolean | null | undefined, permissions:['fn:emit_fiscal_goods'],roles:['comercial'],rpc:vi.fn(),from:vi.fn(),invoke:vi.fn() }));
+// Empresa com um CNPJ só (comportamento histórico): sem seletor de emitente.
+// Builder encadeável: a configuração de NF-e/NFC-e agora filtra por empresa E emitente.
+const filterChain=(maybeSingle:()=>unknown)=>{const builder:Record<string,unknown>={maybeSingle};builder.eq=()=>builder;builder.is=()=>builder;return builder;};
+vi.mock('@/hooks/useFiscalConfigs',()=>({useFiscalConfigs:()=>({configs:[],activeConfigs:[],defaultConfig:{id:'cfg-principal',is_default:true,ativo:true},labelsById:{},isMultiEmitente:false,canChooseEmitente:false,isLoading:false})}));
 vi.mock('@/contexts/AuthContext', () => ({useAuth:()=>({user:{id:state.userId},profile:{user_id:state.profileUserId,company_id:state.companyId,is_active:state.profileActive},loading:state.loading,profileLoading:state.profileLoading,permissions:state.permissions,roles:state.roles})}));
 vi.mock('@/integrations/supabase/client', () => ({supabase:{rpc:state.rpc,from:state.from,functions:{invoke:state.invoke}}}));
 function Wrapper({children}:{children:ReactNode}) { const [client]=useState(()=>new QueryClient({defaultOptions:{queries:{retry:false}}})); return <QueryClientProvider client={client}>{children}</QueryClientProvider>; }
 describe('autorização e isolamento da ponte fiscal',()=>{
- beforeEach(()=>{vi.clearAllMocks();Object.assign(state,{userId:'operator-a',profileUserId:'operator-a',companyId:'company-a',loading:false,profileLoading:false,profileActive:true,permissions:['fn:emit_fiscal_goods'],roles:['comercial']});state.rpc.mockResolvedValue({data:true,error:null});state.from.mockImplementation((table:string)=>({select:()=>({eq:()=>({maybeSingle:()=>Promise.resolve({data:{enabled:true,series:table==='company_nfce_settings'?41:22,uf:'RJ'},error:null})})})}));state.invoke.mockResolvedValue({data:{ok:true},error:null});});
+ beforeEach(()=>{vi.clearAllMocks();Object.assign(state,{userId:'operator-a',profileUserId:'operator-a',companyId:'company-a',loading:false,profileLoading:false,profileActive:true,permissions:['fn:emit_fiscal_goods'],roles:['comercial']});state.rpc.mockResolvedValue({data:true,error:null});state.from.mockImplementation((table:string)=>({select:()=>filterChain(()=>Promise.resolve({data:{enabled:true,series:table==='company_nfce_settings'?41:22,uf:'RJ'},error:null}))}));state.invoke.mockResolvedValue({data:{ok:true},error:null});});
  it.each(['company','user','permission','loading'] as const)('mascara no mesmo render quando muda %s',async kind=>{
   const {result,rerender}=renderHook(()=>useGoodsFiscalAccess(),{wrapper:Wrapper});
   await waitFor(()=>expect(result.current.allowed).toBe(true));
@@ -61,7 +65,7 @@ describe('autorização e isolamento da ponte fiscal',()=>{
   const {result,rerender}=renderHook(()=>useGoodsFiscalSettings(),{wrapper:Wrapper});
   await waitFor(()=>expect(result.current.settings.nfce.series).toBe(41));const calls=state.from.mock.calls.length;
   state.profileActive=false;rerender();expect(result.current.settings.nfce.enabled).toBe(false);expect(result.current.settings.nfce.series).toBe(1);expect(state.from).toHaveBeenCalledTimes(calls);
-  const complete:Array<(value:unknown)=>void>=[];state.from.mockImplementation(()=>({select:()=>({eq:()=>({maybeSingle:()=>new Promise(resolve=>complete.push(resolve))})})}));
+  const complete:Array<(value:unknown)=>void>=[];state.from.mockImplementation(()=>({select:()=>filterChain(()=>new Promise(resolve=>complete.push(resolve)))}));
   state.profileActive=true;rerender();expect(result.current.settings.nfce.enabled).toBe(false);expect(result.current.isLoading).toBe(true);
   await waitFor(()=>expect(complete).toHaveLength(2));await act(async()=>{complete.forEach(resolve=>resolve({data:{enabled:true,series:77},error:null}));});
   await waitFor(()=>expect(result.current.settings.nfce.series).toBe(77));

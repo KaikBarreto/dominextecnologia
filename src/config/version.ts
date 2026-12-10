@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.45.4";
+export const APP_VERSION = "1.45.5";
 
 export const VERSION_NOTES =
-  "Aulas da Domiflix mais estáveis no celular: o vídeo não para mais no meio nem trava ao voltar, e se a internet cair a aula continua do mesmo ponto. A tela de pausa também cabe no celular.";
+  "Notas fiscais por mais de um CNPJ: cada CNPJ tem seu certificado, impostos e numeração, e na hora de emitir você escolhe por qual CNPJ a nota sai. Duas configurações fiscais estão inclusas no plano e cada adicional custa R$ 100 por mês.";

@@ -110,6 +110,13 @@ import {
   normalizeFiscalEnvironment,
   scopeNfseIdempotencyKey,
 } from "./environment.ts";
+import {
+  assertAdditionalIdentity,
+  FiscalConfigError,
+  isDefaultFiscalConfig,
+  loadFiscalConfig,
+  parseFiscalConfigId,
+} from "../fiscal-config.ts";
 
 const TAG = "[nfse-emit]";
 
@@ -503,6 +510,12 @@ export interface EmitBody {
   // Quando presente, o rascunho é a FONTE dos dados; o body sobrescreve campo a
   // campo se vier. Em vez de INSERT, a MESMA linha do rascunho "vira" emitida.
   emissionId?: string;
+  /**
+   * Emitente (linha de `company_fiscal_settings`). Ausente/null = principal.
+   * Precedência: body → rascunho → principal. Validado contra o tenant do
+   * token; emitente inativo não emite.
+   */
+  fiscal_config_id?: string | null;
   customerId?: string;
   /**
    * Tomador DIGITADO NA HORA (sem cadastro em `customers`).
@@ -939,14 +952,27 @@ export async function emitirNfseAutorizada(
       return jsonResponse(erroDataCompetencia, 422);
     }
 
-    // ---- Config fiscal: uma única leitura define ambiente, cobertura,
-    // certificado e contexto do motor. O ambiente precisa existir antes da
-    // idempotência para homologação nunca bloquear produção.
-    const { data: fiscal } = await supabase
-      .from("company_fiscal_settings")
-      .select("*")
-      .eq("company_id", companyId)
-      .maybeSingle();
+    // ---- Config fiscal (EMITENTE): uma única leitura define ambiente,
+    // cobertura, certificado, numeração DPS e contexto do motor. O ambiente
+    // precisa existir antes da idempotência para homologação nunca bloquear
+    // produção. Emitente: body → rascunho → principal, sempre lido por
+    // id + company_id do token (nunca confiado ao cliente).
+    // Mesmo tipo solto da leitura `select("*")` que existia aqui (cliente sem tipos gerados).
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let fiscal: Record<string, any> | null;
+    try {
+      const fiscalConfigId = parseFiscalConfigId(body?.fiscal_config_id) ??
+        (clean(draft?.fiscal_config_id) || null);
+      fiscal = await loadFiscalConfig(supabase, companyId, fiscalConfigId, {
+        requireActive: true,
+      });
+      assertAdditionalIdentity(fiscal);
+    } catch (err) {
+      if (err instanceof FiscalConfigError) {
+        return jsonResponse(err.body(), err.status);
+      }
+      throw err;
+    }
     if (!fiscal) {
       return jsonResponse(
         {
@@ -973,7 +999,7 @@ export async function emitirNfseAutorizada(
 
     // ---- Idempotency-Key: body OU determinística estável (sem OS). Até uma
     // chave explícita recebe namespace do ambiente.
-    const rawIdempotencyKey = clean(body?.idempotencyKey) ||
+    let rawIdempotencyKey = clean(body?.idempotencyKey) ||
       deterministicKey(
         companyId,
         identidadeDoTomador(customerId, tomadorAvulso),
@@ -983,6 +1009,13 @@ export async function emitirNfseAutorizada(
           ? identidadeDoTomador(intermediarioCustomerId, intermediarioAvulso)
           : "",
       );
+    // Emitente ADICIONAL ganha namespace próprio: o mesmo tomador/valor/data
+    // emitido por dois CNPJs são duas notas, não uma repetição. A principal
+    // mantém a chave de sempre (idempotência histórica intacta).
+    const emitenteAdicional = !isDefaultFiscalConfig(fiscal);
+    if (emitenteAdicional) {
+      rawIdempotencyKey = `cfg:${clean(fiscal.id)}:${rawIdempotencyKey}`;
+    }
     let idempotencyKey = scopeNfseIdempotencyKey(
       rawIdempotencyKey,
       fiscalEnvironment,
@@ -1178,8 +1211,13 @@ export async function emitirNfseAutorizada(
       // `email` entra no XML como `prest/email` — é o ÚNICO dado do prestador
       // além de CNPJ e regime que o layout nacional aceita quando ele é o
       // emitente (nome/endereço/IM são rejeitados: E0121/E0128/E0120).
-      supabase.from("companies").select("cnpj, email").eq("id", companyId)
-        .maybeSingle(),
+      // Emitente ADICIONAL: CNPJ/e-mail da própria linha (sem consulta).
+      emitenteAdicional
+        ? Promise.resolve({
+          data: { cnpj: fiscal.cnpj, email: fiscal.email } as Record<string, unknown>,
+        })
+        : supabase.from("companies").select("cnpj, email").eq("id", companyId)
+          .maybeSingle(),
     ]);
 
     if (customerId && !customer) {
@@ -1247,7 +1285,11 @@ export async function emitirNfseAutorizada(
 
     // CNPJ do PRESTADOR (só dígitos) — obrigatório na DPS nacional.
     const cnpjPrestador = onlyDigits(companyRow?.cnpj);
-    if (!cnpjPrestador) missing.push("CNPJ da empresa (prestador)");
+    if (!cnpjPrestador) {
+      missing.push(
+        emitenteAdicional ? "CNPJ do emitente (prestador)" : "CNPJ da empresa (prestador)",
+      );
+    }
 
     // Documento do tomador: do cadastro OU do avulso (já validado acima, com
     // dígito verificador; aqui é só a rede de segurança compartilhada).
@@ -1516,7 +1558,8 @@ export async function emitirNfseAutorizada(
 
     const { data: numeroDpsRaw, error: numeroErr } = await supabase.rpc(
       "nfse_next_dps_number",
-      { p_company_id: companyId },
+      // Numeração DPS POR EMITENTE: na Sefin a sequência é por CNPJ.
+      { p_company_id: companyId, p_fiscal_config_id: clean(fiscal.id) || null },
     );
     if (numeroErr || numeroDpsRaw == null) {
       console.error(`${TAG} next_dps_number error`, {
@@ -1692,6 +1735,9 @@ export async function emitirNfseAutorizada(
         : null,
       [COL_INTERMEDIARIO_AVULSO]: intermediarioAvulso,
       idempotency_key: idempotencyKey,
+      // Emitente da nota: status/cancelamento/DANFSE usam ESTA config, nunca a
+      // que estiver selecionada no momento.
+      fiscal_config_id: clean(fiscal.id) || null,
       // Imutável depois da transmissão: operações futuras usam este ambiente,
       // nunca o ambiente que a empresa estiver usando naquele momento.
       fiscal_ambiente: fiscalEnvironment,

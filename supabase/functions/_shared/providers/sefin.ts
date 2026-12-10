@@ -45,6 +45,7 @@ import type {
   NfseResultado,
 } from "../nfse-provider.ts";
 import { mapNfseStatus, NFSE_STATUS } from "../nfse-status.ts";
+import { emitterCnpj } from "../fiscal-config.ts";
 
 // -----------------------------------------------------------------------------
 // Configuração
@@ -274,8 +275,12 @@ async function auditar(
   origem = "edge:nfse",
 ): Promise<void> {
   try {
+    // `fiscal_config_id`: QUAL certificado (de qual emitente) foi decifrado.
+    // Ausente = o gatilho do banco carimba a principal.
+    const fiscalConfigId = clean(ctx.fiscal?.id);
     await ctx.supabase.from("fiscal_certificate_audit").insert({
       company_id: ctx.companyId,
+      ...(fiscalConfigId ? { fiscal_config_id: fiscalConfigId } : {}),
       operacao,
       contexto,
       origem,
@@ -568,13 +573,12 @@ export const nfseEngine: NfseEngine = {
   ): Promise<NfseResultado> {
     const chave = digits(referencia);
 
-    // CNPJ do autor do evento = o emitente. Vem de `companies`, filtrado por id.
-    const { data: empresa } = await ctx.supabase
-      .from("companies")
-      .select("cnpj")
-      .eq("id", ctx.companyId)
-      .maybeSingle();
-    const cnpjAutor = digits(empresa?.cnpj);
+    // CNPJ do autor do evento = o EMITENTE da nota (ctx.fiscal é a config
+    // gravada no documento). Principal: `companies`, filtrado por id.
+    // Adicional: CNPJ da própria config.
+    const cnpjAutor = digits(
+      await emitterCnpj(ctx.supabase, ctx.companyId, ctx.fiscal),
+    );
     if (!cnpjAutor) {
       throw new NfseProviderError(
         "Cadastre o CNPJ da empresa antes de cancelar uma nota fiscal.",

@@ -18,6 +18,7 @@ export interface UpgradeRequestCompanySnapshot {
   extra_users: number | null;
   nfse_tier?: number | null;
   whatsapp_tier?: number | null;
+  extra_fiscal_configs?: number | null;
 }
 
 export interface CreateUpgradeRequestInput {
@@ -32,6 +33,8 @@ export interface CreateUpgradeRequestInput {
   fingerprintScope: string;
   targetNfseTier?: number | null;
   targetWhatsappTier?: number | null;
+  /** Configurações fiscais adicionais contratadas (aplicadas só após pagamento). */
+  targetExtraFiscalConfigs?: number | null;
   now?: Date;
 }
 
@@ -89,6 +92,9 @@ export async function createUpgradeRequest(
     input.targetNfseTier ?? "",
     input.targetWhatsappTier ?? "",
     periodEnd.toISOString(),
+    // Segmento só existe na cotação de configuração fiscal: as impressões
+    // digitais das demais cotações continuam iguais às já gravadas.
+    ...(input.targetExtraFiscalConfigs == null ? [] : [`fiscal:${input.targetExtraFiscalConfigs}`]),
   ].join("|");
 
   const { error: expirationError } = await supabase
@@ -145,6 +151,14 @@ export async function createUpgradeRequest(
           ? null
           : Number(input.company.whatsapp_tier) || 1,
         target_whatsapp_tier: input.targetWhatsappTier ?? null,
+        // Só envia as colunas de configuração fiscal quando a cotação é dela:
+        // os demais upgrades continuam com o payload de antes.
+        ...(input.targetExtraFiscalConfigs == null
+          ? {}
+          : {
+            source_extra_fiscal_configs: Number(input.company.extra_fiscal_configs) || 0,
+            target_extra_fiscal_configs: input.targetExtraFiscalConfigs,
+          }),
         request_fingerprint: fingerprint,
         expires_at: new Date(now.getTime() + 48 * 60 * 60 * 1000).toISOString(),
       })

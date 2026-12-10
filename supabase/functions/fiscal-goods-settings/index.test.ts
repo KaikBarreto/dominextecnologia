@@ -6,15 +6,32 @@ await import('./index.ts');(Deno as unknown as {serve:unknown}).serve=originalSe
 const originalFetch=globalThis.fetch;
 Deno.env.set('SUPABASE_URL','https://backend.example.invalid');Deno.env.set('SUPABASE_SERVICE_ROLE_KEY','fictitious-local-key');
 let manager=true;let subscription=true;const saved:Record<string,unknown>[]=[];
+const companyId='b6020000-0000-4000-8000-000000000001';
+const principalId='b6020000-0000-4000-8000-0000000000c1';
+const adicionalId='b6020000-0000-4000-8000-0000000000c2';
+const foreignConfigId='b6020000-0000-4000-8000-0000000000f9';
+// Configs fiscais desta empresa (a de outra empresa nunca volta no filtro por company_id).
+const configs:Record<string,Record<string,unknown>>={
+ [principalId]:{id:principalId,company_id:companyId,is_default:true,ativo:true},
+ [adicionalId]:{id:adicionalId,company_id:companyId,is_default:false,ativo:true,cnpj:'11222333000181'},
+};
+let existingIssuerSettings=false;const writeUrls:string[]=[];
 const json=(v:unknown)=>new Response(JSON.stringify(v),{status:200,headers:{'content-type':'application/json'}});
-function setup(){manager=true;subscription=true;saved.length=0;globalThis.fetch=((input:RequestInfo|URL,init?:RequestInit)=>{const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url);assertEquals(url.hostname,'backend.example.invalid');const name=url.pathname.split('/').at(-1);
+function setup(){manager=true;subscription=true;saved.length=0;existingIssuerSettings=false;writeUrls.length=0;globalThis.fetch=((input:RequestInfo|URL,init?:RequestInit)=>{const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url);assertEquals(url.hostname,'backend.example.invalid');const name=url.pathname.split('/').at(-1);const method=init?.method??'GET';
  if(url.pathname==='/auth/v1/user')return Promise.resolve(json({id:'b6020000-0000-4000-8000-000000000011',aud:'authenticated'}));
  if(name==='profiles')return Promise.resolve(json({company_id:'b6020000-0000-4000-8000-000000000001',is_active:true}));
  if(name==='company_has_module')return Promise.resolve(json(true));
  if(name==='can_manage_system')return Promise.resolve(json(manager));
  if(name==='tenant_subscription_allows_access')return Promise.resolve(json(subscription));
- if(name==='company_nfe_settings'||name==='company_nfce_settings'){saved.push(JSON.parse(String(init?.body)));return Promise.resolve(json({}));}
- if(name==='nfe_series'){saved.push(JSON.parse(String(init?.body)));return Promise.resolve(json({id:'b6020000-0000-4000-8000-000000000031'}));}
+ if(name==='company_fiscal_settings'){
+  assertEquals(url.searchParams.get('company_id'),`eq.${companyId}`);
+  const id=(url.searchParams.get('id')??'').replace(/^eq\./,'');
+  return Promise.resolve(json(id?(configs[id]??null):configs[principalId]));
+ }
+ if(name==='company_nfe_settings'||name==='company_nfce_settings'){
+  if(method==='GET')return Promise.resolve(json(existingIssuerSettings?[{company_id:companyId}]:[]));
+  writeUrls.push(`${method}:${name}?${url.searchParams.toString()}`);saved.push(JSON.parse(String(init?.body)));return Promise.resolve(json({}));}
+ if(name==='nfe_series'){writeUrls.push(`${method}:${name}?${url.searchParams.toString()}`);saved.push(JSON.parse(String(init?.body)));return Promise.resolve(json({id:'b6020000-0000-4000-8000-000000000031'}));}
  if(name==='fiscal_goods_carriers'){saved.push(JSON.parse(String(init?.body)));return Promise.resolve(json({id:'b6020000-0000-4000-8000-000000000021'}));}
  throw new Error('Unexpected test route');}) as typeof fetch;}
 const request=(body:unknown)=>new Request('https://edge.example.invalid',{method:'POST',headers:{authorization:'Bearer fictitious-session','content-type':'application/json'},body:JSON.stringify(body)});
@@ -41,3 +58,18 @@ Deno.test('goods settings grava a aparência do DANFE e trata valor desconhecido
   }finally{globalThis.fetch=originalFetch;}
  }
 });
+
+// ---- Múltiplas configurações fiscais (emitente) --------------------------------
+Deno.test('goods settings sem fiscal_config_id grava a linha da principal sem upsert por empresa',async()=>{setup();try{const r=await handler(request({nfe:{series:1},nfce:{enabled:false,series:1}}));assertEquals(r.status,200);
+ assertEquals(writeUrls.length,2);assert(writeUrls.every(u=>u.startsWith('POST:')&&!u.includes('on_conflict')));
+ for(const row of saved){assertEquals(row.company_id,companyId);assertEquals(row.fiscal_config_id,principalId);}
+}finally{globalThis.fetch=originalFetch;}});
+Deno.test('goods settings atualiza só a linha do emitente adicional quando ela existe',async()=>{setup();existingIssuerSettings=true;try{const r=await handler(request({fiscal_config_id:adicionalId,nfe:{series:2},nfce:{enabled:false,series:2}}));assertEquals(r.status,200);
+ assertEquals(writeUrls.length,2);assert(writeUrls.every(u=>u.startsWith('PATCH:')&&u.includes(`company_id=eq.${companyId}`)&&u.includes(`fiscal_config_id=eq.${adicionalId}`)));
+}finally{globalThis.fetch=originalFetch;}});
+Deno.test('goods settings recusa fiscal_config_id de outra empresa sem gravar nada',async()=>{setup();try{const r=await handler(request({fiscal_config_id:foreignConfigId,nfe:{series:1},nfce:{enabled:false,series:1}}));assertEquals(r.status,404);assertEquals((await r.json()).error,'fiscal_config_not_found');assertEquals(saved.length,0);}finally{globalThis.fetch=originalFetch;}});
+Deno.test('goods settings cria série no emitente adicional e edita só série dele',async()=>{setup();try{
+ const created=await handler(request({action:'upsert_series',fiscal_config_id:adicionalId,record:{label:'Filial',series:1,direction:'saida',lastNumberUsed:0}}));assertEquals(created.status,200);assertEquals(saved[0].fiscal_config_id,adicionalId);assertEquals(saved[0].next_number,1);
+ const edited=await handler(request({action:'upsert_series',fiscal_config_id:adicionalId,record:{id:'b6020000-0000-4000-8000-000000000031',label:'Filial',series:1,direction:'saida'}}));assertEquals(edited.status,200);
+ assert(writeUrls.at(-1)!.startsWith('PATCH:')&&writeUrls.at(-1)!.includes(`fiscal_config_id=eq.${adicionalId}`));assert(!('fiscal_config_id' in saved.at(-1)!));
+}finally{globalThis.fetch=originalFetch;}});

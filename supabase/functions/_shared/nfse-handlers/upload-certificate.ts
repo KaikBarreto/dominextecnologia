@@ -25,6 +25,13 @@ import type {
 } from "../nfse-provider.ts";
 import { BUCKET_CERTIFICADOS } from "../providers/sefin.ts";
 import { logId, providerErrorResponse } from "./common.ts";
+import {
+  FiscalConfigError,
+  fiscalConfigLabel,
+  isDefaultFiscalConfig,
+  loadFiscalConfig,
+  parseFiscalConfigId,
+} from "../fiscal-config.ts";
 
 const TAG = "[nfse-upload-certificate]";
 const MAX_CERTIFICATE_BYTES = 2 * 1024 * 1024;
@@ -121,59 +128,8 @@ export async function handleNfseUploadCertificate(
     if (!auth.ok) return auth.response;
     const { companyId, supabase } = auth;
 
-    const { data: fiscal } = await supabase
-      .from("company_fiscal_settings")
-      .select("*")
-      .eq("company_id", companyId)
-      .maybeSingle();
-
-    if (!fiscal) {
-      return jsonResponse(
-        {
-          error: "fiscal_not_configured",
-          message:
-            "Salve os dados fiscais da empresa antes de enviar o certificado digital.",
-        },
-        422,
-      );
-    }
-
-    // A fonte canônica do emitente é `companies`, sempre filtrada pelo tenant
-    // resolvido no JWT. Conferir ANTES do upload evita criar objeto órfão quando
-    // a própria empresa ainda não tem CNPJ válido.
-    const { data: empresa, error: empresaErr } = await supabase
-      .from("companies")
-      .select("cnpj")
-      .eq("id", companyId)
-      .maybeSingle();
-    if (empresaErr) {
-      console.error(`${TAG} company lookup error`, {
-        company_id: logId(companyId),
-        message: empresaErr.message,
-      });
-      return jsonResponse(
-        {
-          error: "company_lookup_failed",
-          message:
-            "Não foi possível confirmar o CNPJ da empresa agora. Tente novamente.",
-        },
-        500,
-      );
-    }
-    const cnpjEmpresa = somenteDigitos(empresa?.cnpj);
-    if (cnpjEmpresa.length !== 14) {
-      return jsonResponse(
-        {
-          error: "company_cnpj_missing",
-          message:
-            "Cadastre um CNPJ válido para a empresa antes de enviar o certificado digital.",
-        },
-        422,
-      );
-    }
-    const engine = getNfseEngine();
-
-    // ---- Lê o multipart do client.
+    // ---- Lê o multipart do client. Campos: file, password, nome e
+    // `fiscal_config_id` (emitente; ausente/vazio = principal).
     let form: FormData;
     try {
       form = await req.formData();
@@ -187,6 +143,79 @@ export async function handleNfseUploadCertificate(
         400,
       );
     }
+
+    // ---- Emitente: lido por id + company_id do token (nunca confiado).
+    let fiscal: Record<string, unknown> | null;
+    try {
+      const campoEmitente = form.get("fiscal_config_id");
+      fiscal = await loadFiscalConfig(
+        supabase,
+        companyId,
+        parseFiscalConfigId(
+          typeof campoEmitente === "string" ? campoEmitente : undefined,
+        ),
+      );
+    } catch (err) {
+      if (err instanceof FiscalConfigError) {
+        return jsonResponse(err.body(), err.status);
+      }
+      throw err;
+    }
+
+    if (!fiscal) {
+      return jsonResponse(
+        {
+          error: "fiscal_not_configured",
+          message:
+            "Salve os dados fiscais da empresa antes de enviar o certificado digital.",
+        },
+        422,
+      );
+    }
+    const fiscalConfigId = typeof fiscal.id === "string" ? fiscal.id : "";
+    const emitenteAdicional = !isDefaultFiscalConfig(fiscal);
+
+    // CNPJ do EMITENTE escolhido. Principal: fonte canônica `companies`,
+    // filtrada pelo tenant do JWT. Adicional: CNPJ da própria config.
+    // Conferir ANTES do upload evita criar objeto órfão quando o emitente ainda
+    // não tem CNPJ válido.
+    let cnpjEmpresa: string;
+    if (emitenteAdicional) {
+      cnpjEmpresa = somenteDigitos(fiscal.cnpj);
+    } else {
+      const { data: empresa, error: empresaErr } = await supabase
+        .from("companies")
+        .select("cnpj")
+        .eq("id", companyId)
+        .maybeSingle();
+      if (empresaErr) {
+        console.error(`${TAG} company lookup error`, {
+          company_id: logId(companyId),
+          message: empresaErr.message,
+        });
+        return jsonResponse(
+          {
+            error: "company_lookup_failed",
+            message:
+              "Não foi possível confirmar o CNPJ da empresa agora. Tente novamente.",
+          },
+          500,
+        );
+      }
+      cnpjEmpresa = somenteDigitos(empresa?.cnpj);
+    }
+    if (cnpjEmpresa.length !== 14) {
+      return jsonResponse(
+        {
+          error: "company_cnpj_missing",
+          message: emitenteAdicional
+            ? `Cadastre um CNPJ válido para o emitente ${fiscalConfigLabel(fiscal)} antes de enviar o certificado digital.`
+            : "Cadastre um CNPJ válido para a empresa antes de enviar o certificado digital.",
+        },
+        422,
+      );
+    }
+    const engine = getNfseEngine();
 
     const file = form.get("file");
     const password = form.get("password");
@@ -280,8 +309,9 @@ export async function handleNfseUploadCertificate(
       return jsonResponse(
         {
           error: "certificate_cnpj_mismatch",
-          message:
-            "Este certificado digital não pertence ao CNPJ cadastrado para a empresa. Envie o A1 correto.",
+          message: emitenteAdicional
+            ? `Este certificado digital não pertence ao CNPJ do emitente ${fiscalConfigLabel(fiscal)}. Envie o A1 correto.`
+            : "Este certificado digital não pertence ao CNPJ cadastrado para a empresa. Envie o A1 correto.",
         },
         422,
       );
@@ -323,9 +353,12 @@ export async function handleNfseUploadCertificate(
       certificado_algoritmo: resultado.custodia.algoritmo,
     };
 
+    // Escrita SÓ na linha do emitente (id + company_id). Por company_id puro
+    // seria WRITE-ALL: o A1 de um CNPJ iria para todos os emitentes.
     const { error: updateErr } = await supabase
       .from("company_fiscal_settings")
       .update(colunas)
+      .eq("id", fiscalConfigId)
       .eq("company_id", companyId);
 
     if (updateErr) {
@@ -358,6 +391,7 @@ export async function handleNfseUploadCertificate(
     // Trilha append-only somente depois de a referência cifrada estar persistida.
     await supabase.from("fiscal_certificate_audit").insert({
       company_id: companyId,
+      ...(fiscalConfigId ? { fiscal_config_id: fiscalConfigId } : {}),
       operacao: "upload",
       contexto: "upload_certificado",
       origem: "edge:nfse-upload-certificate",

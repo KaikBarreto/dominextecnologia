@@ -55,7 +55,8 @@ function directionLabel(direction: NfeSeries['direction']) {
   return 'Saída';
 }
 
-export function FiscalNumberingSection() {
+/** Numeração do emitente em edição (`fiscalConfigId` null = principal). */
+export function FiscalNumberingSection({ fiscalConfigId = null }: { fiscalConfigId?: string | null }) {
   const [tab, setTab] = useState<NumberingTab>('nfe');
 
   return (
@@ -66,19 +67,19 @@ export function FiscalNumberingSection() {
           <TabsTrigger value="nfse" variant="underline">NFS-e</TabsTrigger>
         </TabsList>
         <TabsContent value="nfe" className="mt-5">
-          <NfeNumbering />
+          <NfeNumbering fiscalConfigId={fiscalConfigId} />
         </TabsContent>
         <TabsContent value="nfse" className="mt-5">
-          <NfseNumbering />
+          <NfseNumbering fiscalConfigId={fiscalConfigId} />
         </TabsContent>
       </Tabs>
     </div>
   );
 }
 
-function NfeNumbering() {
-  const catalogs = useGoodsFiscalCatalogs();
-  const fiscalSettings = useGoodsFiscalSettings();
+function NfeNumbering({ fiscalConfigId }: { fiscalConfigId: string | null }) {
+  const catalogs = useGoodsFiscalCatalogs(fiscalConfigId);
+  const fiscalSettings = useGoodsFiscalSettings(fiscalConfigId);
   const nfeSettings = fiscalSettings.settings.nfe;
   const [form, setForm] = useState<SeriesForm>(emptySeries);
   const [seriesModalOpen, setSeriesModalOpen] = useState(false);
@@ -415,8 +416,8 @@ function SeriesSelect({ id, label, value, series, disabled, onChange }: {
   );
 }
 
-function NfseNumbering() {
-  const fiscalSettings = useFiscalSettings();
+function NfseNumbering({ fiscalConfigId }: { fiscalConfigId: string | null }) {
+  const fiscalSettings = useFiscalSettings(fiscalConfigId);
   const [series, setSeries] = useState('1');
   const [lastNumber, setLastNumber] = useState('0');
 

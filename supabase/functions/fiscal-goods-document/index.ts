@@ -29,6 +29,16 @@ import {
   prepareNfceCancellation,
   transmitNfceCancellation,
 } from "../_shared/nfce-client.ts";
+import {
+  additionalIssuerIdentity,
+  FiscalConfigError,
+  fiscalConfigRpcParam,
+  incompleteIssuerMessage,
+  isDefaultFiscalConfig,
+  loadFiscalConfig,
+  loadFiscalConfigForDocument,
+  parseFiscalConfigId,
+} from "../_shared/fiscal-config.ts";
 
 type JsonObject = Record<string, unknown>;
 const object = (value: unknown): JsonObject =>
@@ -506,7 +516,7 @@ export function buildMotorDocument(
       cnpj: digits(company.document),
       inscricao_estadual: digits(fiscal.inscricao_estadual),
       razao_social: text(company.name),
-      nome_fantasia: text(company.name),
+      nome_fantasia: text(company.trade_name) || text(company.name),
       regime_tributario: text(fiscal.regime_tributario),
       is_simples_nacional:
         text(fiscal.regime_tributario) === "simples_nacional",
@@ -566,7 +576,68 @@ export function buildMotorDocument(
   };
 }
 
-async function loadGoodsIssuer(auth: Awaited<ReturnType<typeof authorizeFiscalGoodsIssuer>> & { ok: true }): Promise<JsonObject> {
+type GoodsAuth = Awaited<ReturnType<typeof authorizeFiscalGoodsIssuer>> & { ok: true };
+
+/**
+ * Emitente da operação. Converte erro de emitente no erro do módulo.
+ * `requireActive`: emissão e rascunho novo. Documento existente usa
+ * `loadDocumentFiscal` (o emitente gravado, mesmo inativo).
+ */
+async function loadGoodsFiscal(auth: GoodsAuth, fiscalConfigId: string | null, requireActive: boolean): Promise<JsonObject | null> {
+  try {
+    return await loadFiscalConfig(auth.supabase, auth.companyId, fiscalConfigId, { requireActive });
+  } catch (error) {
+    if (error instanceof FiscalConfigError) throw new GoodsDocumentError(error.code, error.message, error.status);
+    throw error;
+  }
+}
+async function loadDocumentFiscal(auth: GoodsAuth, row: JsonObject): Promise<JsonObject | null> {
+  try {
+    return await loadFiscalConfigForDocument(auth.supabase, auth.companyId, row);
+  } catch (error) {
+    if (error instanceof FiscalConfigError) throw new GoodsDocumentError(error.code, error.message, error.status);
+    throw error;
+  }
+}
+/** `fiscal_config_id` pedido pelo cliente (corpo ou rascunho). Inválido = 400. */
+function requestedFiscalConfig(body: JsonObject): { explicit: boolean; id: string | null } {
+  const draft = object(body.draft);
+  const raw = 'fiscal_config_id' in body ? body.fiscal_config_id
+    : 'fiscal_config_id' in draft ? draft.fiscal_config_id
+    : 'fiscalConfigId' in draft ? draft.fiscalConfigId
+    : undefined;
+  try {
+    return { explicit: raw !== undefined, id: parseFiscalConfigId(raw) };
+  } catch (error) {
+    if (error instanceof FiscalConfigError) throw new GoodsDocumentError(error.code, error.message, error.status);
+    throw error;
+  }
+}
+/** Filtro da linha de company_nfe_settings/company_nfce_settings DO emitente. */
+type IssuerFilterable = { eq: (column: string, value: string) => unknown; is: (column: string, value: null) => unknown };
+/** Filtra a linha de configuração de NF-e/NFC-e do emitente (sem emitente = empresa sem configuração fiscal). */
+function forIssuer<Q>(query: Q, fiscal: JsonObject | null): Q {
+  const id = text(fiscal?.id);
+  const filterable = query as unknown as IssuerFilterable;
+  return (id ? filterable.eq('fiscal_config_id', id) : filterable.is('fiscal_config_id', null)) as Q;
+}
+function loadIssuerSettings(auth: GoodsAuth, model: 55 | 65, fiscal: JsonObject | null) {
+  return forIssuer(auth.supabase.from(model === 55 ? 'company_nfe_settings' : 'company_nfce_settings').select('*').eq('company_id', auth.companyId), fiscal).maybeSingle();
+}
+/** Adicional sem identidade completa vira a primeira pendência, com mensagem clara. */
+function issuerIdentityIssues(fiscal: JsonObject | null, company: JsonObject) {
+  if (!fiscal || isDefaultFiscalConfig(fiscal)) return [];
+  const complete = digits(company.document).length === 14 && !!text(company.name) && !!text(company.address) &&
+    !!text(company.neighborhood) && !!text(company.city) && /^[A-Z]{2}$/.test(text(company.state)) && digits(company.zip_code).length === 8;
+  return complete ? [] : [{ code: 'issuer_incomplete', message: incompleteIssuerMessage(fiscal), section: 'empresa' as const }];
+}
+
+/**
+ * Identidade do emitente. Principal: `companies` + `company_settings`, como
+ * sempre. Adicional: colunas próprias da config fiscal.
+ */
+async function loadGoodsIssuer(auth: Awaited<ReturnType<typeof authorizeFiscalGoodsIssuer>> & { ok: true }, fiscal: JsonObject | null = null): Promise<JsonObject> {
+  if (fiscal && !isDefaultFiscalConfig(fiscal)) return additionalIssuerIdentity(fiscal);
   const [canonicalResult, settingsResult] = await Promise.all([
     auth.supabase.from('companies').select('cnpj,name,address,address_number,street_number,complement,neighborhood,city,state,zip_code').eq('id', auth.companyId).maybeSingle(),
     auth.supabase.from('company_settings').select('name,address,address_number,complement,neighborhood,city,state,zip_code').eq('company_id', auth.companyId).maybeSingle(),
@@ -611,9 +682,9 @@ async function issuerLogoBase64(auth: Awaited<ReturnType<typeof authorizeFiscalG
  * Aparência do DANFE escolhida pela empresa (só NF-e 55). Estética apenas: qualquer
  * falha de leitura (inclusive coluna ainda ausente) vira `padrao`, nunca erro.
  */
-async function issuerDanfeAppearance(auth: Awaited<ReturnType<typeof authorizeFiscalGoodsIssuer>> & { ok: true }): Promise<DanfeAppearance> {
+async function issuerDanfeAppearance(auth: Awaited<ReturnType<typeof authorizeFiscalGoodsIssuer>> & { ok: true }, fiscal: JsonObject | null): Promise<DanfeAppearance> {
   try {
-    const result = await auth.supabase.from('company_nfe_settings').select('danfe_appearance').eq('company_id', auth.companyId).maybeSingle();
+    const result = await forIssuer(auth.supabase.from('company_nfe_settings').select('danfe_appearance').eq('company_id', auth.companyId), fiscal).maybeSingle();
     return result.error ? 'padrao' : danfeAppearanceOf(object(result.data).danfe_appearance);
   } catch {
     return 'padrao';
@@ -668,6 +739,7 @@ async function officialArtifacts(auth: Awaited<ReturnType<typeof authorizeFiscal
 async function saveDraft(
   auth: Awaited<ReturnType<typeof authorizeFiscalGoodsIssuer>> & { ok: true },
   draft: NormalizedDraft,
+  requested: { explicit: boolean; id: string | null } = { explicit: false, id: null },
 ) {
   const table = draft.model === 55 ? "nfe_documents" : "nfce_documents";
   const common: JsonObject = {
@@ -689,11 +761,6 @@ async function saveDraft(
       draft.direction === "entrada" ? uuid(draft.party?.id) : null;
   } else {
     common.order_id = draft.sourceType === "pdv_sale" ? draft.sourceId : null;
-    // UF e série do emitente serão resolvidas no servidor antes da preparação.
-    const config = await auth.supabase.from("company_nfce_settings").select("uf,series").eq("company_id", auth.companyId).maybeSingle();
-    if (!config.data?.uf) throw new Error("Configure a UF de emissão nas Configurações Fiscais.");
-    common.uf = config.data.uf;
-    common.series = config.data.series;
   }
   if (!draft.id && draft.sourceId) {
     const existing = await auth.supabase.from(table).select('*')
@@ -702,11 +769,36 @@ async function saveDraft(
     if (existing.error) throw new Error('Não foi possível consultar a nota vinculada à venda.');
     if (existing.data) draft.id = text(existing.data.id);
   }
+  let current: JsonObject | null = null;
   if (draft.id) {
     const existing = await auth.supabase.from(table).select('*').eq('id', draft.id).eq('company_id', auth.companyId).maybeSingle();
     if (existing.error || !existing.data) throw new Error('Nota não encontrada nesta empresa.');
     if (existing.data.source_type !== draft.sourceType || existing.data.source_id !== draft.sourceId) throw new Error('A origem de uma nota já salva não pode ser alterada.');
     if (existing.data.status !== 'draft') return object(existing.data);
+    current = object(existing.data);
+  }
+  // Emitente do rascunho: pedido explícito → o já gravado no rascunho → principal.
+  // Sempre por id + company_id do token; emitente inativo não recebe rascunho.
+  const fiscal = await loadGoodsFiscal(
+    auth,
+    requested.explicit ? requested.id : uuid(current?.fiscal_config_id),
+    true,
+  );
+  // Número já reservado pertence à sequência do CNPJ que o reservou: trocar de
+  // emitente depois disso emitiria com o número de outro CNPJ.
+  if (current && number(current.number) > 0 && uuid(current.fiscal_config_id) && text(fiscal?.id) &&
+    uuid(current.fiscal_config_id) !== text(fiscal?.id)) {
+    throw new GoodsDocumentError('issuer_locked', 'Esta nota já tem numeração reservada para outro emitente. Cancele-a e crie uma nova nota para emitir por outro CNPJ.', 409);
+  }
+  if (text(fiscal?.id)) common.fiscal_config_id = text(fiscal?.id);
+  if (draft.model === 65) {
+    // UF e série DO EMITENTE serão resolvidas no servidor antes da preparação.
+    const config = await forIssuer(auth.supabase.from("company_nfce_settings").select("uf,series").eq("company_id", auth.companyId), fiscal).maybeSingle();
+    if (!config.data?.uf) throw new Error("Configure a UF de emissão nas Configurações Fiscais.");
+    common.uf = config.data.uf;
+    common.series = config.data.series;
+  }
+  if (draft.id) {
     const { data, error } = await auth.supabase
       .from(table)
       .update(common)
@@ -848,14 +940,18 @@ async function assertSourceBelongsToCompany(
 async function assertFiscalCatalogsBelongToCompany(
   auth: Awaited<ReturnType<typeof authorizeFiscalGoodsIssuer>> & { ok: true },
   draft: NormalizedDraft,
+  fiscal?: JsonObject | null,
 ) {
   if (draft.model !== 55) return;
   if (draft.seriesId) {
-    const series = await auth.supabase.from('nfe_series').select('id,direction,active')
-      .eq('id', draft.seriesId).eq('company_id', auth.companyId).maybeSingle();
+    // Série é numeração POR CNPJ: com o emitente conhecido, ela tem de ser dele.
+    let seriesQuery = auth.supabase.from('nfe_series').select('id,direction,active')
+      .eq('id', draft.seriesId).eq('company_id', auth.companyId);
+    if (fiscal !== undefined) seriesQuery = forIssuer(seriesQuery, fiscal);
+    const series = await seriesQuery.maybeSingle();
     const allowedDirections = draft.direction === 'entrada' ? ['entrada', 'ambos'] : ['saida', 'ambos'];
     if (series.error || !series.data || series.data.active !== true || !allowedDirections.includes(text(series.data.direction))) {
-      throw new GoodsDocumentError('series_forbidden', 'A série escolhida não está ativa para esta operação ou não pertence à empresa.', 403);
+      throw new GoodsDocumentError('series_forbidden', fiscal !== undefined ? 'A série escolhida não está ativa para esta operação ou não pertence a este emitente.' : 'A série escolhida não está ativa para esta operação ou não pertence à empresa.', 403);
     }
   }
   if (draft.carrierId) {
@@ -877,13 +973,11 @@ const eventTable = (model: 55 | 65) =>
 async function fiscalContext(
   auth: Awaited<ReturnType<typeof authorizeFiscalGoodsIssuer>> & { ok: true },
   audit: string,
+  row: JsonObject,
 ) {
-  const { data, error } = await auth.supabase
-    .from("company_fiscal_settings")
-    .select("*")
-    .eq("company_id", auth.companyId)
-    .maybeSingle();
-  if (error || !data)
+  // Emitente GRAVADO no documento (certificado e CNPJ de quem emitiu).
+  const data = await loadDocumentFiscal(auth, row);
+  if (!data)
     throw new Error(
       "As configurações fiscais da empresa não foram encontradas.",
     );
@@ -937,7 +1031,7 @@ async function transmitSavedGoods(
   setActive({id,table,events,fence:transmissionFence},true);
   const input={operationId,snapshotHash:text(row.snapshot_hash),uf:text(row.uf).toUpperCase(),key:digits(row.access_key),batchId:String(row.number).slice(-15),signedXml};
   const logoBase64=model===55?await issuerLogoBase64(auth):null;
-  const danfeAppearance=model===55?await issuerDanfeAppearance(auth):'padrao';
+  const danfeAppearance=model===55?await issuerDanfeAppearance(auth,object(ctx.fiscal)):'padrao';
   const official=model===55?await authorizeNfe(ctx,{...input,logoBase64,danfeAppearance,preChecked}):await authorizeNfce(ctx,input);
   let normalized:{status:string;official:string|null}=outcomeStatus(official as JsonObject);
   const officialCstat=text(object(official.resposta).cstat);
@@ -1011,6 +1105,7 @@ async function handleDocumentAction(
 
   if (action === "artifact") {
     const kind = text(body.kind);
+    const documentFiscal = await loadDocumentFiscal(auth, row);
     if (!['xml','pdf'].includes(kind)) return jsonResponse({error:'invalid_action',message:'Escolha XML ou PDF para abrir o arquivo fiscal.'},400);
     const field =
       kind === "xml"
@@ -1033,9 +1128,10 @@ async function handleDocumentAction(
     if (kind === 'pdf' && model === 55 && row.status === 'authorized') {
       const variant = await ensureDanfeVariant({
         storedPath: path,
-        desired: await issuerDanfeAppearance(auth),
+        desired: await issuerDanfeAppearance(auth, documentFiscal),
         chave: digits(row.access_key),
-        loadCnpj: async () => digits((await loadGoodsIssuer(auth)).document),
+        // CNPJ do EMITENTE desta nota (não o da empresa, se for um adicional).
+        loadCnpj: async () => digits((await loadGoodsIssuer(auth, documentFiscal)).document),
         tenantId: auth.companyId,
         exists: async (candidate) => {
           const slash = candidate.lastIndexOf('/');
@@ -1076,8 +1172,8 @@ async function handleDocumentAction(
   }
   if (action === 'resume') {
     if(row.status!=='signed')return jsonResponse({error:'resume_blocked',message:'Consulte a situação desta nota antes de continuar. Nenhum novo envio foi iniciado.'},409);
-    const {fiscal}=await fiscalContext(auth,`retomar_${model}:${documentId}`);
-    const [company,configResult]=await Promise.all([loadGoodsIssuer(auth),auth.supabase.from(model===55?'company_nfe_settings':'company_nfce_settings').select('*').eq('company_id',auth.companyId).maybeSingle()]);
+    const {fiscal}=await fiscalContext(auth,`retomar_${model}:${documentId}`,row);
+    const [company,configResult]=await Promise.all([loadGoodsIssuer(auth,fiscal),loadIssuerSettings(auth,model,fiscal)]);
     if(configResult.error)throw new GoodsDocumentError('readiness_unavailable','Não foi possível conferir a configuração fiscal. Tente novamente.',503);
     const storedDraft = normalizeDraft(row.draft_payload);
     const resumedEnvironment = storedDraft.environment ?? (Number(row.environment) === 1 ? 'producao' : 'homologacao');
@@ -1085,12 +1181,12 @@ async function handleDocumentAction(
       ...fiscal,
       fiscal_ambiente: resumedEnvironment,
     };
-    const issues=goodsReadinessIssues(model,company,effectiveFiscal,object(configResult.data),Deno.env.get('FISCAL_NFCE_PRODUCAO_HABILITADA')==='1');
+    const issues=[...issuerIdentityIssues(fiscal,company),...goodsReadinessIssues(model,company,effectiveFiscal,object(configResult.data),Deno.env.get('FISCAL_NFCE_PRODUCAO_HABILITADA')==='1')];
     if(issues.length)return jsonResponse({error:issues[0].code,message:issues[0].message},422);
     if(Number(row.environment)!==(resumedEnvironment==='producao'?1:2) || text(row.uf).toUpperCase()!==text(company.state).toUpperCase())throw new GoodsDocumentError('fiscal_context_changed','O ambiente ou a UF mudou desde a preparação. Consulte o suporte antes de continuar.',409);
     if(!/^[0-9a-f]{64}$/.test(text(row.snapshot_hash)) || await sha256(row.snapshot)!==row.snapshot_hash || digits(row.access_key).length!==44)throw new GoodsDocumentError('snapshot_unavailable','Não foi possível recuperar os dados fiscais preparados. Nenhum novo envio foi iniciado.',409);
     await assertSourceBelongsToCompany(auth, storedDraft);
-    await assertFiscalCatalogsBelongToCompany(auth, storedDraft);
+    await assertFiscalCatalogsBelongToCompany(auth, storedDraft, fiscal);
     const xml=await storedSignedXml(auth,row.signed_xml_path);
     if(!xml)throw new GoodsDocumentError('snapshot_unavailable','O XML assinado ainda não está disponível. Nenhum novo envio foi iniciado.',409);
     const ctx:NfseProviderCtx={supabase:auth.supabase,companyId:auth.companyId,fiscal:effectiveFiscal,contextoAuditoria:`retomar_${model}:${documentId}`};
@@ -1116,11 +1212,12 @@ async function handleDocumentAction(
   const { fiscal, ctx } = await fiscalContext(
     auth,
     `${action}_${model}:${documentId}`,
+    row,
   );
   const signedXml = await storedSignedXml(auth, row.signed_xml_path);
 
   if (action === "consult") {
-    const danfeAppearance = model === 55 ? await issuerDanfeAppearance(auth) : 'padrao';
+    const danfeAppearance = model === 55 ? await issuerDanfeAppearance(auth, fiscal) : 'padrao';
     const official =
       model === 55
         ? await consultNfe(ctx, { uf, key, signedXml, logoBase64: await issuerLogoBase64(auth), danfeAppearance })
@@ -1267,7 +1364,9 @@ async function handleDocumentAction(
     reason,
     occurredAt: new Date().toISOString(),
   };
-  if (input.cnpj.length !== 14) input.cnpj = digits((await loadGoodsIssuer(auth)).document);
+  // Principal: config sem CNPJ próprio → cadastro da empresa. Adicional: o CNPJ
+  // da própria config (o emitente gravado na nota).
+  if (input.cnpj.length !== 14) input.cnpj = digits((await loadGoodsIssuer(auth, fiscal)).document);
   if (input.cnpj.length !== 14)
     return jsonResponse(
       {
@@ -1386,15 +1485,16 @@ Deno.serve(async (req) => {
     if (action === 'readiness') {
       const model = Number(body.model);
       if (model !== 55 && model !== 65) throw new GoodsDocumentError('invalid_draft','Escolha NF-e ou NFC-e para conferir a configuração.',400);
-      const [fiscalResult, company, configResult] = await Promise.all([
-        auth.supabase.from('company_fiscal_settings').select('*').eq('company_id',auth.companyId).maybeSingle(),
-        loadGoodsIssuer(auth),
-        auth.supabase.from(model === 55 ? 'company_nfe_settings' : 'company_nfce_settings').select('*').eq('company_id',auth.companyId).maybeSingle(),
+      // Corpo: { action:'readiness', model, fiscal_config_id? } — ausente = principal.
+      const issuerFiscal = await loadGoodsFiscal(auth, requestedFiscalConfig(body).id, true);
+      const [company, configResult] = await Promise.all([
+        loadGoodsIssuer(auth, issuerFiscal),
+        loadIssuerSettings(auth, model, issuerFiscal),
       ]);
-      if (fiscalResult.error || configResult.error) throw new GoodsDocumentError('readiness_unavailable','Não foi possível conferir a configuração fiscal. Tente novamente.',503);
-      const fiscal = object(fiscalResult.data);
-      const issues = goodsReadinessIssues(model,company,fiscal,object(configResult.data),Deno.env.get('FISCAL_NFCE_PRODUCAO_HABILITADA') === '1');
-      return jsonResponse({ok:true,model,ready:issues.length === 0,environment:fiscal.fiscal_ambiente === 'producao' ? 'producao' : 'homologacao',issues},200);
+      if (configResult.error) throw new GoodsDocumentError('readiness_unavailable','Não foi possível conferir a configuração fiscal. Tente novamente.',503);
+      const fiscal = object(issuerFiscal);
+      const issues = [...issuerIdentityIssues(issuerFiscal, company), ...goodsReadinessIssues(model,company,fiscal,object(configResult.data),Deno.env.get('FISCAL_NFCE_PRODUCAO_HABILITADA') === '1')];
+      return jsonResponse({ok:true,model,ready:issues.length === 0,environment:fiscal.fiscal_ambiente === 'producao' ? 'producao' : 'homologacao',fiscalConfigId:text(fiscal.id) || null,issues},200);
     }
     let draft: NormalizedDraft;
     try { draft = normalizeDraft(body.draft); }
@@ -1407,37 +1507,29 @@ Deno.serve(async (req) => {
     await assertSourceBelongsToCompany(auth, draft);
     await assertFiscalStock(auth, draft);
     await assertFiscalCatalogsBelongToCompany(auth, draft);
-    const row = await saveDraft(auth, draft);
+    // Corpo: { action, draft, fiscal_config_id? } — emitente do rascunho.
+    const row = await saveDraft(auth, draft, requestedFiscalConfig(body));
     if (action === "save_draft" || row.status !== 'draft')
-      return jsonResponse({ ok: true, id: row.id, status: row.status, existing: row.status !== 'draft' }, 200);
+      return jsonResponse({ ok: true, id: row.id, status: row.status, existing: row.status !== 'draft', fiscalConfigId: uuid(row.fiscal_config_id) }, 200);
 
-
-    const [fiscalResult, companyResult, configResult] = await Promise.all([
-      auth.supabase
-        .from("company_fiscal_settings")
-        .select("*")
-        .eq("company_id", auth.companyId)
-        .maybeSingle(),
-      loadGoodsIssuer(auth),
-      auth.supabase
-        .from(
-          draft.model === 55 ? "company_nfe_settings" : "company_nfce_settings",
-        )
-        .select("*")
-        .eq("company_id", auth.companyId)
-        .maybeSingle(),
+    // Emitente GRAVADO no rascunho; inativo não emite.
+    const issuerFiscal = await loadGoodsFiscal(auth, uuid(row.fiscal_config_id), true);
+    await assertFiscalCatalogsBelongToCompany(auth, draft, issuerFiscal);
+    const [companyResult, configResult] = await Promise.all([
+      loadGoodsIssuer(auth, issuerFiscal),
+      loadIssuerSettings(auth, draft.model, issuerFiscal),
     ]);
-    const fiscal = object(fiscalResult.data);
+    const fiscal = object(issuerFiscal);
     const company = object(companyResult);
     const config = object(configResult.data);
-    if (fiscalResult.error || configResult.error) throw new GoodsDocumentError('readiness_unavailable','Não foi possível conferir a configuração fiscal. Tente novamente.',503);
+    if (configResult.error) throw new GoodsDocumentError('readiness_unavailable','Não foi possível conferir a configuração fiscal. Tente novamente.',503);
     const selectedEnvironment = draft.environment ?? (fiscal.fiscal_ambiente === 'producao' ? 'producao' : 'homologacao');
     const effectiveDraft:NormalizedDraft={...draft,environment:selectedEnvironment};
     const effectiveFiscal: JsonObject = {
       ...fiscal,
       fiscal_ambiente: selectedEnvironment,
     };
-    const readiness = goodsReadinessIssues(draft.model, company, effectiveFiscal, config, Deno.env.get('FISCAL_NFCE_PRODUCAO_HABILITADA') === '1');
+    const readiness = [...issuerIdentityIssues(issuerFiscal, company), ...goodsReadinessIssues(draft.model, company, effectiveFiscal, config, Deno.env.get('FISCAL_NFCE_PRODUCAO_HABILITADA') === '1')];
     if (readiness.length) return jsonResponse({error:readiness[0].code,message:readiness[0].message},422);
     const environment = selectedEnvironment === 'producao' ? 1 : 2;
     const errors = validation(
@@ -1466,6 +1558,10 @@ Deno.serve(async (req) => {
         p_model: draft.model,
         p_series_id: draft.seriesId,
         p_direction: draft.direction,
+        // Numeração POR EMITENTE (série/contador do CNPJ que emite). A
+        // principal vai sem o parâmetro (NULL = principal na RPC): payload
+        // idêntico ao de sempre com 1 configuração.
+        ...fiscalConfigRpcParam(issuerFiscal),
       });
       const reservation = Array.isArray(reserved.data)
         ? object(reserved.data[0])

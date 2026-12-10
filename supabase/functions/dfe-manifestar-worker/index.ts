@@ -96,6 +96,21 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     const jobs = (data ?? []) as Job[];
 
+    // Emitente de cada nota: a manifestação sai com o certificado e o CNPJ do
+    // `fiscal_config_id` GRAVADO na nota (o destinatário que a recebeu), não
+    // com a principal. Uma leitura só para o lote, escopada por empresa.
+    const emitenteDaNota = new Map<string, string | null>();
+    if (jobs.length > 0) {
+      const { data: notas, error: notasErr } = await supabase
+        .from("inbound_nfe")
+        .select("id, company_id, fiscal_config_id")
+        .in("id", jobs.map((j) => j.inbound_nfe_id));
+      if (notasErr) throw notasErr;
+      for (const n of (notas ?? []) as Array<{ id: string; company_id: string; fiscal_config_id: string | null }>) {
+        emitenteDaNota.set(`${n.company_id}:${n.id}`, n.fiscal_config_id ?? null);
+      }
+    }
+
     let registradas = 0;
     let duplicadas = 0;
     let rejeitadas = 0;
@@ -116,10 +131,20 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
       const curto = job.company_id.slice(0, 8) + "...";
 
-      if (!configs.has(job.company_id)) {
-        configs.set(job.company_id, await carregarConfigFiscal(supabase, job.company_id));
+      const fiscalConfigId = emitenteDaNota.get(`${job.company_id}:${job.inbound_nfe_id}`) ?? null;
+      const chaveEmitente = `${job.company_id}:${fiscalConfigId ?? "principal"}`;
+      if (!configs.has(chaveEmitente)) {
+        let carregada: Record<string, unknown> | null = null;
+        try {
+          carregada = await carregarConfigFiscal(supabase, job.company_id, fiscalConfigId);
+        } catch {
+          // Emitente da nota sumiu (FK SET NULL em corrida) ou leitura falhou:
+          // cai no "sem certificado" abaixo, como antes.
+          carregada = null;
+        }
+        configs.set(chaveEmitente, carregada);
       }
-      const fiscal = configs.get(job.company_id) ?? null;
+      const fiscal = configs.get(chaveEmitente) ?? null;
 
       if (!fiscal || !temCertificado(fiscal)) {
         await falhar(
@@ -132,16 +157,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
         continue;
       }
 
-      if (!identidades.has(job.company_id)) {
-        const r = await resolverIdentidadeFiscal(supabase, job.company_id);
-        identidades.set(job.company_id, r.ok ? r.identidade : null);
+      if (!identidades.has(chaveEmitente)) {
+        const r = await resolverIdentidadeFiscal(supabase, job.company_id, { fiscal });
+        identidades.set(chaveEmitente, r.ok ? r.identidade : null);
         if (!r.ok) {
           await falhar(supabase, job, r.motivo, true);
           rejeitadas += 1;
           continue;
         }
       }
-      const ident = identidades.get(job.company_id);
+      const ident = identidades.get(chaveEmitente);
       if (!ident) {
         await falhar(
           supabase,

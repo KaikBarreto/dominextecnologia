@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ArrowLeft, Building2, CheckCircle2, AlertCircle, AlertTriangle, Info, Landmark, Loader2, MapPin, RefreshCw, Shield, Wrench, ReceiptText, Hash, Truck } from 'lucide-react';
@@ -40,6 +40,18 @@ import { GoodsSettingsSection } from '@/components/fiscal/GoodsSettingsSection';
 import { FiscalNumberingSection } from '@/components/fiscal/FiscalNumberingSection';
 import { resolveAppSlug } from '@/lib/i18n/appRouteSlugs';
 import { NfseIbsCbsFields } from '@/components/fiscal/nova-nota/NfseIbsCbsFields';
+import { useFiscalConfigs, type FiscalConfigOption } from '@/hooks/useFiscalConfigs';
+import { FiscalConfigSwitcher } from '@/components/fiscal/emitente/FiscalConfigSwitcher';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 export { FISCAL_SCREEN_PERMISSION };
 
@@ -151,22 +163,115 @@ function percentualTribSnFromDisplay(s: string): number | null {
 }
 
 /**
- * Configurações Fiscais (NFS-e) — tela própria (era modal até a 1.25.x).
- * Espelha o desenho de `ContractSettings`/`SettingsSidebarLayout`: abas
- * underline roláveis, cada seção com sua barra de ação fixa no rodapé.
+ * Configurações Fiscais — tela própria (era modal até a 1.25.x).
  *
- * ⚠️ Dominex é own-row: UMA configuração fiscal por empresa (`useFiscalSettings`).
- * Não tem seletor de CNPJ/multi-emitente — isso existe só no EcoSistema.
+ * Múltiplas configurações fiscais: cada linha de `company_fiscal_settings` é um
+ * CNPJ emitente. O alternador do topo escolhe QUAL está sendo editado
+ * (`?emitente=<id>`; ausente = principal). O editor é remontado por emitente
+ * (`key`), então nenhum estado de formulário, certificado ou cobertura vaza de
+ * um CNPJ para outro. Trocar com alteração pendente pede confirmação.
  *
  * Para emitir: dados fiscais salvos + município no Padrão Nacional + A1 válido.
  */
-export default function FiscalSettings({ embedded = false, activeSection, onSectionChange }: FiscalSettingsProps) {
+export default function FiscalSettings(props: FiscalSettingsProps) {
+  const { locale } = useAppLocaleContext();
+  const tc = MESSAGES[locale].app.fiscalConfigs;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { configs, defaultConfig } = useFiscalConfigs();
+  const requestedId = searchParams.get('emitente');
+  const selected = (requestedId ? configs.find((c) => c.id === requestedId) : null) ?? defaultConfig;
+  // Principal = caminho histórico (sem id); adicional = editado por id.
+  const editingId = selected && !selected.is_default ? selected.id : null;
+  const dirtyRef = useRef(false);
+  const [pendingSwitch, setPendingSwitch] = useState<{ id: string; section?: FiscalSettingsSection } | null>(null);
+
+  const applySwitch = useCallback((id: string, section?: FiscalSettingsSection) => {
+    const next = new URLSearchParams(searchParams);
+    const target = configs.find((c) => c.id === id);
+    if (!target || target.is_default) next.delete('emitente');
+    else next.set('emitente', id);
+    if (section) next.set('tab', section);
+    dirtyRef.current = false;
+    setSearchParams(next, { replace: false });
+  }, [configs, searchParams, setSearchParams]);
+
+  const requestSwitch = useCallback((id: string, section?: FiscalSettingsSection) => {
+    if (id === selected?.id && !section) return;
+    if (dirtyRef.current && id !== selected?.id) {
+      setPendingSwitch({ id, section });
+      return;
+    }
+    applySwitch(id, section);
+  }, [applySwitch, selected?.id]);
+
+  const switcher = (
+    <FiscalConfigSwitcher
+      selectedId={selected?.id ?? null}
+      onSelect={(id) => requestSwitch(id)}
+      onCreated={(id) => applySwitch(id, 'empresa')}
+    />
+  );
+
+  return (
+    <>
+      <FiscalSettingsEditor
+        key={editingId ?? 'principal'}
+        {...props}
+        fiscalConfigId={editingId}
+        emitente={editingId ? selected : null}
+        onDirtyChange={(dirty) => { dirtyRef.current = dirty; }}
+        switcher={switcher}
+      />
+      <AlertDialog open={!!pendingSwitch} onOpenChange={(open) => { if (!open) setPendingSwitch(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{tc.manager.dirtyTitle}</AlertDialogTitle>
+            <AlertDialogDescription>{tc.manager.dirtyBody}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{tc.manager.dirtyStay}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (pendingSwitch) applySwitch(pendingSwitch.id, pendingSwitch.section);
+                setPendingSwitch(null);
+              }}
+            >
+              {tc.manager.dirtyDiscard}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+interface FiscalSettingsEditorProps extends FiscalSettingsProps {
+  /** null = configuração principal (identidade em Configurações → Empresa). */
+  fiscalConfigId: string | null;
+  /** Emitente adicional em edição (identidade própria). */
+  emitente: FiscalConfigOption | null;
+  onDirtyChange: (dirty: boolean) => void;
+  switcher: ReactNode;
+}
+
+function FiscalSettingsEditor({
+  embedded = false,
+  activeSection,
+  onSectionChange,
+  fiscalConfigId,
+  emitente,
+  onDirtyChange,
+  switcher,
+}: FiscalSettingsEditorProps) {
+  const isAdditional = !!fiscalConfigId;
+  const { updateIdentity, updateCnpj } = useFiscalConfigs();
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { locale, timezone } = useAppLocaleContext();
   const t = MESSAGES[locale].app.nfse;
+  const tc = MESSAGES[locale].app.fiscalConfigs;
   const scenariosPage = resolveAppSlug(location.pathname, locale) === 'fiscalScenarios';
 
   const {
@@ -177,7 +282,7 @@ export default function FiscalSettings({ embedded = false, activeSection, onSect
     save,
     isSaving,
     invalidate,
-  } = useFiscalSettings();
+  } = useFiscalSettings(fiscalConfigId);
   const {
     settings: companySettings,
     isLoading: isLoadingCompany,
@@ -215,7 +320,8 @@ export default function FiscalSettings({ embedded = false, activeSection, onSect
   const [form, setForm] = useState<FiscalForm>(EMPTY_FORM);
   const setField = useCallback((patch: Partial<FiscalForm>) => {
     setForm((p) => ({ ...p, ...patch }));
-  }, []);
+    onDirtyChange(true);
+  }, [onDirtyChange]);
   const hydrated = useRef(false);
   const companyHydrated = useRef(false);
   /** Garante que o auto-backfill do IBGE rode no máximo 1x por carregamento da tela. */
@@ -287,8 +393,26 @@ export default function FiscalSettings({ embedded = false, activeSection, onSect
     }
   }, [isLoading, settings]);
 
-  // Hidrata os campos de identidade/endereço (company_settings) 1x.
+  // Hidrata os campos de identidade/endereço 1x: principal = cadastro da
+  // empresa (company_settings); adicional = colunas próprias do emitente.
   useEffect(() => {
+    if (isAdditional) {
+      if (!emitente || companyHydrated.current) return;
+      companyHydrated.current = true;
+      setForm((p) => ({
+        ...p,
+        razao_social: emitente.razao_social || '',
+        cnpj: emitente.cnpj ? cnpjMask(emitente.cnpj) : '',
+        cep: emitente.cep ? cepMask(emitente.cep) : '',
+        logradouro: emitente.logradouro || '',
+        numero: emitente.numero || '',
+        complemento: emitente.complemento || '',
+        bairro: emitente.bairro || '',
+        cidade: emitente.cidade || '',
+        uf: emitente.uf || '',
+      }));
+      return;
+    }
     if (!isLoadingCompany && companySettings && !companyHydrated.current) {
       companyHydrated.current = true;
       setForm((p) => ({
@@ -305,7 +429,7 @@ export default function FiscalSettings({ embedded = false, activeSection, onSect
         uf: companySettings.state || '',
       }));
     }
-  }, [isLoadingCompany, companySettings]);
+  }, [isAdditional, emitente, isLoadingCompany, companySettings]);
 
   // Auto-backfill do código IBGE: quando ambas as hidratações já rodaram, o
   // IBGE ainda está vazio mas o CEP está disponível, consulta silenciosamente
@@ -374,7 +498,10 @@ export default function FiscalSettings({ embedded = false, activeSection, onSect
       setCoverageConfirmedInSession(false);
       setCheckingCoverage(true);
       try {
-        const res = await invokeNfse<{ pode_emitir?: boolean }>('nfse-check-coverage', { ibge });
+        const res = await invokeNfse<{ pode_emitir?: boolean }>(
+          'nfse-check-coverage',
+          isAdditional ? { ibge, fiscal_config_id: fiscalConfigId } : { ibge },
+        );
         if (!res.ok) {
           const actionable =
             res.unconfigured ||
@@ -414,7 +541,7 @@ export default function FiscalSettings({ embedded = false, activeSection, onSect
         await invalidate();
       }
     },
-    [form.municipio_ibge, settings.fiscal_ambiente, certificateReady, t, invalidate, setSection],
+    [form.municipio_ibge, settings.fiscal_ambiente, certificateReady, t, invalidate, setSection, isAdditional, fiscalConfigId],
   );
 
   // Salva tributação / ambiente (company_fiscal_settings via useFiscalSettings).
@@ -446,6 +573,7 @@ export default function FiscalSettings({ embedded = false, activeSection, onSect
     };
     try {
       await save(payload);
+      onDirtyChange(false);
       toast.success(t.settings.impostos.toasts.saveSuccess);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t.settings.impostos.toasts.saveError);
@@ -481,6 +609,35 @@ export default function FiscalSettings({ embedded = false, activeSection, onSect
       reg_ap_trib_sn: isSimples ? form.reg_ap_trib_sn : '1',
     };
     try {
+      if (isAdditional && fiscalConfigId) {
+        // Adicional: identidade própria na linha do emitente, nunca no
+        // cadastro da empresa (que é a identidade da principal).
+        const cnpjDigits = form.cnpj.replace(/\D/g, '');
+        if (cnpjDigits !== (emitente?.cnpj ?? '')) {
+          await updateCnpj({ id: fiscalConfigId, cnpj: cnpjDigits });
+        }
+        await Promise.all([
+          updateIdentity({
+            id: fiscalConfigId,
+            values: {
+              razao_social: form.razao_social,
+              cep: form.cep,
+              logradouro: form.logradouro,
+              numero: form.numero,
+              complemento: form.complemento,
+              bairro: form.bairro,
+              cidade: form.cidade,
+              uf: form.uf,
+            },
+          }),
+          save(fiscalPayload),
+        ]);
+        onDirtyChange(false);
+        toast.success(t.settings.certificado.toasts.saveSuccess);
+        if (certificateReady) await runCoverageCheck({ silent: true });
+        else setSection('certificado');
+        return;
+      }
       await Promise.all([
         updateSettings.mutateAsync({
           name: form.razao_social.trim(),
@@ -496,6 +653,7 @@ export default function FiscalSettings({ embedded = false, activeSection, onSect
         save(fiscalPayload),
       ]);
 
+      onDirtyChange(false);
       toast.success(t.settings.certificado.toasts.saveSuccess);
       if (certificateReady) await runCoverageCheck({ silent: true });
       else setSection('certificado');
@@ -676,6 +834,8 @@ export default function FiscalSettings({ embedded = false, activeSection, onSect
       fd.append('file', certFile, certFile.name);
       fd.append('password', certPassword);
       fd.append('nome', certName.trim() || certFile.name);
+      // Emitente adicional: o A1 é DESTE CNPJ (a edge confere o titular).
+      if (isAdditional && fiscalConfigId) fd.append('fiscal_config_id', fiscalConfigId);
       const res = await invokeNfse('nfse-upload-certificate', fd);
       if (!res.ok) {
         toast.error(res.message ?? t.settings.certificado.toasts.uploadError);
@@ -774,6 +934,8 @@ export default function FiscalSettings({ embedded = false, activeSection, onSect
         subtitle={t.settings.pageSubtitle}
         icon={Shield}
       />}
+
+      {switcher}
 
       {!embedded && !anyLoading && !loadError && (
         <div className="rounded-lg border border-border p-3 space-y-3">
@@ -891,6 +1053,7 @@ export default function FiscalSettings({ embedded = false, activeSection, onSect
                 onCheckCoverage={() => runCoverageCheck()}
                 coverageError={coverageError}
                 onGoToCertificado={() => setSection('certificado')}
+                identityNote={isAdditional ? tc.identity.description : null}
               />
             )}
 
@@ -980,7 +1143,7 @@ export default function FiscalSettings({ embedded = false, activeSection, onSect
               </div>
             )}
 
-            {section === 'numeracao' && <FiscalNumberingSection />}
+            {section === 'numeracao' && <FiscalNumberingSection fiscalConfigId={fiscalConfigId} />}
 
             {section === 'transportadora' && (
               <GoodsSettingsSection
