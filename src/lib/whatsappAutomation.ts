@@ -19,6 +19,7 @@ export type WhatsappTemplateStyle = 'automatic' | 'objective' | 'cordial' | 'det
  */
 export type WhatsappOsEventKey =
   | 'criada'
+  | 'reagendada'
   | 'scheduled_reminder'
   | 'a_caminho'
   | 'em_andamento'
@@ -45,6 +46,7 @@ export interface WhatsappOsScheduledReminderRule extends WhatsappAutomationRule 
 
 export interface WhatsappOsEventRules {
   criada: WhatsappAutomationRule;
+  reagendada: WhatsappAutomationRule;
   scheduled_reminder: WhatsappOsScheduledReminderRule;
   a_caminho: WhatsappAutomationRule;
   em_andamento: WhatsappAutomationRule;
@@ -139,6 +141,8 @@ export const DEFAULT_WHATSAPP_AUTOMATION_PREFERENCES: WhatsappAutomationPreferen
     events: {
       // Nasce desligado: é o cliente que decide avisar na abertura da OS.
       criada: { enabled: false, template: 'automatic' },
+      // Também opt-in: avisa a nova data quando a OS é remarcada.
+      reagendada: { enabled: false, template: 'automatic' },
       scheduled_reminder: { enabled: false, template: 'automatic', timing: 'day_before' },
       a_caminho: { enabled: true, template: 'automatic' },
       em_andamento: { enabled: true, template: 'automatic' },
@@ -320,6 +324,7 @@ export function normalizeWhatsappAutomationPreferences(
       includeLink: readBoolean(os.includeLink, defaults.os.includeLink),
       events: {
         criada: normalizeRule(osEvents.criada, defaults.os.events.criada),
+        reagendada: normalizeRule(osEvents.reagendada, defaults.os.events.reagendada),
         scheduled_reminder: {
           ...normalizeRule(osEvents.scheduled_reminder, defaults.os.events.scheduled_reminder),
           timing: readOsReminderTiming(

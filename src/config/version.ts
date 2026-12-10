@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.45.1";
+export const APP_VERSION = "1.46.0";
 
 export const VERSION_NOTES =
-  "No Controle de Ponto, as horas trabalhadas em feriado ou em dia de folga agora contam inteiras como hora extra, sem descontar a jornada normal. O dia ganha o selo Feriado trabalhado ou Folga trabalhada no Histórico.";
+  "Novo aviso de WhatsApp \"OS reagendada\": quando a data ou o horário da visita muda, o cliente recebe a nova data. E o lembrete de visita não se perde mais quando a OS é marcada ou adiada depois do horário de envio, ele sai na manhã da visita.";

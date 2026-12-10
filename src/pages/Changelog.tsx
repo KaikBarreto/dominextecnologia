@@ -31,6 +31,23 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.46.0',
+    date: '10 de dezembro de 2026',
+    type: 'minor',
+    changes: [
+      {
+        title: 'Aviso de OS reagendada no WhatsApp',
+        category: 'recurso',
+        description: 'Quando a data ou o horário de uma visita muda, o cliente recebe uma mensagem com a nova data, poucos minutos depois da alteração. O aviso só vai para quem já recebeu alguma mensagem sobre aquela OS e, se você mudar de novo logo em seguida, só a última data é enviada. Para ligar, acesse Configurações, WhatsApp, Automações e ative OS reagendada.',
+      },
+      {
+        title: 'Lembrete de visita não se perde mais',
+        category: 'correcao',
+        description: 'Quando a OS era marcada ou adiada para o dia seguinte depois do horário de envio de lembretes, o lembrete da véspera não chegava. Agora ele sai na manhã da visita, assim que o horário de envio abre, desde que a visita ainda não tenha acontecido. Quem já recebeu na véspera não recebe de novo.',
+      },
+    ],
+  },
+  {
     version: '1.45.1',
     date: '9 de dezembro de 2026',
     type: 'patch',

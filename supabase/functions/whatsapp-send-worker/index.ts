@@ -483,12 +483,12 @@ async function validateFinalDispatchState(
   if (job.source_type === "tenant_charge" && !["PENDING", "OVERDUE"].includes(String(source.status))) {
     return { status: "skip", code: "source_obsolete", message: "A cobrança já não está pendente." };
   }
-  if (job.event_key === "os.criada") {
-    // O aviso de abertura só faz sentido enquanto a OS ainda está por
+  if (job.event_key === "os.criada" || job.event_key === "os.reagendada") {
+    // Abertura e remarcação só fazem sentido enquanto a OS ainda está por
     // acontecer. Se já foi cancelada, ou o técnico já saiu/atendeu, os outros
     // avisos contam a história e este chegaria atrasado.
     if (!["agendada", "pendente"].includes(String(source.status))) {
-      return { status: "skip", code: "source_obsolete", message: "A ordem de serviço mudou de situação antes do aviso de abertura." };
+      return { status: "skip", code: "source_obsolete", message: "A ordem de serviço mudou de situação antes do aviso." };
     }
   } else if (job.source_type === "service_order" && job.event_key !== "os.scheduled_reminder") {
     const expectedStatus: Record<string, string> = {
@@ -1102,6 +1102,8 @@ async function validateScheduledReminderBeforeSend(
   if (validation !== "valid") {
     const reason = validation === "appointment_passed"
       ? "O horário agendado da visita já passou."
+      : validation === "already_notified"
+      ? "O cliente já recebeu esta mesma data e horário em outro aviso."
       : "O agendamento ou a configuração do lembrete mudou antes do envio.";
     await skipJob(supabase, job, `scheduled_reminder_${validation ?? "obsolete"}`, reason, phone);
     return false;
@@ -1145,6 +1147,10 @@ async function beginSendJobDispatch(
   const scheduled = job.event_key === "os.scheduled_reminder";
   const reason = result === "appointment_passed"
     ? "O horário agendado da visita já passou."
+    : result === "already_notified"
+    ? "O cliente já recebeu esta mesma data e horário em outro aviso."
+    : result === "schedule_changed"
+    ? "A data ou o horário da OS mudou de novo antes do envio."
     : scheduled
     ? "O agendamento ou a configuração do lembrete mudou antes do envio."
     : "O job deixou de estar disponível antes do envio.";

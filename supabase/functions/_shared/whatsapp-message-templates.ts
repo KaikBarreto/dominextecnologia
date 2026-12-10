@@ -16,6 +16,7 @@ export type WhatsappMessageDomain = "os" | "billing" | "birthday";
 
 export type WhatsappOsTemplateEvent =
   | "criada"
+  | "reagendada"
   | "scheduled_reminder"
   | "a_caminho"
   | "em_andamento"
@@ -335,6 +336,14 @@ const OS_PRESET_ACTIONS: Record<WhatsappOsTemplateEvent, Record<WhatsappPresetSt
       "A *{{empresa.nome}}* já está cuidando do seu caso e agendou o seu serviço para {{os.agendamento}}. Essa data e horário podem ser alterados por imprevistos na agenda do técnico.\n\nSe precisar alterar, é só nos chamar por aqui.",
     detailed:
       "A *{{empresa.nome}}* registrou a OS {{os.numero}} para o serviço de {{os.servico}}, com previsão para {{os.agendamento}}. Essa data e horário podem ser alterados por imprevistos na agenda do técnico.\n\nSe precisar alterar, é só nos chamar por aqui.",
+  },
+  reagendada: {
+    objective:
+      "A visita da OS {{os.numero}} foi remarcada para {{os.agendamento}}.",
+    cordial:
+      "Passando para avisar que a sua visita da OS {{os.numero}} foi remarcada para {{os.agendamento}}.\n\nSe o novo horário não for bom para você, é só nos chamar por aqui.",
+    detailed:
+      "A *{{empresa.nome}}* remarcou o serviço de {{os.servico}}, referente à OS {{os.numero}}, para {{os.agendamento}}.\n\nSe o novo horário não for bom para você, é só nos chamar por aqui.",
   },
   scheduled_reminder: {
     objective:
