@@ -67,6 +67,9 @@ function allContractText(input: GenerateProposalPdfInput): string {
 }
 
 describe('proposalContractPdf', () => {
+  it('recusa bianual em uma minuta anual antes de carregar arquivos', async () => {
+    await expect(buildProposalContractPdfDoc(sampleInput({ billingPeriod: 'biennial' }))).rejects.toThrow(/somente o plano anual/);
+  });
   it('gera código e nome de arquivo próprios da minuta', () => {
     const metadata = buildProposalContractPdfMetadata(
       'EcoAgro Soluções Ambientais',

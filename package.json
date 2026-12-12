@@ -95,6 +95,7 @@
     "maplibre-gl": "^5.24.0",
     "next-themes": "^0.3.0",
     "ogl": "^1.0.11",
+    "pdfjs-dist": "^5.7.284",
     "qr-code-styling": "^1.9.2",
     "qrcode.react": "^4.2.0",
     "react": "^18.3.1",

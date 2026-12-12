@@ -1,5 +1,18 @@
-import { jsPDF } from 'jspdf';
-import type { ProposalDiscount } from '@/lib/publicProposal';
+import { jsPDF } from "jspdf";
+import type { ProposalDiscount } from "@/lib/publicProposal";
+import {
+  allocateProposalAmount,
+  proposalPeriodLabels,
+  quoteProposalPeriod,
+  type ProposalBillingPeriod,
+} from "@/lib/proposal/period";
+import {
+  PROPOSAL_BENEFITS,
+  PROPOSAL_MORE_BENEFITS,
+  PROPOSAL_GUARANTEE,
+  REVALOR_BENEFIT,
+} from "@/lib/proposal/benefits";
+import type { BusinessCore } from "@/lib/businessCore";
 
 const PAGE_WIDTH = 210;
 const PAGE_HEIGHT = 297;
@@ -15,17 +28,18 @@ const GREEN: [number, number, number] = [20, 215, 137];
 const GREEN_DARK_BG: [number, number, number] = [11, 35, 27];
 const PILL_OUTLINE: [number, number, number] = [70, 78, 75];
 
-const DISPLAY_FONT = 'ArchivoBlack';
+const DISPLAY_FONT = "ArchivoBlack";
 
 /** addFileToVFS/addFont são por instância de jsPDF — precisa rodar de novo a cada doc novo. */
 async function ensureDisplayFont(doc: jsPDF): Promise<string> {
   try {
-    const { ARCHIVO_BLACK_TTF_BASE64 } = await import('@/assets/fonts/archivoBlackBase64');
-    doc.addFileToVFS('ArchivoBlack-Regular.ttf', ARCHIVO_BLACK_TTF_BASE64);
-    doc.addFont('ArchivoBlack-Regular.ttf', DISPLAY_FONT, 'normal');
+    const { ARCHIVO_BLACK_TTF_BASE64 } =
+      await import("@/assets/fonts/archivoBlackBase64");
+    doc.addFileToVFS("ArchivoBlack-Regular.ttf", ARCHIVO_BLACK_TTF_BASE64);
+    doc.addFont("ArchivoBlack-Regular.ttf", DISPLAY_FONT, "normal");
     return DISPLAY_FONT;
   } catch {
-    return 'helvetica';
+    return "helvetica";
   }
 }
 
@@ -37,11 +51,15 @@ export interface ProposalPdfUnit {
   monthly: number;
   yearlyFull: number;
   yearlyDiscounted: number;
+  termFull?: number;
+  termTotal?: number;
+  termInstallment?: number;
   moduleValues?: ProposalPdfModuleValue[];
 }
 
 export interface ProposalPdfModuleValue {
   name: string;
+  code?: string;
   monthlyPrice: number;
 }
 
@@ -62,13 +80,17 @@ export interface ProposalPdfTotals {
 
 export interface GenerateProposalPdfInput {
   clientName: string;
+  billingPeriod?: ProposalBillingPeriod;
+  businessCore?: BusinessCore;
+  /** Ativos rasterizados compartilhados com a interface; injetável em testes. */
+  iconDataUrls?: Record<string, string>;
   units: ProposalPdfUnit[];
   totals: ProposalPdfTotals;
   logoUrl: string;
   issuedAt?: Date;
   validityDays?: number;
   showModulePrices?: boolean;
-  modulePricePeriod?: 'monthly' | 'annual';
+  modulePricePeriod?: "monthly" | "annual";
   showMonthlyPrice?: boolean;
   showPixInstallments?: boolean;
 }
@@ -88,7 +110,7 @@ function safeText(value: string, fallback: string): string {
       const code = character.charCodeAt(0);
       return code > 31 && code !== 127;
     })
-    .join('')
+    .join("")
     .trim();
   return cleaned || fallback;
 }
@@ -98,48 +120,70 @@ function annualPriceFactor(input: GenerateProposalPdfInput): number {
   return input.totals.yearlyDiscounted / input.totals.monthlyFull;
 }
 
-function moduleDisplayValue(input: GenerateProposalPdfInput, monthlyPrice: number): number {
-  const value = input.modulePricePeriod === 'annual'
-    ? monthlyPrice * annualPriceFactor(input)
-    : monthlyPrice;
+function moduleDisplayValue(
+  input: GenerateProposalPdfInput,
+  monthlyPrice: number,
+): number {
+  const value =
+    input.modulePricePeriod === "annual"
+      ? monthlyPrice * annualPriceFactor(input)
+      : monthlyPrice;
   return Math.round(value * 100) / 100;
 }
 
-function proposalDiscountLabel(discount: ProposalDiscount, amount: number): string {
-  if (amount <= 0) return 'SEM DESCONTO';
-  if (discount.mode === 'percent') {
-    return `${discount.value.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% DE DESCONTO`;
+function proposalDiscountLabel(
+  discount: ProposalDiscount,
+  amount: number,
+): string {
+  if (amount <= 0) return "SEM DESCONTO";
+  if (discount.mode === "percent") {
+    return `${discount.value.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% DE DESCONTO`;
   }
   return `${money(amount)} DE DESCONTO`;
 }
 
-function compactDiscountLabel(discount: ProposalDiscount, amount: number): string {
-  if (amount <= 0) return 'SEM DESCONTO';
-  return discount.mode === 'percent'
-    ? `${discount.value.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% OFF`
+function compactDiscountLabel(
+  discount: ProposalDiscount,
+  amount: number,
+): string {
+  if (amount <= 0) return "SEM DESCONTO";
+  return discount.mode === "percent"
+    ? `${discount.value.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% OFF`
     : `${money(amount)} OFF`;
 }
 
 function fileSlug(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-zA-Z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .toLowerCase()
-    .slice(0, 80) || 'cliente';
+  return (
+    value
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .replace(/[^a-zA-Z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .toLowerCase()
+      .slice(0, 80) || "cliente"
+  );
 }
 
 function dateParts(date: Date) {
   const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
   return { year, month, day };
 }
 
 const MONTHS_PT = [
-  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
 ];
 
 function longDateLabel(date: Date): string {
@@ -147,7 +191,7 @@ function longDateLabel(date: Date): string {
 }
 
 function pad2(value: number): string {
-  return String(value).padStart(2, '0');
+  return String(value).padStart(2, "0");
 }
 
 export function buildProposalPdfMetadata(
@@ -156,7 +200,7 @@ export function buildProposalPdfMetadata(
   issuedAt = new Date(),
   validityDays = 15,
 ): ProposalPdfMetadata {
-  const safeClient = safeText(clientName, 'Cliente');
+  const safeClient = safeText(clientName, "Cliente");
   const { year, month, day } = dateParts(issuedAt);
   const validUntil = new Date(issuedAt);
   validUntil.setDate(validUntil.getDate() + validityDays);
@@ -165,16 +209,16 @@ export function buildProposalPdfMetadata(
     clientName: safeClient,
     code: `DOM-${year}${month}${day}-${fileSlug(safeClient).slice(0, 8).toUpperCase()}`,
     filename: `proposta-dominex-${fileSlug(safeClient)}.pdf`,
-    issuedLabel: issuedAt.toLocaleDateString('pt-BR'),
-    validityLabel: validUntil.toLocaleDateString('pt-BR'),
-    unitSummary: `${unitCount} ${unitCount === 1 ? 'unidade' : 'unidades'}`,
+    issuedLabel: issuedAt.toLocaleDateString("pt-BR"),
+    validityLabel: validUntil.toLocaleDateString("pt-BR"),
+    unitSummary: `${unitCount} ${unitCount === 1 ? "unidade" : "unidades"}`,
   };
 }
 
 function money(value: number): string {
-  const formatted = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
+  const formatted = new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
     minimumFractionDigits: 2,
   }).format(Number.isFinite(value) ? value : 0);
   // Intl insere um espaço NÃO-quebrável (U+00A0) depois de "R$". As fontes core do jsPDF
@@ -182,25 +226,30 @@ function money(value: number): string {
   // vão visível sempre que o valor aparece dentro de texto corrido/quebrado manualmente.
   // Como a quebra de linha aqui é sempre manual (nunca depende do navegador), um espaço
   // comum resolve sem efeito colateral.
-  return formatted.replace(/\u00a0/g, ' ');
+  return formatted.replace(/\u00a0/g, " ");
 }
 
 /** Separa um valor monetário em parte inteira ("R$ 1.234") e parte decimal (",56"). */
 function moneyParts(value: number): { intPart: string; centsPart: string } {
   const full = money(value);
-  const commaIndex = full.lastIndexOf(',');
-  if (commaIndex === -1) return { intPart: full, centsPart: '' };
-  return { intPart: full.slice(0, commaIndex), centsPart: full.slice(commaIndex) };
+  const commaIndex = full.lastIndexOf(",");
+  if (commaIndex === -1) return { intPart: full, centsPart: "" };
+  return {
+    intPart: full.slice(0, commaIndex),
+    centsPart: full.slice(commaIndex),
+  };
 }
 
 async function imageAsDataUrl(url: string): Promise<string> {
   const response = await fetch(url);
-  if (!response.ok) throw new Error('Não foi possível carregar o logo da proposta.');
+  if (!response.ok)
+    throw new Error("Não foi possível carregar o logo da proposta.");
   const blob = await response.blob();
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error('Não foi possível preparar o logo da proposta.'));
+    reader.onerror = () =>
+      reject(new Error("Não foi possível preparar o logo da proposta."));
     reader.readAsDataURL(blob);
   });
 }
@@ -219,7 +268,7 @@ function setFillColor(doc: jsPDF, color: [number, number, number]) {
 
 function addDarkPage(doc: jsPDF) {
   setFillColor(doc, DARK);
-  doc.rect(0, 0, PAGE_WIDTH, PAGE_HEIGHT, 'F');
+  doc.rect(0, 0, PAGE_WIDTH, PAGE_HEIGHT, "F");
 }
 
 /**
@@ -227,10 +276,15 @@ function addDarkPage(doc: jsPDF) {
  * ignora esse parâmetro na medição, então com letter-spacing ativo ele mede a largura menor do
  * que a realmente desenhada e deixa o texto estourar a margem em vez de quebrar linha.
  */
-function splitWithCharSpace(doc: jsPDF, text: string, maxWidth: number, charSpace: number): string[] {
-  const words = text.split(' ');
+function splitWithCharSpace(
+  doc: jsPDF,
+  text: string,
+  maxWidth: number,
+  charSpace: number,
+): string[] {
+  const words = text.split(" ");
   const lines: string[] = [];
-  let current = '';
+  let current = "";
   words.forEach((word) => {
     const candidate = current ? `${current} ${word}` : word;
     const width = doc.getTextWidth(candidate) + candidate.length * charSpace;
@@ -248,7 +302,7 @@ function splitWithCharSpace(doc: jsPDF, text: string, maxWidth: number, charSpac
 /** Trunca com reticências pra caber em uma única linha — usa a fonte/tamanho já ativos no doc. */
 function ellipsizeToWidth(doc: jsPDF, text: string, maxWidth: number): string {
   if (doc.getTextWidth(text) <= maxWidth) return text;
-  const ellipsis = '…';
+  const ellipsis = "…";
   let lo = 0;
   let hi = text.length;
   while (lo < hi) {
@@ -270,15 +324,29 @@ function charSpaceWidth(doc: jsPDF, text: string, charSpace: number): number {
   return doc.getTextWidth(text) + Math.max(0, text.length - 1) * charSpace;
 }
 
-function drawRightAligned(doc: jsPDF, text: string, rightX: number, y: number, charSpace = 0) {
+function drawRightAligned(
+  doc: jsPDF,
+  text: string,
+  rightX: number,
+  y: number,
+  charSpace = 0,
+) {
   const width = charSpaceWidth(doc, text, charSpace);
   doc.text(text, rightX - width, y, charSpace ? { charSpace } : undefined);
 }
 
-function roundedRectOutline(doc: jsPDF, x: number, y: number, w: number, h: number, r: number, color: [number, number, number]) {
+function roundedRectOutline(
+  doc: jsPDF,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  color: [number, number, number],
+) {
   setDrawColor(doc, color);
   doc.setLineWidth(0.3);
-  doc.roundedRect(x, y, w, h, r, r, 'S');
+  doc.roundedRect(x, y, w, h, r, r, "S");
 }
 
 /** Desenha um valor grande em 2 runs: parte inteira grande + ",centavos"/sufixo pequeno, alinhado à esquerda. */
@@ -291,11 +359,11 @@ function drawBigMoney(
   bigSize: number,
   smallSize: number,
   color: [number, number, number],
-  suffix = '',
+  suffix = "",
 ): number {
   const { intPart, centsPart } = moneyParts(value);
   setTextColor(doc, color);
-  doc.setFont(displayFont, 'normal');
+  doc.setFont(displayFont, "normal");
   doc.setFontSize(bigSize);
   doc.text(intPart, x, y);
   const intWidth = doc.getTextWidth(intPart);
@@ -319,7 +387,7 @@ function drawRichParagraph(
   // Tokeniza o texto já concatenado (não por run isolada): um espaço pode cair exatamente na
   // fronteira entre dois runs (ex. run bold terminando em "mês" seguido de run normal começando
   // com " e pode..."), e dividir run a run derruba esse espaço de fronteira (vira "mêse").
-  const fullText = runs.map((run) => run.text).join('');
+  const fullText = runs.map((run) => run.text).join("");
   const boldAtIndex: boolean[] = [];
   runs.forEach((run) => {
     for (let i = 0; i < run.text.length; i += 1) boldAtIndex.push(run.bold);
@@ -328,10 +396,13 @@ function drawRichParagraph(
   let cursor = 0;
   while (cursor < fullText.length) {
     let end = cursor;
-    while (end < fullText.length && fullText[end] !== ' ') end += 1;
+    while (end < fullText.length && fullText[end] !== " ") end += 1;
     if (end > cursor) {
-      const hasTrailingSpace = fullText[end] === ' ';
-      words.push({ text: fullText.slice(cursor, end) + (hasTrailingSpace ? ' ' : ''), bold: boldAtIndex[cursor] });
+      const hasTrailingSpace = fullText[end] === " ";
+      words.push({
+        text: fullText.slice(cursor, end) + (hasTrailingSpace ? " " : ""),
+        bold: boldAtIndex[cursor],
+      });
     }
     cursor = end + 1;
   }
@@ -342,7 +413,7 @@ function drawRichParagraph(
   const flushLine = () => {
     let cursorX = x;
     lineWords.forEach((word) => {
-      doc.setFont('helvetica', word.bold ? 'bold' : 'normal');
+      doc.setFont("helvetica", word.bold ? "bold" : "normal");
       setTextColor(doc, word.bold ? WHITE : MUTED);
       doc.text(word.text, cursorX, cursorY);
       cursorX += doc.getTextWidth(word.text);
@@ -353,7 +424,7 @@ function drawRichParagraph(
   };
 
   words.forEach((word) => {
-    doc.setFont('helvetica', word.bold ? 'bold' : 'normal');
+    doc.setFont("helvetica", word.bold ? "bold" : "normal");
     const wordWidth = doc.getTextWidth(word.text);
     if (lineWidth + wordWidth > maxWidth && lineWords.length > 0) {
       flushLine();
@@ -374,14 +445,14 @@ function addSectionHeader(
   pageLabel: string,
 ): number {
   setTextColor(doc, GREEN);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(8);
   doc.text(eyebrow.toUpperCase(), MARGIN, 19, { charSpace: 1.4 });
   setTextColor(doc, MUTED);
   drawRightAligned(doc, pageLabel, PAGE_WIDTH - MARGIN, 19, 1.2);
 
   setTextColor(doc, WHITE);
-  doc.setFont(displayFont, 'normal');
+  doc.setFont(displayFont, "normal");
   doc.setFontSize(26);
   let y = 35;
   titleLines.forEach((line) => {
@@ -395,10 +466,12 @@ function addFooter(doc: jsPDF, code: string, page: number, total: number) {
   setDrawColor(doc, HAIRLINE);
   doc.line(MARGIN, PAGE_HEIGHT - 14, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 14);
   setTextColor(doc, MUTED);
-  doc.setFont('helvetica', 'normal');
+  doc.setFont("helvetica", "normal");
   doc.setFontSize(7);
   doc.text(`DOMINEX · ${code}`, MARGIN, PAGE_HEIGHT - 8);
-  doc.text(`${page} / ${total}`, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 8, { align: 'right' });
+  doc.text(`${page} / ${total}`, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 8, {
+    align: "right",
+  });
 }
 
 // ---------- Capa ----------
@@ -414,14 +487,20 @@ function drawCoverPage(
   addDarkPage(doc);
 
   setTextColor(doc, MUTED);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(7);
-  doc.text('DOMINEX', MARGIN, 19, { charSpace: 1.4 });
-  drawRightAligned(doc, `PROPOSTA ${metadata.code}`, PAGE_WIDTH - MARGIN, 19, 1);
+  doc.text("DOMINEX", MARGIN, 19, { charSpace: 1.4 });
+  drawRightAligned(
+    doc,
+    `PROPOSTA ${metadata.code}`,
+    PAGE_WIDTH - MARGIN,
+    19,
+    1,
+  );
 
   // Logo — mantém proporção 58×11.6mm. Desce pra ~25% da altura da página (referência).
   try {
-    doc.addImage(logoDataUrl, 'PNG', MARGIN, 70, 58, 11.6, undefined, 'FAST');
+    doc.addImage(logoDataUrl, "PNG", MARGIN, 70, 58, 11.6, undefined, "FAST");
   } catch {
     // Se o logo não puder ser decodificado, segue sem travar a geração.
   }
@@ -429,13 +508,13 @@ function drawCoverPage(
   const titleX = MARGIN;
   let titleY = 117;
   setTextColor(doc, WHITE);
-  doc.setFont(displayFont, 'normal');
+  doc.setFont(displayFont, "normal");
   doc.setFontSize(34);
-  doc.text('Proposta', titleX, titleY);
+  doc.text("Proposta", titleX, titleY);
   titleY += 11.5;
 
-  doc.setFontSize(30);
-  const clientLines: string[] = doc.splitTextToSize(metadata.clientName, 160).slice(0, 2);
+  doc.setFontSize(metadata.clientName.length > 70 ? 24 : 30);
+  const clientLines: string[] = doc.splitTextToSize(metadata.clientName, 160);
   clientLines.forEach((line, index) => {
     doc.text(line, titleX, titleY + index * 10.8);
   });
@@ -450,37 +529,61 @@ function drawCoverPage(
   let blockY = Math.max(184, titleY + 20);
 
   setTextColor(doc, WHITE);
-  doc.setFont(displayFont, 'normal');
+  doc.setFont(displayFont, "normal");
   doc.setFontSize(13.5);
-  const subtitle = input.units.length === 1
-    ? safeText(input.units[0].name, 'Unidade principal')
-    : `${metadata.unitSummary} · planos independentes`;
-  doc.text(subtitle, titleX, blockY);
-  blockY += 12;
+  const subtitle =
+    input.units.length === 1
+      ? safeText(input.units[0].name, "Unidade principal")
+      : `${metadata.unitSummary} · planos independentes`;
+  const subtitleLines = doc.splitTextToSize(subtitle, 165) as string[];
+  doc.text(subtitleLines, titleX, blockY);
+  blockY += Math.max(12, subtitleLines.length * 6.5 + 4);
 
-  const totalModules = new Set(input.units.flatMap((unit) => unit.modules)).size;
+  const totalModules = new Set(input.units.flatMap((unit) => unit.modules))
+    .size;
   const totalUsers = input.units.reduce((sum, unit) => sum + unit.users, 0);
 
   const introRuns = [
-    { text: 'A operação inteira num lugar só: ', bold: false },
-    { text: 'ordens de serviço, agenda, orçamentos e financeiro', bold: true },
-    { text: ', sem planilha, sem retrabalho, sem papel.', bold: false },
+    { text: "A operação inteira num lugar só: ", bold: false },
+    {
+      text:
+        input.businessCore === "retail"
+          ? "vendas, caixa, estoque e financeiro"
+          : "ordens de serviço, agenda, orçamentos e financeiro",
+      bold: true,
+    },
+    { text: ", sem planilha, sem retrabalho, sem papel.", bold: false },
   ];
-  const introEndY = drawRichParagraph(doc, introRuns, titleX, blockY, 150, 10.5, 5.6);
+  const introEndY = drawRichParagraph(
+    doc,
+    introRuns,
+    titleX,
+    blockY,
+    150,
+    10.5,
+    5.6,
+  );
 
   const pillY = introEndY + 10;
   const pillHeight = 9;
   let pillX = titleX;
-  const firstPlanLabel = input.units.length === 1
-    ? safeText(input.units[0].planName, 'Personalizado')
-    : metadata.unitSummary;
+  const firstPlanLabel =
+    input.units.length === 1
+      ? safeText(input.units[0].planName, "Personalizado")
+      : metadata.unitSummary;
   const pillLabels: { text: string; filled: boolean }[] = [
     { text: firstPlanLabel, filled: true },
-    { text: `${totalModules} ${totalModules === 1 ? 'módulo' : 'módulos'}`, filled: false },
-    { text: `${totalUsers} ${totalUsers === 1 ? 'usuário' : 'usuários'}`, filled: false },
+    {
+      text: `${totalModules} ${totalModules === 1 ? "módulo" : "módulos"}`,
+      filled: false,
+    },
+    {
+      text: `${totalUsers} ${totalUsers === 1 ? "usuário" : "usuários"}`,
+      filled: false,
+    },
   ];
 
-  doc.setFont('helvetica', 'bold');
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(8.5);
   pillLabels.forEach((pill) => {
     const textWidth = doc.getTextWidth(pill.text);
@@ -488,13 +591,31 @@ function drawCoverPage(
     if (pillWidth < 16 || pillX + pillWidth > PAGE_WIDTH - MARGIN) return;
     if (pill.filled) {
       setFillColor(doc, GREEN);
-      doc.roundedRect(pillX, pillY, pillWidth, pillHeight, pillHeight / 2, pillHeight / 2, 'F');
+      doc.roundedRect(
+        pillX,
+        pillY,
+        pillWidth,
+        pillHeight,
+        pillHeight / 2,
+        pillHeight / 2,
+        "F",
+      );
       setTextColor(doc, DARK);
     } else {
-      roundedRectOutline(doc, pillX, pillY, pillWidth, pillHeight, pillHeight / 2, PILL_OUTLINE);
+      roundedRectOutline(
+        doc,
+        pillX,
+        pillY,
+        pillWidth,
+        pillHeight,
+        pillHeight / 2,
+        PILL_OUTLINE,
+      );
       setTextColor(doc, WHITE);
     }
-    doc.text(pill.text, pillX + pillWidth / 2, pillY + pillHeight / 2 + 1.2, { align: 'center' });
+    doc.text(pill.text, pillX + pillWidth / 2, pillY + pillHeight / 2 + 1.2, {
+      align: "center",
+    });
     pillX += pillWidth + 3;
   });
 
@@ -502,788 +623,553 @@ function drawCoverPage(
   setDrawColor(doc, HAIRLINE);
   doc.line(MARGIN, 258, PAGE_WIDTH - MARGIN, 258);
 
-  const planNames = [...new Set(input.units.map((unit) => safeText(unit.planName, 'Personalizado')))];
-  const planEyebrow = planNames.length === 1 ? `PLANO ${planNames[0].toUpperCase()}` : 'PLANO PERSONALIZADO';
+  const planNames = [
+    ...new Set(
+      input.units.map((unit) => safeText(unit.planName, "Personalizado")),
+    ),
+  ];
+  const planEyebrow =
+    planNames.length === 1
+      ? `PLANO ${planNames[0].toUpperCase()}`
+      : "PLANO PERSONALIZADO";
   setTextColor(doc, GREEN);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(8);
   doc.text(planEyebrow, MARGIN, 266, { charSpace: 1.2 });
 
   setTextColor(doc, WHITE);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
-  const summaryLine = input.units.length === 1
-    ? `${planNames[0]} · ${totalUsers} ${totalUsers === 1 ? 'usuário' : 'usuários'}`
-    : input.showMonthlyPrice === false
-      ? `${metadata.unitSummary} · ${money(input.totals.yearlyDiscounted)}/ano`
-      : `${metadata.unitSummary} · ${money(input.totals.monthly)}/mês`;
+  const summaryLine =
+    input.units.length === 1
+      ? `${planNames[0]} · ${totalUsers} ${totalUsers === 1 ? "usuário" : "usuários"}`
+      : input.showMonthlyPrice === false
+        ? `${metadata.unitSummary} · ${money(quoteProposalPeriod(input.totals, input.billingPeriod).total)}${proposalPeriodLabels(input.billingPeriod).suffix}`
+        : `${metadata.unitSummary} · ${money(input.totals.monthly)}/mês`;
   doc.text(summaryLine, MARGIN, 273);
 
   setTextColor(doc, MUTED);
-  doc.setFont('helvetica', 'normal');
+  doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);
-  doc.text(`Emitida em ${longDateLabel(issuedAt)}`, PAGE_WIDTH - MARGIN, 265, { align: 'right' });
-  doc.text('Validade: 15 dias', PAGE_WIDTH - MARGIN, 270.5, { align: 'right' });
-}
-
-// ---------- Escopo ----------
-
-function unitCardHeight(doc: jsPDF, unit: ProposalPdfUnit, showModulePrices = false): number {
-  // splitTextToSize mede com a fonte/tamanho ATIVOS no doc — sem fixar aqui, herda o que
-  // sobrou de uma chamada anterior (ex. título 26pt) e infla a contagem de linhas.
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  const moduleLines = unit.modules.flatMap((label) => doc.splitTextToSize(safeText(label, 'Módulo'), 118));
-  const priceRows = showModulePrices ? (unit.moduleValues?.length ?? 0) : 0;
-  const pricesHeight = priceRows > 0 ? 9 + priceRows * 5 : 0;
-  return Math.max(26, 20 + moduleLines.length * 4.1 + pricesHeight);
-}
-
-function drawUnitCard(
-  doc: jsPDF,
-  displayFont: string,
-  input: GenerateProposalPdfInput,
-  unit: ProposalPdfUnit,
-  index: number,
-  y: number,
-): number {
-  const showModulePrices = input.showModulePrices ?? false;
-  const height = unitCardHeight(doc, unit, showModulePrices);
-  setFillColor(doc, CARD);
-  doc.roundedRect(MARGIN, y, CONTENT_WIDTH, height, 3, 3, 'F');
-
-  setTextColor(doc, GREEN);
-  doc.setFont(displayFont, 'normal');
-  doc.setFontSize(12);
-  doc.text(String(index + 1), MARGIN + 7, y + 9.5);
-
-  setTextColor(doc, WHITE);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12);
-  doc.text(safeText(unit.name, `Unidade ${index + 1}`), MARGIN + 18, y + 8.5, { maxWidth: 95 });
-  setTextColor(doc, MUTED);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.text(`Plano ${safeText(unit.planName, 'Personalizado')} · ${unit.users} ${unit.users === 1 ? 'usuário' : 'usuários'}`, MARGIN + 18, y + 13.5);
-
-  const unitValue = input.showMonthlyPrice === false
-    ? unit.monthly * annualPriceFactor(input)
-    : unit.monthly;
-  const { intPart, centsPart } = moneyParts(unitValue);
-  setTextColor(doc, WHITE);
-  doc.setFont(displayFont, 'normal');
-  doc.setFontSize(13);
-  const priceRight = PAGE_WIDTH - MARGIN - 6;
-  doc.text(`${intPart}${centsPart}`, priceRight, y + 9, { align: 'right' });
-  setTextColor(doc, MUTED);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.5);
-  doc.text(input.showMonthlyPrice === false ? 'por ano' : 'por mês', priceRight, y + 13.5, { align: 'right' });
-
-  let moduleY = y + 20;
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  unit.modules.forEach((module) => {
-    const lines = doc.splitTextToSize(safeText(module, 'Módulo'), 118);
-    setFillColor(doc, GREEN);
-    doc.circle(MARGIN + 19, moduleY - 1.2, 0.7, 'F');
-    setTextColor(doc, MUTED);
-    doc.text(lines, MARGIN + 23, moduleY);
-    moduleY += lines.length * 4.1;
+  doc.text(`Emitida em ${longDateLabel(issuedAt)}`, PAGE_WIDTH - MARGIN, 265, {
+    align: "right",
   });
+  doc.text(
+    `Validade: ${input.validityDays ?? 15} dias`,
+    PAGE_WIDTH - MARGIN,
+    270.5,
+    { align: "right" },
+  );
+}
 
-  if (showModulePrices && unit.moduleValues?.length) {
-    moduleY += 2;
-    setDrawColor(doc, HAIRLINE);
-    doc.setLineWidth(0.25);
-    doc.line(MARGIN + 18, moduleY, PAGE_WIDTH - MARGIN - 6, moduleY);
-    moduleY += 5;
-    setTextColor(doc, GREEN);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.5);
-    doc.text('MÓDULOS E VALORES', MARGIN + 18, moduleY, { charSpace: 0.7 });
-    moduleY += 5;
-    unit.moduleValues.forEach((module) => {
-      setTextColor(doc, MUTED);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.5);
-      doc.text(ellipsizeToWidth(doc, safeText(module.name, 'Módulo'), 116), MARGIN + 18, moduleY);
-      doc.setFont('helvetica', 'bold');
-      doc.text(
-        `${money(moduleDisplayValue(input, module.monthlyPrice))}/${input.modulePricePeriod === 'annual' ? 'ano' : 'mês'}`,
-        PAGE_WIDTH - MARGIN - 6,
-        moduleY,
-        { align: 'right' },
+// Interiores claros, medidos antes de desenhar: a prévia usa este mesmo build.
+const INK: [number, number, number] = [27, 31, 30];
+const GRAY: [number, number, number] = [100, 108, 105];
+const LINE: [number, number, number] = [220, 227, 223];
+const BRAND: [number, number, number] = [0, 134, 107];
+const RED: [number, number, number] = [190, 29, 45];
+class Paper {
+  y = 44;
+  constructor(
+    readonly doc: jsPDF,
+    readonly input: GenerateProposalPdfInput,
+    readonly metadata: ProposalPdfMetadata,
+    readonly assets: Record<string, string>,
+  ) {}
+  page(title: string, caption: string) {
+    this.doc.addPage();
+    this.doc.setFillColor(255, 255, 255);
+    this.doc.rect(0, 0, PAGE_WIDTH, PAGE_HEIGHT, "F");
+    this.doc.setFont("helvetica", "bold");
+    this.doc.setFontSize(8);
+    setTextColor(this.doc, BRAND);
+    this.doc.text("DOMINEX", MARGIN, 17);
+    setTextColor(this.doc, GRAY);
+    this.doc.setFont("helvetica", "normal");
+    this.doc.setFontSize(7);
+    this.doc.text(this.metadata.code, PAGE_WIDTH - MARGIN, 17, {
+      align: "right",
+    });
+    this.doc.setFont("helvetica", "bold");
+    this.doc.setFontSize(21);
+    setTextColor(this.doc, INK);
+    this.doc.text(title, MARGIN, 31);
+    this.doc.setFont("helvetica", "normal");
+    this.doc.setFontSize(8.5);
+    setTextColor(this.doc, GRAY);
+    this.doc.text(caption, MARGIN, 38);
+    this.y = 47;
+  }
+  need(height: number) {
+    if (this.y + height > 274)
+      this.page(
+        "Seu plano, em detalhes.",
+        "Continuação da proposta preparada para sua empresa.",
       );
-      moduleY += 5;
-    });
   }
-
-  return height;
+  text(
+    text: string,
+    size = 9,
+    bold = false,
+    color = INK,
+    x = MARGIN,
+    width = CONTENT_WIDTH,
+    leading = size * 0.3528 * 1.4,
+  ) {
+    this.doc.setFont("helvetica", bold ? "bold" : "normal");
+    this.doc.setFontSize(size);
+    const lines = this.doc.splitTextToSize(text, width) as string[];
+    this.need(lines.length * leading + 2);
+    setTextColor(this.doc, color);
+    this.doc.text(lines, x, this.y, { lineHeightFactor: 1.4 });
+    this.y += lines.length * leading;
+  }
+  divider() {
+    this.y += 4;
+    setDrawColor(this.doc, LINE);
+    this.doc.setLineWidth(0.25);
+    this.doc.line(MARGIN, this.y, PAGE_WIDTH - MARGIN, this.y);
+    this.y += 9;
+  }
+  image(key: string, x: number, y: number, width: number, height: number) {
+    if (!this.assets[key]) return false;
+    try {
+      this.doc.addImage(
+        this.assets[key],
+        "PNG",
+        x,
+        y,
+        width,
+        height,
+        undefined,
+        "FAST",
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  benefit(key: string, title: string, description?: string, strong = false) {
+    const width = CONTENT_WIDTH - 12;
+    this.doc.setFont("helvetica", strong ? "bold" : "normal");
+    this.doc.setFontSize(9.5);
+    const titleLines = this.doc.splitTextToSize(title, width) as string[];
+    this.doc.setFont("helvetica", "normal");
+    this.doc.setFontSize(8);
+    const descriptionLines = description
+      ? (this.doc.splitTextToSize(description, width) as string[])
+      : [];
+    const height = titleLines.length * 4.6 + descriptionLines.length * 3.9 + 6;
+    this.need(height);
+    const top = this.y;
+    this.image(key, MARGIN, top - 3.4, 5, 5);
+    this.text(title, 9.5, strong, strong ? INK : GRAY, MARGIN + 10, width, 4.6);
+    if (description) {
+      this.y += 1;
+      this.text(description, 8, false, GRAY, MARGIN + 10, width, 3.9);
+    }
+    this.y += 5;
+  }
 }
 
-interface UsersValuesRow {
-  label: string;
-  qty: string;
-  value: string;
-}
-
-function buildUsersValuesRows(input: GenerateProposalPdfInput): UsersValuesRow[] {
-  const totalUsers = input.units.reduce((sum, unit) => sum + unit.users, 0);
-  return [
-    { label: 'Usuários inclusos', qty: String(totalUsers), value: 'Incluso' },
-    {
-      label: 'Unidades contratadas',
-      qty: String(input.units.length),
-      value: input.showMonthlyPrice === false
-        ? money(input.totals.yearlyDiscounted)
-        : money(input.totals.monthlyFull),
-    },
-  ];
-}
-
-const TABLE_QTDE_RIGHT = PAGE_WIDTH - MARGIN - 55;
-const TABLE_VALUE_RIGHT = PAGE_WIDTH - MARGIN;
-const TABLE_ROW_HEIGHT = 9;
-
-/** Altura total da tabela — precisa bater exatamente com os incrementos de `drawUsersValuesTable`. */
-function usersValuesTableHeight(rowCount: number): number {
-  return 9 /* eyebrow -> header */
-    + 4 /* header -> hairline */
-    + 7 /* hairline -> 1ª linha */
-    + rowCount * TABLE_ROW_HEIGHT
-    + 3 /* última linha -> hairline final */
-    + 9 /* hairline final -> total */
-    + 3; /* margem final */
-}
-
-function drawUsersValuesTable(
-  doc: jsPDF,
-  displayFont: string,
-  rows: UsersValuesRow[],
-  totalLabel: string,
-  totalValue: number,
-  y: number,
-): number {
-  const startY = y;
-
-  setTextColor(doc, GREEN);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.text('USUÁRIOS E VALORES', MARGIN, y, { charSpace: 1.2 });
-  y += 9;
-
-  setTextColor(doc, MUTED);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(6.5);
-  doc.text('DESCRIÇÃO', MARGIN, y, { charSpace: 1 });
-  drawRightAligned(doc, 'QTDE', TABLE_QTDE_RIGHT, y, 1);
-  drawRightAligned(doc, 'VALOR', TABLE_VALUE_RIGHT, y, 1);
-  y += 4;
-
-  setDrawColor(doc, HAIRLINE);
-  doc.setLineWidth(0.3);
-  doc.line(MARGIN, y, PAGE_WIDTH - MARGIN, y);
-  y += 7;
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  rows.forEach((row) => {
-    setTextColor(doc, WHITE);
-    doc.text(row.label, MARGIN, y);
-    setTextColor(doc, MUTED);
-    drawRightAligned(doc, row.qty, TABLE_QTDE_RIGHT, y);
-    drawRightAligned(doc, row.value, TABLE_VALUE_RIGHT, y);
-    y += TABLE_ROW_HEIGHT;
-  });
-
-  y += 3;
-  setDrawColor(doc, HAIRLINE);
-  doc.line(MARGIN, y, PAGE_WIDTH - MARGIN, y);
-  y += 9;
-
-  setTextColor(doc, WHITE);
-  doc.setFont(displayFont, 'normal');
-  doc.setFontSize(13);
-  doc.text(totalLabel, MARGIN, y);
-  drawRightAligned(doc, money(totalValue), TABLE_VALUE_RIGHT, y);
-  y += 3;
-
-  return y - startY;
-}
-
-const INVESTMENT_BAND_HEIGHT = 36;
-
-function drawInvestmentBand(
-  doc: jsPDF,
-  displayFont: string,
-  input: GenerateProposalPdfInput,
-  y: number,
-): number {
-  const { totals } = input;
-  const showMonthlyPrice = input.showMonthlyPrice ?? true;
-  setFillColor(doc, GREEN);
-  doc.roundedRect(MARGIN, y, CONTENT_WIDTH, INVESTMENT_BAND_HEIGHT, 3, 3, 'F');
-
-  setTextColor(doc, DARK);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.text(
-    showMonthlyPrice
-      ? (totals.monthlyDiscountAmount > 0 ? 'INVESTIMENTO MENSAL COM DESCONTO' : 'INVESTIMENTO MENSAL')
-      : 'INVESTIMENTO ANUAL',
-    MARGIN + 8,
-    y + 12,
-    { charSpace: 1.1 },
+function renderScope(p: Paper) {
+  const { input, doc } = p;
+  const period = proposalPeriodLabels(input.billingPeriod);
+  p.page(
+    "Um plano com a sua cara.",
+    `Proposta preparada para ${p.metadata.clientName.length > 70 ? "sua empresa" : p.metadata.clientName}.`,
   );
-
-  drawBigMoney(
-    doc,
-    displayFont,
-    showMonthlyPrice ? totals.monthly : totals.yearlyDiscounted,
-    MARGIN + 8,
-    y + 27,
-    26,
-    11,
-    DARK,
-    showMonthlyPrice ? '/mês' : '/ano',
-  );
-
-  setTextColor(doc, DARK);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.5);
-  const note = doc.splitTextToSize(showMonthlyPrice
-    ? (totals.monthlyDiscountAmount > 0
-        ? `Valor cheio: ${money(totals.monthlyFull)}/mês. Sem taxa de adesão e sem fidelidade.`
-        : 'Sem taxa de adesão, sem fidelidade. Módulos e usuários podem entrar ou sair a qualquer momento.')
-    : `Economia total de ${money(totals.savings)} no anual.`, 64);
-  doc.text(note, PAGE_WIDTH - MARGIN - 8, y + 13, { align: 'right' });
-
-  return INVESTMENT_BAND_HEIGHT;
-}
-
-/** Renderiza a(s) página(s) de escopo (cards por unidade + faixa de investimento). Assume que a página atual já está em branco. */
-function renderScopePages(
-  doc: jsPDF,
-  displayFont: string,
-  input: GenerateProposalPdfInput,
-  startInternalPage: number,
-  totalPagesLabel: number,
-): number {
-  let internalPage = startInternalPage;
-  const label = () => `${pad2(internalPage)} / ${pad2(totalPagesLabel)}`;
-
-  const scopeTitleLines = input.units.length === 1 ? ['o plano da sua operação.'] : ['um plano por unidade.'];
-  addDarkPage(doc);
-  let y = addSectionHeader(doc, displayFont, 'O que entra na proposta', scopeTitleLines, label());
-
   input.units.forEach((unit, index) => {
-    const cardHeight = unitCardHeight(doc, unit, input.showModulePrices ?? false);
-    if (y + cardHeight > PAGE_HEIGHT - 22) {
-      doc.addPage();
-      internalPage += 1;
-      addDarkPage(doc);
-      y = addSectionHeader(doc, displayFont, 'O que entra na proposta', ['continuação.'], label());
-    }
-    y += drawUnitCard(doc, displayFont, input, unit, index, y) + 4;
-  });
-
-  // Tabela "usuários e valores" — se não couber com os cards, vai inteira pra página seguinte.
-  // Respiro de ~10mm acima do eyebrow: o loop de cards já deixa 4mm (gap entre cards), soma mais
-  // 6mm aqui pra não colar no último card. Numa página nova o header já dá respiro de sobra.
-  const GAP_BEFORE_TABLE = 6;
-  const tableRows = buildUsersValuesRows(input);
-  const tableHeight = usersValuesTableHeight(tableRows.length);
-  if (y + GAP_BEFORE_TABLE + tableHeight > PAGE_HEIGHT - 22) {
-    doc.addPage();
-    internalPage += 1;
-    addDarkPage(doc);
-    y = addSectionHeader(doc, displayFont, 'O que entra na proposta', ['continuação.'], label());
-  } else {
-    y += GAP_BEFORE_TABLE;
-  }
-  y += drawUsersValuesTable(
-    doc,
-    displayFont,
-    tableRows,
-    input.showMonthlyPrice === false
-      ? 'Total anual'
-      : (input.totals.monthlyDiscountAmount > 0 ? 'Mensal com desconto' : 'Total mensal'),
-    input.showMonthlyPrice === false ? input.totals.yearlyDiscounted : input.totals.monthly,
-    y,
-  ) + 6;
-
-  // Faixa verde de investimento sempre ancorada no PÉ da página (própria ou compartilhada com
-  // os cards/tabela acima) — nunca flutuando logo abaixo do conteúdo com vazio embaixo dela.
-  const bandBottomMargin = 20;
-  let bandY = PAGE_HEIGHT - bandBottomMargin - INVESTMENT_BAND_HEIGHT;
-  if (y > bandY) {
-    doc.addPage();
-    internalPage += 1;
-    addDarkPage(doc);
-    addSectionHeader(
-      doc,
-      displayFont,
-      'Investimento',
-      [input.showMonthlyPrice === false ? 'investimento anual.' : 'investimento mensal.'],
-      label(),
-    );
-    bandY = PAGE_HEIGHT - bandBottomMargin - INVESTMENT_BAND_HEIGHT;
-  }
-  drawInvestmentBand(doc, displayFont, input, bandY);
-
-  return internalPage;
-}
-
-// ---------- Organograma ----------
-
-/** Renderiza a(s) página(s) de organograma. Assume que a página atual já está em branco. */
-function renderOrgChartPages(
-  doc: jsPDF,
-  displayFont: string,
-  input: GenerateProposalPdfInput,
-  metadata: ProposalPdfMetadata,
-  startInternalPage: number,
-  totalPagesLabel: number,
-): number {
-  let internalPage = startInternalPage;
-  const label = () => `${pad2(internalPage)} / ${pad2(totalPagesLabel)}`;
-
-  const rootWidth = 92;
-  const rootX = (PAGE_WIDTH - rootWidth) / 2;
-  const trunkX = PAGE_WIDTH / 2;
-  const rootY = 50;
-
-  const columns = input.units.length >= 5 ? 3 : 2;
-  const gap = 6;
-  const cardWidth = (CONTENT_WIDTH - gap * (columns - 1)) / columns;
-  const cardHeight = 28;
-  const rowGap = 16;
-
-  const rows: ProposalPdfUnit[][] = [];
-  for (let i = 0; i < input.units.length; i += columns) rows.push(input.units.slice(i, i + columns));
-
-  const drawRoot = (): number => {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10.5);
-    const nameLines: string[] = doc.splitTextToSize(safeText(metadata.clientName, 'Cliente'), rootWidth - 10).slice(0, 2);
-    const nameBlockHeight = nameLines.length * 5;
-    const height = nameBlockHeight + 15;
-
-    setFillColor(doc, CARD);
-    setDrawColor(doc, GREEN);
-    doc.setLineWidth(0.4);
-    doc.roundedRect(rootX, rootY, rootWidth, height, 3, 3, 'FD');
-    setTextColor(doc, WHITE);
-    nameLines.forEach((line, index) => {
-      doc.text(line, rootX + rootWidth / 2, rootY + 8 + index * 5, { align: 'center' });
+    p.need(34);
+    if (index) p.divider();
+    p.text(unit.name, 15, true);
+    p.y += 1;
+    p.text(`Plano ${unit.planName} · ${unit.users} usuários`, 9, false, GRAY);
+    p.y += 7;
+    unit.modules.forEach((label) => {
+      const moduleValue = unit.moduleValues?.find(
+        (item) => item.name === label,
+      );
+      const showPrice = input.showModulePrices && moduleValue;
+      const width = CONTENT_WIDTH - (showPrice ? 53 : 10);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      const lines = doc.splitTextToSize(label, width) as string[];
+      const height = Math.max(10, lines.length * 4.5 + 5);
+      p.need(height);
+      setFillColor(doc, BRAND);
+      doc.roundedRect(MARGIN, p.y - 3.5, 5, 5, 1, 1, "F");
+      p.image(
+        `module:${moduleValue?.code ?? "basic"}`,
+        MARGIN + 0.7,
+        p.y - 2.8,
+        3.6,
+        3.6,
+      );
+      const y = p.y;
+      p.text(label, 9, false, INK, MARGIN + 8, width - 2, 4.5);
+      if (showPrice) {
+        const value =
+          input.modulePricePeriod === "annual"
+            ? moduleValue.monthlyPrice *
+              period.months *
+              (quoteProposalPeriod(input.totals, input.billingPeriod).total /
+                Math.max(1, input.totals.monthlyFull * period.months))
+            : moduleValue.monthlyPrice;
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8);
+        setTextColor(doc, BRAND);
+        doc.text(
+          `${money(value)}${input.modulePricePeriod === "annual" ? period.suffix : "/mês"}`,
+          PAGE_WIDTH - MARGIN,
+          y,
+          { align: "right" },
+        );
+      }
+      p.y = y + height;
     });
-    setTextColor(doc, GREEN);
-    doc.setFont(displayFont, 'normal');
-    doc.setFontSize(10);
-    doc.text(
-      input.showMonthlyPrice === false
-        ? `${money(input.totals.yearlyDiscounted)}/ano`
-        : `${money(input.totals.monthly)}/mês`,
-      rootX + rootWidth / 2,
-      rootY + 8 + nameBlockHeight + 4,
-      { align: 'center' },
-    );
-
-    return height;
-  };
-
-  const drawUnitNode = (unit: ProposalPdfUnit, globalIndex: number, x: number, y: number) => {
-    setFillColor(doc, CARD);
-    doc.roundedRect(x, y, cardWidth, cardHeight, 3, 3, 'F');
-    setTextColor(doc, WHITE);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9.5);
-    const name = ellipsizeToWidth(doc, safeText(unit.name, `Unidade ${globalIndex + 1}`), cardWidth - 12);
-    doc.text(name, x + 6, y + 9);
-    setTextColor(doc, MUTED);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
-    doc.text(`Plano ${safeText(unit.planName, 'Personalizado')}`, x + 6, y + 14.5);
-    doc.text(`${unit.users} ${unit.users === 1 ? 'usuário' : 'usuários'}`, x + 6, y + 19);
-    setTextColor(doc, GREEN);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9.5);
-    doc.text(
-      input.showMonthlyPrice === false
-        ? `${money(unit.monthly * annualPriceFactor(input))}/ano`
-        : `${money(unit.monthly)}/mês`,
-      x + 6,
-      y + 25,
-    );
-  };
-
-  addDarkPage(doc);
-  addSectionHeader(doc, displayFont, 'Estrutura do grupo', ['uma visão do grupo.'], label());
-  const rootHeight = drawRoot();
-
-  let cursorY = rootY + rootHeight + 18;
-
-  // Cor própria do conector (mais clara que HAIRLINE): contra fundo quase-preto e card quase-preto,
-  // o hairline normal [42,49,47] fica baixo demais de contraste e a árvore lê como uma caixa
-  // fechada flutuando (haste + trilho + pernas somem visualmente, sem parecer tocar os cards).
-  const CONNECTOR: [number, number, number] = [66, 76, 72];
-  // Perninha avança 1mm além do topo real do card — a própria silhueta opaca do card (desenhada
-  // DEPOIS da linha) encobre o excesso, garantindo encontro sem vão em qualquer motor de render.
-  const LEG_OVERSHOOT = 1;
-  const STUB_LENGTH = 6;
-
-  rows.forEach((row, rowIndex) => {
-    if (cursorY + cardHeight > PAGE_HEIGHT - 20) {
-      doc.addPage();
-      internalPage += 1;
-      addDarkPage(doc);
-      addSectionHeader(doc, displayFont, 'Estrutura do grupo', ['uma visão do grupo. (continuação)'], label());
-      cursorY = 50;
-    }
-
-    setDrawColor(doc, CONNECTOR);
-    doc.setLineWidth(0.45);
-
-    if (rowIndex === 0) {
-      // Só a 1ª linha ganha a árvore completa (tronco do raiz + trilho + perninhas) — o tronco
-      // PARA no trilho, nunca atravessa os cards da 1ª linha pra continuar até a 2ª.
-      const rowY = cursorY - 10;
-      doc.line(trunkX, rootY + rootHeight, trunkX, rowY);
-      const firstCardCenterX = MARGIN + cardWidth / 2;
-      const lastCardCenterX = MARGIN + (row.length - 1) * (cardWidth + gap) + cardWidth / 2;
-      if (row.length > 1) doc.line(firstCardCenterX, rowY, lastCardCenterX, rowY);
-      row.forEach((_, i) => {
-        const cx = MARGIN + i * (cardWidth + gap) + cardWidth / 2;
-        doc.line(cx, rowY, cx, cursorY + LEG_OVERSHOOT);
-      });
-    } else {
-      // Linhas 2+: sem trilho e sem tronco contínuo (nada cruza os cards da linha anterior) —
-      // só um toco curto por card, centrado no topo, sugerindo continuação da árvore.
-      row.forEach((_, i) => {
-        const cx = MARGIN + i * (cardWidth + gap) + cardWidth / 2;
-        doc.line(cx, cursorY - STUB_LENGTH, cx, cursorY + LEG_OVERSHOOT);
-      });
-    }
-
-    row.forEach((unit, i) => {
-      const globalIndex = input.units.indexOf(unit);
-      drawUnitNode(unit, globalIndex, MARGIN + i * (cardWidth + gap), cursorY);
-    });
-
-    cursorY += cardHeight + rowGap;
+    // Presets são pacotes: não apresentar catálogo avulso como soma do plano.
+    const listed = new Set(unit.modules);
+    if (input.showModulePrices)
+      unit.moduleValues
+        ?.filter((item) => !listed.has(item.name))
+        .forEach((item) => {
+          p.need(12);
+          const y = p.y;
+          p.text(item.name, 8, false, GRAY, MARGIN + 6, CONTENT_WIDTH - 53);
+          const factor =
+            input.modulePricePeriod === "annual"
+              ? period.months *
+                (quoteProposalPeriod(input.totals, input.billingPeriod).total /
+                  Math.max(1, input.totals.monthlyFull * period.months))
+              : 1;
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(8);
+          setTextColor(doc, BRAND);
+          doc.text(
+            `${money(item.monthlyPrice * factor)}${input.modulePricePeriod === "annual" ? period.suffix : "/mês"}`,
+            PAGE_WIDTH - MARGIN,
+            y,
+            { align: "right" },
+          );
+          p.y += 4;
+        });
+    p.y += 4;
   });
-
-  return internalPage;
-}
-
-// ---------- Como pagar ----------
-
-function renderPaymentPage(
-  doc: jsPDF,
-  displayFont: string,
-  input: GenerateProposalPdfInput,
-  metadata: ProposalPdfMetadata,
-  validityDays: number,
-  internalPage: number,
-  totalPagesLabel: number,
-) {
-  const showMonthlyPrice = input.showMonthlyPrice ?? true;
-  const showPixInstallments = input.showPixInstallments ?? true;
-  const label = `${pad2(internalPage)} / ${pad2(totalPagesLabel)}`;
-  addDarkPage(doc);
-  const annualTitle = !showMonthlyPrice
-    ? ['seu investimento,', 'no plano anual.']
-    : input.totals.annualDiscountAmount > 0
-      ? ['mensal negociado,', 'anual com benefício maior.']
-      : ['condições de', 'pagamento.'];
-  addSectionHeader(doc, displayFont, 'Como pagar', annualTitle, label);
-
-  const topY = 56;
-  const blockHeight = 60;
-  const annualWidth = showMonthlyPrice ? 112 : CONTENT_WIDTH;
-  const monthlyWidth = showMonthlyPrice ? CONTENT_WIDTH - annualWidth - 6 : 0;
-  const annualX = MARGIN;
-  const monthlyX = MARGIN + annualWidth + 6;
-
-  if (showMonthlyPrice) {
-    setFillColor(doc, CARD);
-    doc.roundedRect(monthlyX, topY, monthlyWidth, blockHeight, 3, 3, 'F');
-    setTextColor(doc, MUTED);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
-    doc.text(
-      `MENSAL · ${compactDiscountLabel(input.totals.monthlyDiscount, input.totals.monthlyDiscountAmount)}`,
-      monthlyX + 7,
-      topY + 10,
-      { charSpace: 0.35, maxWidth: monthlyWidth - 14 },
-    );
-    drawBigMoney(doc, displayFont, input.totals.monthly, monthlyX + 7, topY + 22, 15, 8, WHITE, '/mês');
-    setTextColor(doc, MUTED);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
-    if (input.totals.monthlyDiscountAmount > 0) {
-      doc.text(`De ${money(input.totals.monthlyFull)}/mês`, monthlyX + 7, topY + 29);
-    }
-    doc.text(
-      doc.splitTextToSize('Cobrança recorrente, sem fidelidade. Cancele quando quiser.', monthlyWidth - 14),
-      monthlyX + 7,
-      topY + (input.totals.monthlyDiscountAmount > 0 ? 36 : 31),
-    );
-  }
-
-  // Card anual.
-  setFillColor(doc, GREEN_DARK_BG);
-  setDrawColor(doc, GREEN);
-  doc.setLineWidth(0.4);
-  doc.roundedRect(annualX, topY, annualWidth, blockHeight, 3, 3, 'FD');
-  setTextColor(doc, GREEN);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.text(
-    `ANUAL · ${proposalDiscountLabel(input.totals.annualDiscount, input.totals.annualDiscountAmount)} ADICIONAL`,
-    annualX + 7,
-    topY + 10,
-    { charSpace: 0.7 },
+  p.divider();
+  p.text(
+    "O escopo é independente por unidade. Os benefícios da contratação acompanham todo o seu plano.",
+    8,
+    false,
+    GRAY,
   );
-  drawBigMoney(doc, displayFont, input.totals.yearlyDiscounted, annualX + 7, topY + 22, 23, 10, WHITE, '/ano');
-
-  const miniPillY = topY + 28;
-  const miniPillH = 6.2;
-  const miniLabels = input.totals.annualDiscountAmount > 0
-    ? [
-        money(input.totals.yearlyNegotiatedBase).replace(/,00$/, ''),
-        `- ${input.totals.annualDiscount.mode === 'percent'
-          ? `${input.totals.annualDiscount.value.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`
-          : money(input.totals.annualDiscountAmount).replace(/,00$/, '')}`,
-        `= ${money(input.totals.yearlyDiscounted).replace(/,00$/, '')}`,
-      ]
-    : showMonthlyPrice
-      ? [
-          money(input.totals.monthlyFull).replace(/,00$/, ''),
-          '× 12',
-          `= ${money(input.totals.yearlyDiscounted).replace(/,00$/, '')}`,
-        ]
-      : [
-          `De ${money(input.totals.yearlyFull).replace(/,00$/, '')}`,
-          `Por ${money(input.totals.yearlyDiscounted).replace(/,00$/, '')}`,
-        ];
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(6.5);
-  let mx = annualX + 7;
-  miniLabels.forEach((labelText, index) => {
-    const w = doc.getTextWidth(labelText) + 6;
-    const filled = index === miniLabels.length - 1;
-    if (filled) {
-      setFillColor(doc, GREEN);
-      doc.roundedRect(mx, miniPillY, w, miniPillH, miniPillH / 2, miniPillH / 2, 'F');
-      setTextColor(doc, DARK);
-    } else {
-      roundedRectOutline(doc, mx, miniPillY, w, miniPillH, miniPillH / 2, PILL_OUTLINE);
-      setTextColor(doc, WHITE);
-    }
-    doc.text(labelText, mx + w / 2, miniPillY + miniPillH / 2 + 1, { align: 'center' });
-    mx += w + 2.5;
-  });
-
-  const equivRuns: Array<{ text: string; bold: boolean }> = [];
-  if (showMonthlyPrice) {
-    equivRuns.push(
-      { text: 'Equivale a ', bold: false },
-      { text: `${money(input.totals.yearlyDiscounted / 12)}/mês`, bold: true },
+  if (input.showModulePrices) {
+    p.y += 4;
+    p.text(
+      "Valores por módulo são referências proporcionais à condição negociada; nos planos prontos, prevalece o valor do pacote.",
+      7.5,
+      false,
+      GRAY,
     );
   }
-  if (showPixInstallments) {
-    equivRuns.push(
-      { text: showMonthlyPrice ? ' e pode ser pago em ' : 'Pode ser pago em ', bold: false },
-      { text: `até ${input.totals.installments}× de ${money(input.totals.pixInstallment)} no Pix`, bold: true },
-      { text: '.', bold: false },
-    );
-  }
-  if (equivRuns.length) {
-    drawRichParagraph(doc, equivRuns, annualX + 7, topY + 42, annualWidth - 14, 7.5, 4.2);
-  }
-
-  // Badge de economia.
-  const savingsLabel = input.totals.savings > 0
-    ? `Economia total vs. tabela: ${money(input.totals.savings)}`
-    : 'Valor anual sem desconto';
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  const savingsWidth = doc.getTextWidth(savingsLabel) + 10;
-  setFillColor(doc, GREEN);
-  doc.roundedRect(annualX + 7, topY + blockHeight - 10, savingsWidth, 7, 3.5, 3.5, 'F');
-  setTextColor(doc, DARK);
-  doc.text(savingsLabel, annualX + 7 + savingsWidth / 2, topY + blockHeight - 5.5, { align: 'center' });
-
-  // 3 cards de forma de pagamento.
-  const cardsY = topY + blockHeight + 8;
-  const cardsHeight = 32;
-  const cardGap = 4;
-  const cardWidth = (CONTENT_WIDTH - cardGap * 2) / 3;
-  const paymentCards = [
-    {
-      title: 'pix',
-      desc: showMonthlyPrice ? 'À vista no mensal ou no anual, com confirmação na hora.' : 'Pagamento anual com confirmação na hora.',
-      highlight: showPixInstallments
-        ? `Anual em até ${input.totals.installments}× de ${money(input.totals.pixInstallment)}`
-        : 'Pagamento por Pix',
-    },
-    {
-      title: 'cartão',
-      desc: showMonthlyPrice ? 'Recorrência automática no mensal ou parcelamento do anual na bandeira.' : 'Pagamento do anual na bandeira escolhida.',
-      highlight: 'Sem preocupação com vencimento',
-    },
-    { title: 'boleto', desc: 'Vencimento combinado, enviado por e-mail e WhatsApp antes de vencer.', highlight: showMonthlyPrice ? 'Mensal ou anual' : 'Plano anual' },
-  ];
-  paymentCards.forEach((card, index) => {
-    const x = MARGIN + index * (cardWidth + cardGap);
-    setFillColor(doc, CARD);
-    doc.roundedRect(x, cardsY, cardWidth, cardsHeight, 3, 3, 'F');
-    setTextColor(doc, WHITE);
-    doc.setFont(displayFont, 'normal');
-    doc.setFontSize(11.5);
-    doc.text(card.title, x + 6, cardsY + 10);
-    setTextColor(doc, MUTED);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
-    const descLines = doc.splitTextToSize(card.desc, cardWidth - 12);
-    doc.text(descLines, x + 6, cardsY + 15.5);
-    setTextColor(doc, GREEN);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7);
-    doc.text(doc.splitTextToSize(card.highlight, cardWidth - 12), x + 6, cardsY + cardsHeight - 5);
-  });
-
-  // Callout nota fiscal.
-  const calloutY = cardsY + cardsHeight + 8;
-  const calloutHeight = 18;
-  roundedRectOutline(doc, MARGIN, calloutY, CONTENT_WIDTH, calloutHeight, 3, GREEN);
-  setTextColor(doc, GREEN);
-  doc.setFont(displayFont, 'normal');
-  doc.setFontSize(11);
-  doc.text('NF', MARGIN + 8, calloutY + 11.5);
-  const calloutRuns = [
-    { text: 'Nota fiscal em qualquer valor pago.', bold: true },
-    { text: ' Emitimos nota de todo pagamento, para a empresa abater do imposto sempre que precisar.', bold: false },
-  ];
-  drawRichParagraph(doc, calloutRuns, MARGIN + 22, calloutY + 7.5, CONTENT_WIDTH - 30, 8, 4.3);
-
-  // Condições.
-  const conditionsTitleY = calloutY + calloutHeight + 11;
-  setTextColor(doc, GREEN);
-  doc.setFont('helvetica', 'bold');
+  p.divider();
+  p.need(38);
+  const revalorY = p.y;
+  setFillColor(doc, BRAND);
+  doc.roundedRect(MARGIN, revalorY - 3, 23, 7, 1, 1, "F");
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(8);
-  doc.text('CONDIÇÕES', MARGIN, conditionsTitleY, { charSpace: 1.2 });
+  setTextColor(doc, [255, 255, 255]);
+  doc.text("BRINDE", MARGIN + 11.5, revalorY + 1.5, { align: "center" });
+  p.image("revalor", PAGE_WIDTH - MARGIN - 35, revalorY - 4, 35, 9);
+  p.y += 13;
+  p.text(REVALOR_BENEFIT.title, 11, true);
+  p.y += 3;
+  p.text(REVALOR_BENEFIT.description, 8.5, false, GRAY);
+  p.y += 7;
+}
 
-  const conditions = [
-    'Sem taxa de adesão e sem fidelidade',
-    'Suporte humano pelo WhatsApp',
-    'Módulos e usuários ajustáveis a qualquer momento',
-    'Atualizações e melhorias contínuas incluídas',
-    `Proposta válida por ${validityDays} dias`,
-  ];
-  const colWidth = (CONTENT_WIDTH - 10) / 2;
-  conditions.forEach((condition, index) => {
-    const column = index % 2;
-    const row = Math.floor(index / 2);
-    const x = MARGIN + column * (colWidth + 10);
-    const itemY = conditionsTitleY + 11 + row * 10;
-    setTextColor(doc, index % 2 === 0 ? GREEN : MUTED);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.5);
-    doc.text('—', x, itemY);
-    setTextColor(doc, MUTED);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.2);
-    doc.text(doc.splitTextToSize(condition, colWidth - 7), x + 5, itemY);
-  });
-
-  // Rodapé institucional (acima do rodapé genérico de "página X/Y" que o build principal aplica).
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(6.5);
-  const closingLines = splitWithCharSpace(
-    doc,
-    `DOMINEX · PROPOSTA ${metadata.code} · ${metadata.clientName.toUpperCase()}`,
-    CONTENT_WIDTH,
-    0.6,
+function renderOrganization(p: Paper) {
+  const { input, doc } = p;
+  if (input.units.length < 2) return;
+  const labels = proposalPeriodLabels(input.billingPeriod);
+  const term = quoteProposalPeriod(input.totals, input.billingPeriod);
+  const amounts = allocateProposalAmount(
+    term.total,
+    input.units.map((unit) => unit.monthly),
   );
-  const closingY = PAGE_HEIGHT - 24 - Math.max(0, closingLines.length - 1) * 3.6;
-  setDrawColor(doc, HAIRLINE);
-  doc.line(MARGIN, closingY, PAGE_WIDTH - MARGIN, closingY);
-  setTextColor(doc, MUTED);
-  doc.text(closingLines, MARGIN, closingY + 6, { charSpace: 0.6 });
+  const pixAmounts = allocateProposalAmount(
+    term.pixInstallment,
+    input.units.map((unit) => unit.monthly),
+  );
+  p.page(
+    "Cada unidade, no seu lugar.",
+    "Organograma da sua operação com os planos e acessos de cada unidade.",
+  );
+  p.text(p.metadata.clientName, 16, true);
+  p.y += 11;
+  input.units.forEach((unit, index) => {
+    p.need(37);
+    const y = p.y;
+    setDrawColor(doc, LINE);
+    doc.setLineWidth(0.4);
+    doc.line(MARGIN + 3, y - 3, MARGIN + 3, y + 23);
+    doc.line(MARGIN + 3, y + 3, MARGIN + 10, y + 3);
+    p.text(unit.name, 12, true, INK, MARGIN + 15, CONTENT_WIDTH - 17);
+    p.y += 2;
+    p.text(
+      `${unit.planName} · ${unit.users} usuários`,
+      8.5,
+      false,
+      GRAY,
+      MARGIN + 15,
+      CONTENT_WIDTH - 17,
+    );
+    p.y += 3;
+    p.text(
+      `${money(unit.termTotal ?? amounts[index])}${labels.suffix}`,
+      12,
+      true,
+      BRAND,
+      MARGIN + 15,
+      CONTENT_WIDTH - 17,
+    );
+    if (input.showPixInstallments !== false)
+      p.text(
+        `Em até ${input.totals.installments}x de ${money(unit.termInstallment ?? pixAmounts[index])} no Pix`,
+        8.5,
+        false,
+        GRAY,
+        MARGIN + 15,
+        CONTENT_WIDTH - 17,
+      );
+    if (input.showMonthlyPrice !== false)
+      p.text(
+        `${money(unit.monthly)}/mês`,
+        8.5,
+        false,
+        GRAY,
+        MARGIN + 15,
+        CONTENT_WIDTH - 17,
+      );
+    p.y += 12;
+  });
 }
 
-/**
- * Desenha todas as páginas internas (escopo, organograma, como pagar) a partir da página
- * atual (que já deve estar em branco e pronta para receber conteúdo). Retorna o total de
- * páginas internas usadas — usado tanto na simulação (dry run) quanto na renderização final.
- */
-function renderInternalPages(
-  doc: jsPDF,
-  displayFont: string,
-  input: GenerateProposalPdfInput,
-  metadata: ProposalPdfMetadata,
-  validityDays: number,
-  totalPagesLabel: number,
-): number {
-  let internalPage = renderScopePages(doc, displayFont, input, 1, totalPagesLabel);
-
-  if (input.units.length > 1) {
-    doc.addPage();
-    internalPage += 1;
-    internalPage = renderOrgChartPages(doc, displayFont, input, metadata, internalPage, totalPagesLabel);
+function renderPayment(p: Paper) {
+  const { input, doc } = p;
+  const labels = proposalPeriodLabels(input.billingPeriod);
+  const quote = quoteProposalPeriod(input.totals, input.billingPeriod);
+  p.page(
+    "Seu próximo passo.",
+    "Tudo o que você escolheu, em uma única proposta.",
+  );
+  p.text(labels.plan, 13, true);
+  p.y += 3;
+  if (quote.discount > 0) {
+    setFillColor(doc, RED);
+    doc.roundedRect(PAGE_WIDTH - MARGIN - 42, 43, 42, 7, 2, 2, "F");
+    setTextColor(doc, [255, 255, 255]);
+    doc.setFontSize(8);
+    doc.setFont("helvetica", "bold");
+    doc.text(
+      `${quote.discountPercent}% de desconto`,
+      PAGE_WIDTH - MARGIN - 21,
+      47.7,
+      { align: "center" },
+    );
   }
-
-  doc.addPage();
-  internalPage += 1;
-  renderPaymentPage(doc, displayFont, input, metadata, validityDays, internalPage, totalPagesLabel);
-
-  return internalPage;
+  const top = p.y + 4;
+  const offerX = quote.discount > 0 ? MARGIN + CONTENT_WIDTH * 0.53 : MARGIN;
+  if (quote.discount > 0) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    setTextColor(doc, GRAY);
+    doc.text("Valor-base", MARGIN, top);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(23);
+    setTextColor(doc, RED);
+    const full = money(quote.full);
+    doc.text(full, MARGIN, top + 13);
+    doc.setLineWidth(0.35);
+    setDrawColor(doc, RED);
+    doc.line(MARGIN, top + 10.4, MARGIN + doc.getTextWidth(full), top + 10.4);
+    setDrawColor(doc, LINE);
+    doc.line(offerX - 7, top - 2, offerX - 7, top + 22);
+  }
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  setTextColor(doc, INK);
+  doc.text(quote.discount > 0 ? "Com desconto" : "Investimento", offerX, top);
+  doc.setFontSize(23);
+  doc.text(money(quote.total), offerX, top + 13);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  setTextColor(doc, GRAY);
+  doc.text(labels.suffix, offerX, top + 20);
+  p.y = top + 27;
+  if (quote.savings > 0) {
+    p.text(
+      `e economiza ${money(quote.savings)} ${labels.savings}`,
+      12,
+      true,
+      BRAND,
+    );
+    p.y += 6;
+  }
+  const alternatives: Array<{ title: string; value: string }> = [];
+  if (input.showPixInstallments !== false)
+    alternatives.push({
+      title: "Parcelamento no Pix",
+      value: `Em até ${input.totals.installments}x de ${money(quote.pixInstallment)} no Pix`,
+    });
+  if (input.showMonthlyPrice !== false)
+    alternatives.push({
+      title: "Opção mensal",
+      value: `${money(input.totals.monthly)}/mês`,
+    });
+  if (alternatives.length) {
+    const y = p.y;
+    alternatives.forEach((option, index) => {
+      const x = MARGIN + index * (CONTENT_WIDTH / 2 + 5);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      setTextColor(doc, GRAY);
+      doc.text(option.title, x, y);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      setTextColor(doc, INK);
+      doc.text(option.value, x, y + 7);
+    });
+    p.y += 17;
+  }
+  if (input.totals.monthlyDiscountAmount > 0) {
+    p.text(
+      "A base considera a condição mensal negociada. O desconto do período é aplicado uma única vez sobre essa base.",
+      8,
+      false,
+      GRAY,
+    );
+    p.y += 4;
+  }
+  p.divider();
+  p.text("Seu plano também inclui", 13, true);
+  p.y += 7;
+  PROPOSAL_BENEFITS.forEach((benefit) =>
+    p.benefit(
+      benefit.icon,
+      benefit.title,
+      "description" in benefit ? benefit.description : undefined,
+      true,
+    ),
+  );
+  p.divider();
+  for (let index = 0; index < PROPOSAL_MORE_BENEFITS.length; index += 2) {
+    const pair = PROPOSAL_MORE_BENEFITS.slice(index, index + 2);
+    const width = (CONTENT_WIDTH - 14) / 2;
+    const items = pair.map((benefit) => {
+      const text =
+        "services" in benefit
+          ? benefit[input.businessCore ?? "services"]
+          : benefit.title;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      return {
+        benefit,
+        text,
+        lines: doc.splitTextToSize(text, width - 9) as string[],
+      };
+    });
+    const height =
+      Math.max(...items.map((item) => item.lines.length)) * 4.2 + 3.8;
+    p.need(height);
+    const y = p.y;
+    items.forEach((item, column) => {
+      const x = MARGIN + column * (width + 14);
+      p.image(item.benefit.icon, x, y - 3, 4.4, 4.4);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      setTextColor(doc, GRAY);
+      doc.text(item.lines, x + 8, y, { lineHeightFactor: 1.4 });
+    });
+    p.y += height;
+  }
+  p.y += 5;
+  p.need(38);
+  const guaranteeY = p.y;
+  p.image("guarantee", PAGE_WIDTH - MARGIN - 30, guaranteeY - 1, 30, 30);
+  p.text(PROPOSAL_GUARANTEE.title, 12, true, INK, MARGIN, CONTENT_WIDTH - 40);
+  p.y += 3;
+  p.text(
+    PROPOSAL_GUARANTEE.description,
+    8.5,
+    false,
+    GRAY,
+    MARGIN,
+    CONTENT_WIDTH - 40,
+  );
 }
-
-// ---------- Build principal ----------
 
 export async function buildProposalSimulatorPdfDoc(
   input: GenerateProposalPdfInput,
 ): Promise<{ doc: jsPDF; metadata: ProposalPdfMetadata }> {
-  if (input.units.length === 0) throw new Error('Adicione pelo menos uma unidade à proposta.');
-
+  if (!input.units.length)
+    throw new Error("Adicione pelo menos uma unidade à proposta.");
   const issuedAt = input.issuedAt ?? new Date();
-  const validityDays = input.validityDays ?? 15;
-  const metadata = buildProposalPdfMetadata(input.clientName, input.units.length, issuedAt, validityDays);
-  const logo = await imageAsDataUrl(input.logoUrl);
-
-  // 1ª passada (descartável): só pra descobrir quantas páginas internas o conteúdo real vai ocupar,
-  // já que a numeração "nn / NN" precisa ser exibida desde a primeira página — não dá pra "chutar" e
-  // reescrever depois porque isso exigiria apagar texto já desenhado (frágil).
-  const dryDoc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
-  const dryFont = await ensureDisplayFont(dryDoc);
-  const totalInternalPages = renderInternalPages(dryDoc, dryFont, input, metadata, validityDays, 1);
-
-  // 2ª passada: documento real, já com o total correto de páginas internas.
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+  const metadata = buildProposalPdfMetadata(
+    input.clientName,
+    input.units.length,
+    issuedAt,
+    input.validityDays ?? 15,
+  );
+  const [logo, assets] = await Promise.all([
+    imageAsDataUrl(input.logoUrl),
+    input.iconDataUrls
+      ? Promise.resolve(input.iconDataUrls)
+      : import("./proposalPdfIcons").then((module) =>
+          module.loadProposalPdfAssets(),
+        ),
+  ]);
+  const doc = new jsPDF({
+    orientation: "portrait",
+    unit: "mm",
+    format: "a4",
+    compress: true,
+  });
+  doc.setProperties({
+    title: `Proposta Dominex - ${metadata.clientName}`,
+    author: "Dominex",
+    subject: proposalPeriodLabels(input.billingPeriod).plan,
+  });
   const displayFont = await ensureDisplayFont(doc);
-
   drawCoverPage(doc, displayFont, input, metadata, logo, issuedAt);
-  doc.addPage();
-  renderInternalPages(doc, displayFont, input, metadata, validityDays, totalInternalPages);
-
-  // Rodapé institucional em todas as páginas internas (a partir da 2ª página do PDF) — exceto a
-  // última (página de pagamento), que já desenha sua própria linha institucional completa
-  // ("DOMINEX · PROPOSTA ... · CLIENTE"); duplicar o rodapé genérico ali empilhava duas linhas
-  // de rodapé uma sobre a outra.
-  const totalPages = doc.getNumberOfPages();
-  for (let page = 2; page < totalPages; page += 1) {
+  const paper = new Paper(doc, input, metadata, assets);
+  renderScope(paper);
+  renderOrganization(paper);
+  renderPayment(paper);
+  const pages = doc.getNumberOfPages();
+  for (let page = 2; page <= pages; page++) {
     doc.setPage(page);
-    addFooter(doc, metadata.code, page - 1, totalPages - 1);
+    setDrawColor(doc, LINE);
+    doc.setLineWidth(0.25);
+    doc.line(MARGIN, 281, PAGE_WIDTH - MARGIN, 281);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+    setTextColor(doc, GRAY);
+    doc.text(
+      `DOMINEX · ${metadata.code} · Válida até ${metadata.validityLabel}`,
+      MARGIN,
+      287,
+    );
+    doc.text(`${page - 1} / ${pages - 1}`, PAGE_WIDTH - MARGIN, 287, {
+      align: "right",
+    });
   }
-
   return { doc, metadata };
 }
-
-export async function generateProposalSimulatorPdf(input: GenerateProposalPdfInput): Promise<void> {
+export async function generateProposalSimulatorPdf(
+  input: GenerateProposalPdfInput,
+): Promise<void> {
   const { doc, metadata } = await buildProposalSimulatorPdfDoc(input);
   doc.save(metadata.filename);
 }

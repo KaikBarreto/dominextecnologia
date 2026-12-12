@@ -1,14 +1,40 @@
-import { BUSINESS_CORE_BUNDLES } from '@/lib/businessCoreCatalog';
-import { parseBusinessCore, corePlanCode, SERVICE_DEPENDENT_MODULE_CODES, type BusinessCore } from '@/lib/businessCore';
-import { customCommercialModulesForCore, requiredCustomModulesForCore } from '@/lib/businessCorePricing';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { toast } from 'sonner';
+import {
+  BUSINESS_CORE_BUNDLES,
+  corePlanFeatures,
+} from "@/lib/businessCoreCatalog";
+import {
+  parseBusinessCore,
+  corePlanCode,
+  SERVICE_DEPENDENT_MODULE_CODES,
+  type BusinessCore,
+} from "@/lib/businessCore";
+import {
+  customCommercialModulesForCore,
+  requiredCustomModulesForCore,
+} from "@/lib/businessCorePricing";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ProposalPrice } from "@/components/proposal/ProposalPrice";
+import { ProposalBenefits } from "@/components/proposal/ProposalBenefits";
+import { EditableProposalName } from "@/components/proposal/EditableProposalName";
+import { ProposalPdfPreview } from "@/components/proposal/ProposalPdfPreview";
+import { proposalModuleCopy } from "@/lib/proposal/moduleCopy";
+import {
+  allocateProposalAmount,
+  proposalPeriodLabels,
+  quoteProposalPeriod,
+  type ProposalBillingPeriod,
+} from "@/lib/proposal/period";
+import "@/components/proposal/proposal.css";
+import logoBlack from "@/assets/logo-black-horizontal.png";
+import { useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import {
   Building2,
+  ChevronDown,
+  SlidersHorizontal,
+  Users,
   Check,
   Copy,
-  Crown,
   Eye,
   EyeOff,
   Network,
@@ -18,36 +44,36 @@ import {
   FileDown,
   FileSignature,
   Loader2,
-  Sparkles,
   Trash2,
   Sun,
-  X,
-  Zap,
-} from 'lucide-react';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { NumericInput } from '@/components/ui/numeric-input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Switch } from '@/components/ui/switch';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NumericInput } from "@/components/ui/numeric-input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ResponsiveModal } from "@/components/ui/ResponsiveModal";
 import {
   usePublicSubscriptionCatalog,
   type PublicSubscriptionModule,
   type PublicSubscriptionPlan,
-} from '@/hooks/usePublicSubscriptionPlans';
-import { cn } from '@/lib/utils';
+} from "@/hooks/usePublicSubscriptionPlans";
+import { cn } from "@/lib/utils";
 import {
   EXTRA_USER_MODULE_CODE,
   isRequiredCustomModule,
   isRetiredProposalModule,
-} from '@/lib/subscriptionCatalog';
+} from "@/lib/subscriptionCatalog";
 import {
   MAX_PROPOSAL_UNITS,
   MAX_PROPOSAL_USERS,
@@ -68,19 +94,18 @@ import {
   type ProposalDiscount,
   type ProposalDiscountMode,
   type ProposalDiscountPeriod,
-  type ProposalTotals,
   type ProposalUnit,
-} from '@/lib/publicProposal';
-import { formatBRL } from '@/utils/currency';
-import logoWhite from '@/assets/logo-white-horizontal.png';
+} from "@/lib/publicProposal";
+import { formatBRL } from "@/utils/currency";
+import logoWhite from "@/assets/logo-white-horizontal.png";
 import {
   generateProposalSimulatorPdf,
   type GenerateProposalPdfInput,
   type ProposalPdfModuleValue,
-} from '@/utils/proposalSimulatorPdf';
-import { generateProposalContractPdf } from '@/utils/proposalContractPdf';
+} from "@/utils/proposalSimulatorPdf";
+import { generateProposalContractPdf } from "@/utils/proposalContractPdf";
 
-type ModulePricePeriod = 'monthly' | 'annual';
+type ModulePricePeriod = "monthly" | "annual";
 
 interface ProposalExportSettings {
   showModulePrices: boolean;
@@ -91,41 +116,25 @@ interface ProposalExportSettings {
 
 const DEFAULT_EXPORT_SETTINGS: ProposalExportSettings = {
   showModulePrices: false,
-  modulePricePeriod: 'monthly',
-  showMonthlyPrice: true,
-  showPixInstallments: true,
+  modulePricePeriod: "monthly",
+  showMonthlyPrice: false,
+  showPixInstallments: false,
 };
 
 const MODULE_LABELS: Record<string, string> = {
-  basic: 'Gestão completa de serviços e equipes',
-  customer_portal: 'Portal do cliente',
-  rh: 'Funcionários, ponto e RH',
-  contracts: 'Contratos e PMOC',
-  crm: 'CRM e Kanban',
-  nfe: 'Emissão de notas fiscais',
-  pricing_advanced: 'Orçamentos e Precificação',
-  video_questions: 'Perguntas em vídeo nos checklists',
-  white_label: 'White Label',
-  whatsapp: 'Integração com o WhatsApp',
-  cobrancas: 'Cobranças',
-  pdv: 'PDV (Loja)',
+  basic: "Gestão completa de serviços e equipes",
+  customer_portal: "Portal do cliente",
+  rh: "Funcionários, ponto e RH",
+  contracts: "Contratos e PMOC",
+  crm: "CRM e Kanban",
+  nfe: "Emissão de notas fiscais",
+  pricing_advanced: "Orçamentos e Precificação",
+  video_questions: "Perguntas em vídeo nos checklists",
+  white_label: "White Label",
+  whatsapp: "Integração com o WhatsApp",
+  cobrancas: "Cobranças",
+  pdv: "PDV (Loja)",
 };
-
-const PLAN_ACCENTS: Record<string, { icon: typeof Zap; className: string }> = {
-  excecao: { icon: Zap, className: 'bg-slate-700 text-white' },
-  start: { icon: Zap, className: 'bg-emerald-600 text-white' },
-  avancado: { icon: Building2, className: 'bg-blue-600 text-white' },
-  master: { icon: Crown, className: 'bg-amber-500 text-white' },
-};
-
-const PROPOSAL_BENEFITS = [
-  'Suporte humano pelo WhatsApp',
-  'Atualizações e melhorias contínuas',
-];
-
-function planAccent(code: string) {
-  return PLAN_ACCENTS[code.replace(/^retail_/, '')] ?? { icon: Sparkles, className: 'bg-primary text-primary-foreground' };
-}
 
 function money(value: number) {
   return `R$ ${formatBRL(value)}`;
@@ -134,77 +143,50 @@ function money(value: number) {
 function moduleBenefits(
   moduleCodes: string[],
   catalogModules: Array<{ code: string; name: string }> = [],
-  businessCore:BusinessCore='services',
+  businessCore: BusinessCore = "services",
 ): string[] {
-  const catalogNames = new Map(catalogModules.map((module) => [module.code, module.name]));
-  return Array.from(new Set(moduleCodes.flatMap((code) => {
-    if (isRetiredProposalModule(code)) return [];
-    if (code === BASE_MODULE_CODE) return [...BUSINESS_CORE_BUNDLES[businessCore].features];
-    if(businessCore==='retail' && !moduleCodes.includes('service_operations') && (SERVICE_DEPENDENT_MODULE_CODES as readonly string[]).includes(code)) return [];
-    if (isRequiredCustomModule(code)) return [];
-    const label = MODULE_LABELS[code] ?? catalogNames.get(code);
-    return label ? [label] : [];
-  })));
+  const catalogNames = new Map(
+    catalogModules.map((module) => [module.code, module.name]),
+  );
+  return Array.from(
+    new Set(
+      moduleCodes.flatMap((code) => {
+        if (isRetiredProposalModule(code)) return [];
+        if (code === BASE_MODULE_CODE)
+          return [...BUSINESS_CORE_BUNDLES[businessCore].features];
+        if (
+          businessCore === "retail" &&
+          !moduleCodes.includes("service_operations") &&
+          (SERVICE_DEPENDENT_MODULE_CODES as readonly string[]).includes(code)
+        )
+          return [];
+        if (isRequiredCustomModule(code)) return [];
+        const label = MODULE_LABELS[code] ?? catalogNames.get(code);
+        return label ? [label] : [];
+      }),
+    ),
+  );
 }
 
-function moduleDisplayName(module: { code: string; name: string },businessCore:BusinessCore='services'): string {
-  if(module.code==='basic')return BUSINESS_CORE_BUNDLES[businessCore].label;
+function moduleDisplayName(
+  module: { code: string; name: string },
+  businessCore: BusinessCore = "services",
+): string {
+  if (module.code === "basic") return BUSINESS_CORE_BUNDLES[businessCore].label;
   return MODULE_LABELS[module.code] ?? module.name;
 }
 
-function MonthlyCatalogPrice({ price, hidden }: { price: number; hidden: boolean }) {
-  if (hidden) {
-    return <span aria-label="Preço oculto">••••</span>;
-  }
-
-  return (
-    <>
-      {money(price)}<span className="font-normal text-muted-foreground">/mês</span>
-    </>
+function planModules(
+  plan: PublicSubscriptionPlan,
+  businessCore: BusinessCore = "services",
+): string[] {
+  if (plan.code === "excecao" || plan.code === "retail_excecao")
+    return corePlanFeatures(businessCore, plan.code);
+  return moduleBenefits(
+    [BASE_MODULE_CODE, ...plan.includedModules],
+    [],
+    businessCore,
   );
-}
-
-function PricingTableRow({
-  name,
-  description,
-  price,
-  hidden,
-}: {
-  name: string;
-  description: string;
-  price: number;
-  hidden: boolean;
-}) {
-  return (
-    <TableRow>
-      <TableCell className="min-w-48 align-top font-semibold">{name}</TableCell>
-      <TableCell className="min-w-80 whitespace-normal align-top leading-relaxed text-muted-foreground">
-        {description}
-      </TableCell>
-      <TableCell className="whitespace-nowrap text-right align-top font-semibold tabular-nums">
-        <MonthlyCatalogPrice price={price} hidden={hidden} />
-      </TableCell>
-    </TableRow>
-  );
-}
-
-function planModules(plan: PublicSubscriptionPlan,businessCore:BusinessCore='services'): string[] {
-  if (plan.code === 'excecao') {
-    return [
-      'Ordens de Serviço e rastreamento',
-      'Agenda e tarefas',
-      'Equipamentos',
-      'Clientes',
-    ];
-  }
-  return moduleBenefits([BASE_MODULE_CODE, ...plan.includedModules],[],businessCore);
-}
-
-function discountLabel(discount: ProposalDiscount, appliedAmount: number): string {
-  if (appliedAmount <= 0) return 'sem desconto';
-  return discount.mode === 'percent'
-    ? `${discount.value.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% de desconto`
-    : `${money(appliedAmount)} de desconto`;
 }
 
 function DiscountField({
@@ -225,20 +207,23 @@ function DiscountField({
   const maxPercent = maxProposalDiscountPercent(period);
   const maxAmount = Math.round(fullPrice * maxPercent) / 100;
   const [inputValue, setInputValue] = useState(
-    discount.value > 0 ? String(discount.value).replace('.', ',') : '',
+    discount.value > 0 ? String(discount.value).replace(".", ",") : "",
   );
 
   useEffect(() => {
-    setInputValue(discount.value > 0 ? String(discount.value).replace('.', ',') : '');
+    setInputValue(
+      discount.value > 0 ? String(discount.value).replace(".", ",") : "",
+    );
   }, [discount.mode, discount.value]);
 
   function changeMode(mode: ProposalDiscountMode) {
     const appliedAmount = proposalDiscountAmount(fullPrice, discount, period);
-    const convertedValue = mode === 'amount'
-      ? appliedAmount
-      : fullPrice > 0
-        ? Math.round((appliedAmount / fullPrice) * 10_000) / 100
-        : 0;
+    const convertedValue =
+      mode === "amount"
+        ? appliedAmount
+        : fullPrice > 0
+          ? Math.round((appliedAmount / fullPrice) * 10_000) / 100
+          : 0;
     onChange(cleanProposalDiscount({ mode, value: convertedValue }, period));
   }
 
@@ -249,16 +234,26 @@ function DiscountField({
         <ToggleGroup
           type="single"
           value={discount.mode}
-          onValueChange={(mode) => mode && changeMode(mode as ProposalDiscountMode)}
+          onValueChange={(mode) =>
+            mode && changeMode(mode as ProposalDiscountMode)
+          }
           variant="outline"
           size="sm"
           aria-label={`Formato do ${label.toLowerCase()}`}
           className="gap-0"
         >
-          <ToggleGroupItem value="percent" aria-label={`${label} em percentual`} className="h-8 rounded-r-none px-3">
+          <ToggleGroupItem
+            value="percent"
+            aria-label={`${label} em percentual`}
+            className="h-8 rounded-r-none px-3"
+          >
             %
           </ToggleGroupItem>
-          <ToggleGroupItem value="amount" aria-label={`${label} em reais`} className="h-8 rounded-l-none border-l-0 px-3">
+          <ToggleGroupItem
+            value="amount"
+            aria-label={`${label} em reais`}
+            className="h-8 rounded-l-none border-l-0 px-3"
+          >
             R$
           </ToggleGroupItem>
         </ToggleGroup>
@@ -270,166 +265,84 @@ function DiscountField({
         placeholder="0"
         value={inputValue}
         onValueChange={(value) => {
-          const numericValue = value === '' ? 0 : Number(value.replace(',', '.'));
-          const cleanedDiscount = cleanProposalDiscount({
-            ...discount,
-            value: numericValue,
-          }, period);
-          setInputValue(cleanedDiscount.value === numericValue
-            ? value
-            : String(cleanedDiscount.value).replace('.', ','));
+          const numericValue =
+            value === "" ? 0 : Number(value.replace(",", "."));
+          const cleanedDiscount = cleanProposalDiscount(
+            {
+              ...discount,
+              value: numericValue,
+            },
+            period,
+          );
+          setInputValue(
+            cleanedDiscount.value === numericValue
+              ? value
+              : String(cleanedDiscount.value).replace(".", ","),
+          );
           onChange(cleanedDiscount);
         }}
       />
       <p className="text-xs text-muted-foreground">
-        Até {maxPercent}% {period === 'annual' ? 'da base anual negociada' : 'do valor mensal cheio'}
-        {discount.mode === 'amount' ? ` (${money(maxAmount)})` : ''}.
+        Até {maxPercent}%{" "}
+        {period === "annual"
+          ? "da base anual negociada"
+          : "do valor mensal cheio"}
+        {discount.mode === "amount" ? ` (${money(maxAmount)})` : ""}.
       </p>
-    </div>
-  );
-}
-
-function ProposalPrice({
-  totals,
-  monthlyPlanVisible,
-  onMonthlyPlanVisibilityChange,
-}: {
-  totals: ProposalTotals;
-  monthlyPlanVisible: boolean;
-  onMonthlyPlanVisibilityChange: (visible: boolean) => void;
-}) {
-  const [installmentsVisible, setInstallmentsVisible] = useState(false);
-  const annualLabel = totals.annualDiscountAmount > 0
-    ? `${discountLabel(totals.annualDiscount, totals.annualDiscountAmount)} adicional`
-    : 'sem desconto adicional';
-  const monthlyLabel = discountLabel(totals.monthlyDiscount, totals.monthlyDiscountAmount);
-
-  return (
-    <div className="space-y-2 border-t border-border/40 pt-5">
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-600">
-        Plano anual · {annualLabel}
-      </p>
-      {totals.annualDiscountAmount > 0 && (
-        <p className="text-sm text-muted-foreground">
-          de <span className="text-destructive line-through">{money(totals.yearlyNegotiatedBase)}</span>
-          {totals.monthlyDiscountAmount > 0 && ' (12 mensalidades negociadas)'}
-        </p>
-      )}
-      <p className="text-3xl font-bold tracking-tight lg:text-4xl">
-        <span className="mr-1 text-base font-semibold text-muted-foreground">por</span>
-        {money(totals.yearlyDiscounted)}<span className="text-base font-semibold text-muted-foreground">/ano</span>
-      </p>
-      {totals.annualDiscountAmount > 0 && (
-        <p className="text-sm font-bold text-emerald-600">
-          Economia total de {money(totals.savings)} versus a tabela anual
-        </p>
-      )}
-      <div className="space-y-1 pt-1">
-        <button
-          type="button"
-          onClick={() => setInstallmentsVisible((visible) => !visible)}
-          aria-expanded={installmentsVisible}
-          className="flex min-h-10 w-full items-center justify-between gap-3 rounded-md px-2 text-left text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          <span>
-            {installmentsVisible
-              ? `Em até ${totals.installments}x de ${money(totals.pixInstallment)} no Pix`
-              : 'Ver parcelamento no Pix'}
-          </span>
-          {installmentsVisible ? (
-            <EyeOff className="h-4 w-4 shrink-0" aria-hidden />
-          ) : (
-            <Eye className="h-4 w-4 shrink-0" aria-hidden />
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onMonthlyPlanVisibilityChange(!monthlyPlanVisible)}
-          aria-expanded={monthlyPlanVisible}
-          className="flex min-h-10 w-full items-center justify-between gap-3 rounded-md px-2 text-left text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          <span>{monthlyPlanVisible ? 'Ocultar plano mensal' : 'Ver plano mensal'}</span>
-          {monthlyPlanVisible ? (
-            <EyeOff className="h-4 w-4 shrink-0" aria-hidden />
-          ) : (
-            <Eye className="h-4 w-4 shrink-0" aria-hidden />
-          )}
-        </button>
-
-        {monthlyPlanVisible && (
-          <div className="rounded-lg bg-muted/40 p-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-              Plano mensal · {monthlyLabel}
-            </p>
-            <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
-              {totals.monthlyDiscountAmount > 0 && (
-                <span className="text-sm text-destructive line-through">{money(totals.monthlyFull)}</span>
-              )}
-              <span className="text-lg font-bold">{money(totals.monthly)}/mês</span>
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              O mensal define a base negociada. O desconto anual é aplicado uma única vez sobre 12 mensalidades já negociadas.
-            </p>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function PlanFeatureList({ modules, users, planCode }: { modules: string[]; users: number; planCode: string }) {
-  return (
-    <div className="space-y-2.5">
-      {modules.map((label) => (
-        <p key={label} className="flex items-start gap-2 text-sm text-muted-foreground">
-          <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-          <span>{label}</span>
-        </p>
-      ))}
-      <p className="flex items-start gap-2 text-sm text-muted-foreground">
-        <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-        <span>{users} {users === 1 ? 'usuário' : 'usuários'} inclusos</span>
-      </p>
-      {planCode === 'excecao' && (
-        <p className="flex items-start gap-2 text-sm text-muted-foreground">
-          <X className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
-          <span>Sem Orçamentos, Portal do Cliente e Financeiro</span>
-        </p>
-      )}
     </div>
   );
 }
 
 export default function ProposalSimulator() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [businessCore,setBusinessCore]=useState<BusinessCore>(()=>parseBusinessCore(searchParams.get('nucleo'))??'services');
-  const coreBundle=BUSINESS_CORE_BUNDLES[businessCore];
+  const [businessCore, setBusinessCore] = useState<BusinessCore>(
+    () => parseBusinessCore(searchParams.get("nucleo")) ?? "services",
+  );
+  const coreBundle = BUSINESS_CORE_BUNDLES[businessCore];
   const initialState = useMemo(() => parsePublicProposal(searchParams), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [clientName, setClientName] = useState(initialState.clientName);
   const [units, setUnits] = useState<ProposalUnit[]>(initialState.units);
   const [pricesHidden, setPricesHidden] = useState(initialState.pricesHidden);
-  const [annualDiscount, setAnnualDiscount] = useState(initialState.annualDiscount);
-  const [monthlyDiscount, setMonthlyDiscount] = useState(initialState.monthlyDiscount);
+  const [annualDiscount, setAnnualDiscount] = useState(
+    initialState.annualDiscount,
+  );
+  const [monthlyDiscount, setMonthlyDiscount] = useState(
+    initialState.monthlyDiscount,
+  );
   const [installments, setInstallments] = useState(initialState.installments);
+  const [billingPeriod, setBillingPeriod] = useState<ProposalBillingPeriod>(
+    initialState.billingPeriod ?? "annual",
+  );
+  const [pixVisible, setPixVisible] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+  const lastSearch = useRef(searchParams.toString());
   const [monthlyPlanVisible, setMonthlyPlanVisible] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
-  const [exportSettings, setExportSettings] = useState<ProposalExportSettings>(DEFAULT_EXPORT_SETTINGS);
+  const [exportSettings, setExportSettings] = useState<ProposalExportSettings>(
+    DEFAULT_EXPORT_SETTINGS,
+  );
   const [moreOptionsOpen, setMoreOptionsOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'proposal' | 'structure' | 'pricing'>('proposal');
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+  const [activeTab, setActiveTab] = useState<
+    "proposal" | "structure" | "pricing" | "value"
+  >("proposal");
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
     try {
-      return localStorage.getItem('dominex-proposal-theme') === 'light' ? 'light' : 'dark';
+      return localStorage.getItem("dominex-proposal-theme") === "dark"
+        ? "dark"
+        : "light";
     } catch {
-      return 'dark';
+      return "light";
     }
   });
-  const [openUnitId, setOpenUnitId] = useState<string | undefined>(initialState.units[0]?.id);
-  const [modulePickerUnitId, setModulePickerUnitId] = useState<string | null>(null);
+  const [openUnitId, setOpenUnitId] = useState<string | undefined>();
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [isGeneratingContractPdf, setIsGeneratingContractPdf] = useState(false);
-  const didMount = useRef(false);
-  const { data: catalog, isLoading, isError } = usePublicSubscriptionCatalog(businessCore);
+
+  const {
+    data: catalog,
+    isLoading,
+    isError,
+  } = usePublicSubscriptionCatalog(businessCore);
   const plans = useMemo(() => catalog?.plans ?? [], [catalog?.plans]);
   const modules = useMemo(() => catalog?.modules ?? [], [catalog?.modules]);
   const proposalModules = useMemo(
@@ -441,46 +354,89 @@ export default function ProposalSimulator() {
     [proposalModules],
   );
   const paidAddonModules = useMemo(
-    () => proposalModules.filter(
-      (module): module is PublicSubscriptionModule => module.price > 0
-        && module.code !== BASE_MODULE_CODE
-        && module.code !== EXTRA_USER_MODULE_CODE
-        && !isRequiredCustomModule(module.code),
-    ),
+    () =>
+      proposalModules.filter(
+        (module): module is PublicSubscriptionModule =>
+          module.price > 0 &&
+          module.code !== BASE_MODULE_CODE &&
+          module.code !== EXTRA_USER_MODULE_CODE &&
+          !isRequiredCustomModule(module.code),
+      ),
     [proposalModules],
   );
   const extraUserPrice = catalog?.extraUserPrice ?? 0;
 
   useEffect(() => {
     const root = document.documentElement;
-    const wasDark = root.classList.contains('dark');
-    root.classList.toggle('dark', theme === 'dark');
+    const wasDark = root.classList.contains("dark");
+    root.classList.toggle("dark", theme === "dark");
     try {
-      localStorage.setItem('dominex-proposal-theme', theme);
+      localStorage.setItem("dominex-proposal-theme", theme);
     } catch {
       // O simulador continua funcionando quando o navegador bloqueia o storage.
     }
     return () => {
-      root.classList.toggle('dark', wasDark);
+      root.classList.toggle("dark", wasDark);
     };
   }, [theme]);
 
   useEffect(() => {
-    if (!didMount.current) {
-      didMount.current = true;
+    const search = searchParams.toString();
+    if (search !== lastSearch.current) {
+      lastSearch.current = search;
+      const incoming = parsePublicProposal(searchParams);
+      setClientName(incoming.clientName);
+      setUnits(incoming.units);
+      setPricesHidden(incoming.pricesHidden);
+      setAnnualDiscount(incoming.annualDiscount);
+      setMonthlyDiscount(incoming.monthlyDiscount);
+      setInstallments(incoming.installments);
+      setBillingPeriod(incoming.billingPeriod ?? "annual");
+      setBusinessCore(
+        parseBusinessCore(searchParams.get("nucleo")) ?? "services",
+      );
+      setOpenUnitId(undefined);
+      setExportDialogOpen(false);
       return;
     }
-    const params=serializePublicProposal({ clientName, units, pricesHidden, annualDiscount, monthlyDiscount, installments });
-    params.set('nucleo',businessCore);
-    setSearchParams(params,{replace:true});
-  }, [annualDiscount, businessCore, clientName, installments, monthlyDiscount, pricesHidden, setSearchParams, units]);
+    const params = serializePublicProposal({
+      clientName,
+      units,
+      pricesHidden,
+      annualDiscount,
+      monthlyDiscount,
+      installments,
+      billingPeriod,
+    });
+    if (businessCore !== "services") params.set("nucleo", businessCore);
+    if (params.toString() !== search) {
+      lastSearch.current = params.toString();
+      setSearchParams(params, { replace: true });
+    }
+  }, [
+    annualDiscount,
+    billingPeriod,
+    businessCore,
+    clientName,
+    installments,
+    monthlyDiscount,
+    pricesHidden,
+    searchParams,
+    setSearchParams,
+    units,
+  ]);
 
   useEffect(() => {
     if (plans.length === 0) return;
-    const validCodes = new Set([...plans.map((plan) => plan.code), CUSTOM_PLAN_CODE]);
+    const validCodes = new Set([
+      ...plans.map((plan) => plan.code),
+      CUSTOM_PLAN_CODE,
+    ]);
     const fallback = plans[0].code;
     setUnits((current) => {
-      const shouldNormalize = current.some((unit) => !validCodes.has(unit.planCode));
+      const shouldNormalize = current.some(
+        (unit) => !validCodes.has(unit.planCode),
+      );
       return shouldNormalize
         ? current.map((unit) => ({
             ...unit,
@@ -490,99 +446,154 @@ export default function ProposalSimulator() {
     });
   }, [plans]);
 
-  const unitViews = useMemo(() => units.map((unit) => {
-    if (unit.planCode === CUSTOM_PLAN_CODE) {
-      const selectedModules = proposalModules.filter((module) => unit.moduleCodes.includes(module.code));
-      const monthly = calculateProposalTotals(
-        [unit],
-        plans,
-        proposalModules,
-        extraUserPrice,
-      ).monthlyFull;
-      return {
-        unit,
-        code: CUSTOM_PLAN_CODE,
-        name: 'Personalizado',
-        modules: moduleBenefits(unit.moduleCodes, selectedModules,businessCore),
-        users: unit.users,
-        monthly,
-        moduleValues: selectedModules
-          .filter((module) => module.price > 0)
-          .map((module): ProposalPdfModuleValue => ({
-            name: moduleDisplayName(module,businessCore),
-            monthlyPrice: module.price,
-          })),
-      };
-    }
-    const plan = plans.find((candidate) => candidate.code === unit.planCode) ?? plans[0];
-    const planModuleCodes = new Set([BASE_MODULE_CODE, ...(plan?.includedModules ?? [])]);
-    return {
-      unit,
-      code: plan?.code ?? unit.planCode,
-      name: plan?.name ?? 'Plano',
-      modules: plan ? planModules(plan,businessCore) : [],
-      users: plan?.maxUsers ?? 0,
-      monthly: plan?.price ?? 0,
-      moduleValues: proposalModules
-        .filter((module) => planModuleCodes.has(module.code) && module.price > 0)
-        .map((module): ProposalPdfModuleValue => ({
-          name: moduleDisplayName(module,businessCore),
-          monthlyPrice: module.price,
-        })),
-    };
-  }), [extraUserPrice, plans, proposalModules, units,businessCore]);
+  const unitViews = useMemo(
+    () =>
+      units.map((unit) => {
+        if (unit.planCode === CUSTOM_PLAN_CODE) {
+          const selectedModules = proposalModules.filter((module) =>
+            unit.moduleCodes.includes(module.code),
+          );
+          const monthly = calculateProposalTotals(
+            [unit],
+            plans,
+            proposalModules,
+            extraUserPrice,
+          ).monthlyFull;
+          return {
+            unit,
+            code: CUSTOM_PLAN_CODE,
+            name: "Personalizado",
+            modules: moduleBenefits(
+              unit.moduleCodes,
+              selectedModules,
+              businessCore,
+            ),
+            users: unit.users,
+            monthly,
+            moduleValues: selectedModules
+              .filter((module) => module.price > 0)
+              .map(
+                (module): ProposalPdfModuleValue => ({
+                  name: moduleDisplayName(module, businessCore),
+                  code: module.code,
+                  monthlyPrice: module.price,
+                }),
+              ),
+          };
+        }
+        const plan =
+          plans.find((candidate) => candidate.code === unit.planCode) ??
+          plans[0];
+        const planModuleCodes = new Set([
+          BASE_MODULE_CODE,
+          ...(plan?.includedModules ?? []),
+        ]);
+        return {
+          unit,
+          code: plan?.code ?? unit.planCode,
+          name: plan?.name ?? "Plano",
+          modules: plan ? planModules(plan, businessCore) : [],
+          users: plan?.maxUsers ?? 0,
+          monthly: plan?.price ?? 0,
+          moduleValues: proposalModules
+            .filter(
+              (module) => planModuleCodes.has(module.code) && module.price > 0,
+            )
+            .map(
+              (module): ProposalPdfModuleValue => ({
+                name: moduleDisplayName(module, businessCore),
+                code: module.code,
+                monthlyPrice: module.price,
+              }),
+            ),
+        };
+      }),
+    [extraUserPrice, plans, proposalModules, units, businessCore],
+  );
   const totals = useMemo(
-    () => calculateProposalTotals(
-      units,
+    () =>
+      calculateProposalTotals(units, plans, proposalModules, extraUserPrice, {
+        annualDiscount,
+        monthlyDiscount,
+        installments,
+      }),
+    [
+      annualDiscount,
+      extraUserPrice,
+      installments,
+      monthlyDiscount,
       plans,
       proposalModules,
-      extraUserPrice,
-      { annualDiscount, monthlyDiscount, installments },
-    ),
-    [annualDiscount, extraUserPrice, installments, monthlyDiscount, plans, proposalModules, units],
+      units,
+    ],
   );
 
   useEffect(() => {
     if (isLoading) return;
-    const annualMaximum = Math.round(
-      totals.yearlyNegotiatedBase * maxProposalDiscountPercent('annual'),
-    ) / 100;
-    const monthlyMaximum = Math.round(
-      totals.monthlyFull * maxProposalDiscountPercent('monthly'),
-    ) / 100;
-    if (annualDiscount.mode === 'amount' && annualDiscount.value > annualMaximum) {
-      setAnnualDiscount({ mode: 'amount', value: annualMaximum });
+    const annualMaximum =
+      Math.round(
+        totals.yearlyNegotiatedBase * maxProposalDiscountPercent("annual"),
+      ) / 100;
+    const monthlyMaximum =
+      Math.round(totals.monthlyFull * maxProposalDiscountPercent("monthly")) /
+      100;
+    if (
+      annualDiscount.mode === "amount" &&
+      annualDiscount.value > annualMaximum
+    ) {
+      setAnnualDiscount({ mode: "amount", value: annualMaximum });
     }
-    if (monthlyDiscount.mode === 'amount' && monthlyDiscount.value > monthlyMaximum) {
-      setMonthlyDiscount({ mode: 'amount', value: monthlyMaximum });
+    if (
+      monthlyDiscount.mode === "amount" &&
+      monthlyDiscount.value > monthlyMaximum
+    ) {
+      setMonthlyDiscount({ mode: "amount", value: monthlyMaximum });
     }
-  }, [annualDiscount, isLoading, monthlyDiscount, totals.monthlyFull, totals.yearlyNegotiatedBase]);
-  const modulePickerUnit = units.find((unit) => unit.id === modulePickerUnitId);
-  const availableModules = modulePickerUnit
-    ? proposalModules.filter(
-        (module) => module.code !== EXTRA_USER_MODULE_CODE
-          && !isRequiredCustomModule(module.code)
-          && !modulePickerUnit.moduleCodes.includes(module.code)
-          && (businessCore==='services'||modulePickerUnit.moduleCodes.includes('service_operations')||module.code!=='contracts'),
-      )
-    : [];
-
+  }, [
+    annualDiscount,
+    isLoading,
+    monthlyDiscount,
+    totals.monthlyFull,
+    totals.yearlyNegotiatedBase,
+  ]);
+  const term = useMemo(
+    () => quoteProposalPeriod(totals, billingPeriod),
+    [totals, billingPeriod],
+  );
+  const periodLabels = proposalPeriodLabels(billingPeriod);
+  const unitPrices = allocateProposalAmount(
+    term.total,
+    unitViews.map((view) => view.monthly),
+  );
+  const unitMonthlyPrices = allocateProposalAmount(
+    totals.monthly,
+    unitViews.map((view) => view.monthly),
+  );
+  const unitPixPrices = allocateProposalAmount(term.pixInstallment, unitPrices);
+  const unitBasePrices = allocateProposalAmount(
+    term.full,
+    unitViews.map((view) => view.monthly),
+  );
   function updateUnit(id: string, patch: Partial<ProposalUnit>) {
-    setUnits((current) => current.map((unit) => (unit.id === id ? { ...unit, ...patch } : unit)));
+    setUnits((current) =>
+      current.map((unit) => (unit.id === id ? { ...unit, ...patch } : unit)),
+    );
   }
 
   function adjustUnitUsers(id: string, amount: number) {
-    setUnits((current) => current.map((unit) => (
-      unit.id === id
-        ? {
-            ...unit,
-            users: Math.min(
-              MAX_PROPOSAL_USERS,
-              Math.max(CUSTOM_PLAN_INCLUDED_USERS, unit.users + amount),
-            ),
-          }
-        : unit
-    )));
+    setUnits((current) =>
+      current.map((unit) =>
+        unit.id === id
+          ? {
+              ...unit,
+              users: Math.min(
+                MAX_PROPOSAL_USERS,
+                Math.max(CUSTOM_PLAN_INCLUDED_USERS, unit.users + amount),
+              ),
+            }
+          : unit,
+      ),
+    );
   }
 
   function changePlan(unit: ProposalUnit, planCode: string) {
@@ -604,15 +615,29 @@ export default function ProposalSimulator() {
 
   function toggleModule(unit: ProposalUnit, moduleCode: string) {
     if (
-      isRequiredCustomModule(moduleCode)
-      || isRetiredProposalModule(moduleCode)
-      || moduleCode === EXTRA_USER_MODULE_CODE
-    ) return;
+      isRequiredCustomModule(moduleCode) ||
+      isRetiredProposalModule(moduleCode) ||
+      moduleCode === EXTRA_USER_MODULE_CODE
+    )
+      return;
     const selected = unit.moduleCodes.includes(moduleCode);
     updateUnit(unit.id, {
-      moduleCodes: selected
-        ? unit.moduleCodes.filter((code) => code !== moduleCode)
-        : [...unit.moduleCodes, moduleCode],
+      moduleCodes: customCommercialModulesForCore(
+        businessCore,
+        selected
+          ? unit.moduleCodes.filter(
+              (code) =>
+                code !== moduleCode &&
+                !(
+                  businessCore === "retail" &&
+                  moduleCode === "service_operations" &&
+                  (
+                    SERVICE_DEPENDENT_MODULE_CODES as readonly string[]
+                  ).includes(code)
+                ),
+            )
+          : [...unit.moduleCodes, moduleCode],
+      ),
     });
   }
 
@@ -621,7 +646,10 @@ export default function ProposalSimulator() {
       toast.error(`A proposta aceita até ${MAX_PROPOSAL_UNITS} unidades.`);
       return;
     }
-    const unit = createProposalUnit(defaultUnitName(units.length + 1), plans[0]?.code);
+    const unit = createProposalUnit(
+      defaultUnitName(units.length + 1),
+      plans[0]?.code,
+    );
     setUnits((current) => [...current, unit]);
     setOpenUnitId(unit.id);
   }
@@ -630,24 +658,39 @@ export default function ProposalSimulator() {
     if (units.length === 1) return;
     const remaining = units.filter((unit) => unit.id !== id);
     setUnits(remaining);
-    if (openUnitId === id) setOpenUnitId(remaining[0]?.id);
+    if (openUnitId === id) setOpenUnitId(undefined);
   }
 
   async function copyLink() {
     try {
-      const url=new URL(window.location.href);url.searchParams.set('nucleo',businessCore);
+      const url = new URL("/proposta", window.location.origin);
+      url.search = serializePublicProposal({
+        clientName,
+        units,
+        pricesHidden,
+        annualDiscount,
+        monthlyDiscount,
+        installments,
+        billingPeriod,
+      }).toString();
+      if (businessCore !== "services")
+        url.searchParams.set("nucleo", businessCore);
       await navigator.clipboard.writeText(url.toString());
-      toast.success('Link da proposta copiado');
+      toast.success("Link da proposta copiado");
     } catch {
-      toast.error('Não foi possível copiar o link');
+      toast.error("Não foi possível copiar o link");
     }
   }
 
-  function buildPdfInput(settings: ProposalExportSettings): GenerateProposalPdfInput {
+  function buildPdfInput(
+    settings: ProposalExportSettings,
+  ): GenerateProposalPdfInput {
     return {
       clientName,
       logoUrl: logoWhite,
-      units: unitViews.map((view) => {
+      businessCore,
+      billingPeriod,
+      units: unitViews.map((view, index) => {
         const unitTotals = calculateProposalTotals(
           [view.unit],
           plans,
@@ -659,9 +702,15 @@ export default function ProposalSimulator() {
           planName: view.name,
           modules: view.modules,
           users: view.users,
-          monthly: unitTotals.monthlyFull,
+          monthly: unitMonthlyPrices[index],
           yearlyFull: unitTotals.yearlyFull,
-          yearlyDiscounted: unitTotals.yearlyFull,
+          yearlyDiscounted: allocateProposalAmount(
+            totals.yearlyDiscounted,
+            unitViews.map((unitView) => unitView.monthly),
+          )[index],
+          termFull: unitBasePrices[index],
+          termTotal: unitPrices[index],
+          termInstallment: unitPixPrices[index],
           moduleValues: view.moduleValues,
         };
       }),
@@ -682,686 +731,857 @@ export default function ProposalSimulator() {
   }
 
   async function generatePdf(settings: ProposalExportSettings) {
-    if (!validatePdfClient('a proposta')) return;
+    if (!validatePdfClient("a proposta")) return;
 
+    setPdfError(null);
     setIsGeneratingPdf(true);
     try {
       await generateProposalSimulatorPdf(buildPdfInput(settings));
       setExportDialogOpen(false);
-      toast.success('Proposta em PDF gerada com sucesso.');
+      toast.success("Proposta em PDF gerada com sucesso.");
     } catch (error) {
       console.error(error);
-      toast.error('Não foi possível gerar a proposta em PDF. Tente novamente.');
+      setPdfError("Não foi possível gerar a proposta em PDF. Tente novamente.");
+      toast.error("Não foi possível gerar a proposta em PDF. Tente novamente.");
     } finally {
       setIsGeneratingPdf(false);
     }
   }
 
   async function generateContractPdf(settings: ProposalExportSettings) {
-    if (!validatePdfClient('a minuta')) return;
+    if (billingPeriod === "biennial") return;
+    if (!validatePdfClient("a minuta")) return;
 
     setIsGeneratingContractPdf(true);
     try {
       await generateProposalContractPdf(buildPdfInput(settings));
       setExportDialogOpen(false);
-      toast.success('Minuta contratual em PDF gerada com sucesso.');
+      toast.success("Minuta contratual em PDF gerada com sucesso.");
     } catch (error) {
       console.error(error);
-      toast.error('Não foi possível gerar a minuta contratual em PDF. Tente novamente.');
+      toast.error(
+        "Não foi possível gerar a minuta contratual em PDF. Tente novamente.",
+      );
     } finally {
       setIsGeneratingContractPdf(false);
     }
   }
 
-  const selectCore=(next:BusinessCore)=>{
+  const selectCore = (next: BusinessCore) => {
     setBusinessCore(next);
-    setUnits(current=>current.map(unit=>{
-      const chosen=unit.moduleCodes.filter(code=>next==='services'||unit.moduleCodes.includes('service_operations')||!(SERVICE_DEPENDENT_MODULE_CODES as readonly string[]).includes(code));
-      return {...unit,planCode:corePlanCode(next,unit.planCode),moduleCodes:customCommercialModulesForCore(next,chosen)};
-    }));
+    setUnits((current) =>
+      current.map((unit) => {
+        const chosen = unit.moduleCodes.filter(
+          (code) =>
+            next === "services" ||
+            unit.moduleCodes.includes("service_operations") ||
+            !(SERVICE_DEPENDENT_MODULE_CODES as readonly string[]).includes(
+              code,
+            ),
+        );
+        return {
+          ...unit,
+          planCode: corePlanCode(next, unit.planCode),
+          moduleCodes: customCommercialModulesForCore(next, chosen),
+        };
+      }),
+    );
   };
-  const coreSelector=<div className="space-y-1.5 print:hidden"><Label htmlFor="proposal-business-core">Perfil da empresa</Label><Select value={businessCore} onValueChange={value=>selectCore(value as BusinessCore)}><SelectTrigger id="proposal-business-core" className="w-48"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="services">Serviços</SelectItem><SelectItem value="retail">Loja</SelectItem></SelectContent></Select></div>;
+  const coreSelector = (
+    <div className="dp-core">
+      <Label htmlFor="proposal-business-core">Perfil da empresa</Label>
+      <Select
+        value={businessCore}
+        onValueChange={(value) => selectCore(value as BusinessCore)}
+      >
+        <SelectTrigger id="proposal-business-core">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="services">Serviços</SelectItem>
+          <SelectItem value="retail">Loja</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+  const previewInput = useMemo(
+    () => buildPdfInput(exportSettings),
+    [
+      clientName,
+      unitViews,
+      totals,
+      exportSettings,
+      billingPeriod,
+      businessCore,
+    ],
+  ); // eslint-disable-line react-hooks/exhaustive-deps
+  const openExport = () => {
+    setExportSettings({
+      ...DEFAULT_EXPORT_SETTINGS,
+      showModulePrices: !pricesHidden,
+      showMonthlyPrice: monthlyPlanVisible,
+      showPixInstallments: pixVisible,
+    });
+    setPdfError(null);
+    setExportDialogOpen(true);
+  };
 
-  if (isError) {
+  function renderUnitConfig(unit: ProposalUnit, compact = false) {
+    const view = unitViews.find((view) => view.unit.id === unit.id);
+    const configurableModules = proposalModules.filter(
+      (module) =>
+        module.code !== EXTRA_USER_MODULE_CODE &&
+        !isRequiredCustomModule(module.code) &&
+        (businessCore === "services" ||
+          unit.moduleCodes.includes("service_operations") ||
+          module.code !== "contracts"),
+    );
     return (
-      <main className="flex min-h-screen items-center justify-center bg-background p-6 text-center">
-        <div className="max-w-md space-y-3">
-          <h1 className="text-xl font-semibold">Não foi possível carregar os planos</h1>
-          {coreSelector}
-          <p className="text-sm text-muted-foreground">Recarregue a página para tentar novamente.</p>
-          <Button onClick={() => window.location.reload()}>Recarregar</Button>
+      <div
+        className={cn("dp-unit-config", compact && "dp-unit-config-compact")}
+      >
+        <div className="dp-plan-field">
+          <Label htmlFor={`unit-plan-${unit.id}`}>Plano</Label>
+          <Select
+            value={unit.planCode}
+            onValueChange={(planCode) => changePlan(unit, planCode)}
+          >
+            <SelectTrigger id={`unit-plan-${unit.id}`}>
+              <SelectValue placeholder="Escolha o plano" />
+            </SelectTrigger>
+            <SelectContent>
+              {plans.map((plan) => (
+                <SelectItem key={plan.code} value={plan.code}>
+                  {plan.name}
+                </SelectItem>
+              ))}
+              <SelectItem value={CUSTOM_PLAN_CODE}>Personalizado</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
-      </main>
+        {unit.planCode === CUSTOM_PLAN_CODE ? (
+          <>
+            <div className="dp-base-module">
+              <Check aria-hidden />
+              <div>
+                <strong>{coreBundle.label}</strong>
+                <p>{coreBundle.description}</p>
+              </div>
+            </div>
+            <div
+              className="dp-module-grid"
+              aria-label={`Módulos de ${unit.name}`}
+            >
+              {configurableModules.map((module) => {
+                const selected = unit.moduleCodes.includes(module.code);
+                const copy = proposalModuleCopy(
+                  module.code,
+                  module.description,
+                );
+                const Icon = copy.icon;
+                return (
+                  <button
+                    key={module.code}
+                    type="button"
+                    className="dp-module"
+                    aria-pressed={selected}
+                    onClick={() => toggleModule(unit, module.code)}
+                  >
+                    <Icon aria-hidden />
+                    <span>{moduleDisplayName(module, businessCore)}</span>
+                    {selected ? <Check aria-hidden /> : <Plus aria-hidden />}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="dp-user-counter">
+              <div>
+                <Label htmlFor={`users-${unit.id}`}>
+                  Usuários nesta unidade
+                </Label>
+                <small>
+                  {CUSTOM_PLAN_INCLUDED_USERS} inclusos no plano personalizado
+                </small>
+              </div>
+              <div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Diminuir usuários"
+                  disabled={unit.users <= CUSTOM_PLAN_INCLUDED_USERS}
+                  onClick={() => adjustUnitUsers(unit.id, -1)}
+                >
+                  <Minus className="h-4 w-4" />
+                </Button>
+                <NumericInput
+                  id={`users-${unit.id}`}
+                  aria-label={`Usuários de ${unit.name}`}
+                  value={String(unit.users)}
+                  onValueChange={(value) =>
+                    updateUnit(unit.id, {
+                      users: Math.min(
+                        MAX_PROPOSAL_USERS,
+                        Math.max(
+                          CUSTOM_PLAN_INCLUDED_USERS,
+                          Number(value) || CUSTOM_PLAN_INCLUDED_USERS,
+                        ),
+                      ),
+                    })
+                  }
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Aumentar usuários"
+                  disabled={unit.users >= MAX_PROPOSAL_USERS}
+                  onClick={() => adjustUnitUsers(unit.id, 1)}
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <ul className="dp-plan-features">
+            {view?.modules.map((label) => (
+              <li key={label}>
+                <Check aria-hidden />
+                {label}
+              </li>
+            ))}
+            <li>
+              <Users aria-hidden />
+              {view?.users} usuários inclusos
+            </li>
+          </ul>
+        )}
+      </div>
     );
   }
 
+  const paymentOptions = (
+    <div className="dp-options-content">
+      <label>
+        <Switch checked={pixVisible} onCheckedChange={setPixVisible} />
+        Parcelamento no Pix
+      </label>
+      <label>
+        <Switch
+          checked={monthlyPlanVisible}
+          onCheckedChange={setMonthlyPlanVisible}
+        />
+        Opção mensal
+      </label>
+      <div className="dp-negotiation">
+        {billingPeriod === "annual" ? (
+          <DiscountField
+            id="proposal-annual-discount"
+            label="Desconto adicional no anual"
+            period="annual"
+            discount={annualDiscount}
+            fullPrice={totals.yearlyNegotiatedBase}
+            onChange={setAnnualDiscount}
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Bianual: 24 meses com 25% de desconto sobre a base negociada.
+          </p>
+        )}
+        <DiscountField
+          id="proposal-monthly-discount"
+          label="Desconto mensal"
+          period="monthly"
+          discount={monthlyDiscount}
+          fullPrice={totals.monthlyFull}
+          onChange={setMonthlyDiscount}
+        />
+        <div className="space-y-2">
+          <Label htmlFor="proposal-installments">Parcelas no Pix</Label>
+          <Select
+            value={String(installments)}
+            onValueChange={(value) =>
+              setInstallments(cleanProposalInstallments(value))
+            }
+          >
+            <SelectTrigger id="proposal-installments">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Array.from(
+                {
+                  length:
+                    MAX_PROPOSAL_INSTALLMENTS - MIN_PROPOSAL_INSTALLMENTS + 1,
+                },
+                (_, index) => MIN_PROPOSAL_INSTALLMENTS + index,
+              ).map((value) => (
+                <SelectItem key={value} value={String(value)}>
+                  {value}x
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (isError)
+    return (
+      <main className="dp-error">
+        <h1>Não foi possível carregar os planos</h1>
+        {coreSelector}
+        <p>Recarregue a página para tentar novamente.</p>
+        <Button onClick={() => window.location.reload()}>Recarregar</Button>
+      </main>
+    );
+
   return (
-    <main className={cn(
-      'min-h-screen text-foreground print:bg-white print:text-black',
-      theme === 'dark' ? 'dark bg-neutral-950' : 'bg-background',
-    )}>
-      <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 lg:py-10">
-        <header className="mb-6 flex flex-col gap-4 border-b border-border/40 pb-5 sm:flex-row sm:items-center sm:justify-between print:border-0 print:pb-2">
-          <div className="flex items-center gap-4">
-            <img src={logoWhite} alt="Dominex Tecnologia" className="h-8 w-auto invert dark:invert-0 print:h-7 print:invert" />
-            <div className="hidden h-7 w-px bg-border sm:block" />
-            <div>
-              <h1 className="text-lg font-semibold sm:text-xl">Simulador de Proposta</h1>
-              <p className="text-xs text-muted-foreground">Planos Dominex por unidade</p>
-            </div>
+    <main className={cn("dominex-proposal", theme === "dark" && "dark")}>
+      <div className="dp-shell">
+        <header className="dp-header">
+          <div className="dp-brand">
+            <img
+              src={theme === "dark" ? logoWhite : logoBlack}
+              alt="Dominex"
+              width={150}
+              height={30}
+            />
+            <span>Proposta comercial</span>
           </div>
-          <div className="grid grid-cols-4 gap-2 print:hidden">
+          <div className="dp-actions">
+            <div className="dp-tools">
+              <Button
+                variant="ghost"
+                size="icon"
+                title={
+                  theme === "dark" ? "Usar tema claro" : "Usar tema escuro"
+                }
+                aria-label={
+                  theme === "dark" ? "Usar tema claro" : "Usar tema escuro"
+                }
+                onClick={() =>
+                  setTheme((current) => (current === "dark" ? "light" : "dark"))
+                }
+              >
+                {theme === "dark" ? <Sun /> : <Moon />}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                title={pricesHidden ? "Mostrar preços" : "Ocultar preços"}
+                aria-label={pricesHidden ? "Mostrar preços" : "Ocultar preços"}
+                onClick={() => setPricesHidden((value) => !value)}
+              >
+                {pricesHidden ? <Eye /> : <EyeOff />}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => void copyLink()}>
+                <Copy className="h-4 w-4" />
+                <span>Link</span>
+              </Button>
+            </div>
             <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')}
-              aria-label={theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
+              onClick={openExport}
+              disabled={isGeneratingPdf || isGeneratingContractPdf || isLoading}
             >
-              {theme === 'dark' ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
-              <span className="hidden sm:inline">{theme === 'dark' ? 'Tema claro' : 'Tema escuro'}</span>
-              <span className="sm:hidden">Tema</span>
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => setPricesHidden((value) => !value)}>
-              {pricesHidden ? <Eye className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
-              <span className="hidden sm:inline">{pricesHidden ? 'Mostrar preços' : 'Ocultar preços'}</span>
-              <span className="sm:hidden">Preços</span>
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => void copyLink()}>
-              <Copy className="mr-2 h-4 w-4" />
-              Link
-            </Button>
-            <Button size="sm" onClick={() => setExportDialogOpen(true)} disabled={isGeneratingPdf || isGeneratingContractPdf || isLoading}>
-              {isGeneratingPdf || isGeneratingContractPdf ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <FileDown className="mr-2 h-4 w-4" />
-              )}
-              <span className="hidden sm:inline">{isGeneratingPdf || isGeneratingContractPdf ? 'Gerando...' : 'Gerar documentos'}</span>
-              <span className="sm:hidden">Gerar</span>
+              <FileDown className="h-4 w-4" />
+              Gerar proposta
             </Button>
           </div>
         </header>
-
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">{coreSelector}<p className="max-w-md text-xs text-muted-foreground">Valores estimados da proposta. A contratação confirma as condições no cadastro.</p></div>
-        <ResponsiveModal
-          open={exportDialogOpen}
-          onOpenChange={setExportDialogOpen}
-          title="Configurar documentos"
-          description="Escolha como os valores vão aparecer e gere a proposta ou a minuta contratual."
-          footer={(
-            <div className="grid w-full gap-2 sm:grid-cols-3">
-              <Button
-                type="button"
-                variant="outline"
-                className="flex-1 hover:border-red-600 hover:bg-red-600 hover:text-white dark:hover:border-red-600 dark:hover:bg-red-600 dark:hover:text-white"
-                onClick={() => setExportDialogOpen(false)}
-                disabled={isGeneratingPdf || isGeneratingContractPdf}
-              >
-                Cancelar
-              </Button>
-              <Button
-                type="button"
-                className="flex-1"
-                onClick={() => void generatePdf(exportSettings)}
-                disabled={isGeneratingPdf || isGeneratingContractPdf}
-              >
-                {isGeneratingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
-                {isGeneratingPdf ? 'Gerando...' : 'Gerar proposta'}
-              </Button>
-              <Button
-                type="button"
-                className="flex-1 bg-emerald-600 text-white hover:bg-emerald-700"
-                onClick={() => void generateContractPdf(exportSettings)}
-                disabled={isGeneratingPdf || isGeneratingContractPdf}
-              >
-                {isGeneratingContractPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileSignature className="mr-2 h-4 w-4" />}
-                {isGeneratingContractPdf ? 'Gerando...' : 'Gerar minuta'}
-              </Button>
-            </div>
-          )}
+        <div className="dp-context">{coreSelector}</div>
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => setActiveTab(value as typeof activeTab)}
         >
-          <div className="space-y-5 py-2">
-            <div className="rounded-lg bg-emerald-600 p-3 text-white">
-              <p className="text-sm font-semibold">Uma configuração, dois documentos</p>
-              <p className="mt-1 text-xs text-white/80">A proposta e a minuta usam o mesmo escopo e os mesmos valores negociados.</p>
-            </div>
-
-            <div className="divide-y divide-border/50">
-              <div className="flex items-center justify-between gap-4 py-4 first:pt-0">
-                <div>
-                  <Label htmlFor="proposal-export-monthly" className="text-sm font-semibold">Mostrar valor mensal</Label>
-                  <p className="mt-1 text-xs text-muted-foreground">Inclui a opção mensal e os totais por mês.</p>
-                </div>
-                <Switch
-                  id="proposal-export-monthly"
-                  checked={exportSettings.showMonthlyPrice}
-                  onCheckedChange={(checked) => setExportSettings((current) => ({ ...current, showMonthlyPrice: checked }))}
-                />
-              </div>
-
-              <div className="flex items-center justify-between gap-4 py-4">
-                <div>
-                  <Label htmlFor="proposal-export-pix" className="text-sm font-semibold">Mostrar parcelamento no Pix</Label>
-                  <p className="mt-1 text-xs text-muted-foreground">Exibe a quantidade de parcelas e o valor de cada uma.</p>
-                </div>
-                <Switch
-                  id="proposal-export-pix"
-                  checked={exportSettings.showPixInstallments}
-                  onCheckedChange={(checked) => setExportSettings((current) => ({ ...current, showPixInstallments: checked }))}
-                />
-              </div>
-
-              <div className="space-y-4 py-4 last:pb-0">
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <Label htmlFor="proposal-export-modules" className="text-sm font-semibold">Mostrar valores dos módulos</Label>
-                    <p className="mt-1 text-xs text-muted-foreground">Mostra valores de catálogo sem alterar o total negociado do plano.</p>
-                  </div>
-                  <Switch
-                    id="proposal-export-modules"
-                    checked={exportSettings.showModulePrices}
-                    onCheckedChange={(checked) => setExportSettings((current) => ({ ...current, showModulePrices: checked }))}
-                  />
-                </div>
-
-                {exportSettings.showModulePrices && (
-                  <div className="space-y-2">
-                    <Label htmlFor="proposal-export-module-period">Valor dos módulos</Label>
-                    <Select
-                      value={exportSettings.modulePricePeriod}
-                      onValueChange={(value) => setExportSettings((current) => ({ ...current, modulePricePeriod: value as ModulePricePeriod }))}
-                    >
-                      <SelectTrigger id="proposal-export-module-period">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="monthly">Mensal</SelectItem>
-                        <SelectItem value="annual">Anual conforme a condição negociada</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </ResponsiveModal>
-
-        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as typeof activeTab)}>
-          <TabsList variant="underline" wrapperClassName="mb-6 print:hidden" className="w-full">
-            <TabsTrigger variant="underline" value="proposal">Proposta</TabsTrigger>
-            <TabsTrigger variant="underline" value="structure">Organograma</TabsTrigger>
-            <TabsTrigger variant="underline" value="pricing">Tabela</TabsTrigger>
+          <TabsList
+            variant="underline"
+            wrapperClassName="dp-tabs"
+            className="w-full"
+          >
+            <TabsTrigger variant="underline" value="proposal">
+              Monte seu plano
+            </TabsTrigger>
+            <TabsTrigger variant="underline" value="structure">
+              Organograma
+            </TabsTrigger>
+            <TabsTrigger variant="underline" value="pricing">
+              Tabela
+            </TabsTrigger>
+            <TabsTrigger variant="underline" value="value">
+              Quanto poderia custar
+            </TabsTrigger>
           </TabsList>
-
           <TabsContent value="proposal" className="mt-0">
-            <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
-              <section className="space-y-6 print:hidden" aria-label="Configuração da proposta">
-                <div className="space-y-2">
-                  <Label htmlFor="proposal-client">Nome do cliente</Label>
-                  <Input
-                    id="proposal-client"
-                    value={clientName}
-                    maxLength={120}
-                    onChange={(event) => setClientName(event.target.value)}
-                    placeholder="Ex.: Grupo Clima Forte"
-                  />
-                </div>
-
-                <Accordion
-                  type="single"
-                  collapsible
-                  value={openUnitId}
-                  onValueChange={(value) => setOpenUnitId(value || undefined)}
-                  className="space-y-2"
-                >
-                  {units.map((unit, index) => (
-                    <AccordionItem key={unit.id} value={unit.id} className="rounded-lg border border-border/40 px-4">
-                      <div className="flex items-center gap-2">
-                        <AccordionTrigger className="min-w-0 py-3 hover:no-underline">
-                          <span className="truncate text-left">{unit.name || defaultUnitName(index + 1)}</span>
-                        </AccordionTrigger>
+            <div className="dp-builder-grid">
+              <section
+                className="dp-units"
+                aria-label="Configuração da proposta"
+              >
+                {isLoading ? (
+                  <Skeleton className="h-48 w-full" />
+                ) : (
+                  units.map((unit, index) => (
+                    <article
+                      key={unit.id}
+                      className="dp-unit"
+                      data-open={openUnitId === unit.id}
+                    >
+                      <header className="dp-unit-header">
+                        <Building2 aria-hidden />
+                        <EditableProposalName
+                          value={unit.name}
+                          placeholder={defaultUnitName(index + 1)}
+                          label={`Nome da unidade ${index + 1}`}
+                          onChange={(name) => updateUnit(unit.id, { name })}
+                        />
+                        <button
+                          type="button"
+                          className="dp-unit-toggle"
+                          aria-expanded={openUnitId === unit.id}
+                          aria-controls={`unit-content-${unit.id}`}
+                          aria-label={`${openUnitId === unit.id ? "Recolher" : "Expandir"} ${unit.name}`}
+                          onClick={() =>
+                            setOpenUnitId((current) =>
+                              current === unit.id ? undefined : unit.id,
+                            )
+                          }
+                        >
+                          <span>
+                            {unitViews[index]?.name} · {unitViews[index]?.users}{" "}
+                            usuários
+                          </span>
+                          <ChevronDown aria-hidden />
+                        </button>
                         {index > 0 && (
                           <Button
-                            type="button"
                             variant="ghost"
                             size="icon"
-                            className="h-8 w-8 shrink-0 text-muted-foreground hover:bg-destructive hover:text-destructive-foreground"
-                            onClick={() => removeUnit(unit.id)}
+                            className="dp-remove"
                             aria-label={`Remover ${unit.name}`}
+                            onClick={() => removeUnit(unit.id)}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         )}
-                      </div>
-                      <AccordionContent className="space-y-5">
-                        <div className="space-y-2">
-                          <Label htmlFor={`unit-name-${unit.id}`}>Nome da unidade</Label>
-                          <Input
-                            id={`unit-name-${unit.id}`}
-                            value={unit.name}
-                            maxLength={80}
-                            onChange={(event) => updateUnit(unit.id, { name: event.target.value })}
-                            placeholder={defaultUnitName(index + 1)}
-                          />
+                      </header>
+                      {openUnitId === unit.id && (
+                        <div id={`unit-content-${unit.id}`}>
+                          {renderUnitConfig(unit)}
                         </div>
-                        <div className="space-y-2">
-                          <Label htmlFor={`unit-plan-${unit.id}`}>Plano</Label>
-                          {isLoading ? (
-                            <Skeleton className="h-10 w-full" />
-                          ) : (
-                            <Select value={unit.planCode} onValueChange={(planCode) => changePlan(unit, planCode)}>
-                              <SelectTrigger id={`unit-plan-${unit.id}`}>
-                                <SelectValue placeholder="Escolha o plano" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {plans.map((plan) => (
-                                  <SelectItem key={plan.code} value={plan.code}>{plan.name}</SelectItem>
-                                ))}
-                                <SelectItem value={CUSTOM_PLAN_CODE}>Personalizado</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          )}
-                          <p className="text-xs text-muted-foreground">
-                            O valor considera o plano completo, sem detalhar preço de módulos ou usuários.
-                          </p>
-                        </div>
-
-                        {unit.planCode === CUSTOM_PLAN_CODE && (
-                          <div className="space-y-5 border-t border-border/40 pt-5">
-                            <div className="space-y-2">
-                              <Label>Módulos</Label>
-                              <div className="flex items-start gap-3 rounded-lg bg-emerald-600 p-3 text-white">
-                                <Check className="mt-0.5 h-4 w-4 shrink-0" />
-                                <div className="min-w-0">
-                                  <p className="text-sm font-semibold">{coreBundle.label}</p>
-                                  <p className="mt-0.5 text-xs leading-relaxed text-white/80">
-                                    {coreBundle.description}
-                                  </p>
-                                </div>
-                              </div>
-                              <div className="space-y-2">
-                                {proposalModules.filter(
-                                  (module) => module.code !== EXTRA_USER_MODULE_CODE
-                                    && !isRequiredCustomModule(module.code)
-                                    && unit.moduleCodes.includes(module.code),
-                                ).map((module) => (
-                                  <div key={module.code} className="flex items-start gap-3 rounded-lg border border-border/60 bg-card p-3">
-                                    <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                                    <div className="min-w-0 flex-1">
-                                      <p className="text-sm font-semibold">{moduleDisplayName(module,businessCore)}</p>
-                                      {module.description && <p className="mt-0.5 text-xs text-muted-foreground">{module.description}</p>}
-                                    </div>
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-8 w-8 shrink-0 text-muted-foreground hover:bg-destructive hover:text-destructive-foreground"
-                                      onClick={() => toggleModule(unit, module.code)}
-                                      aria-label={`Remover ${moduleDisplayName(module,businessCore)}`}
-                                    >
-                                      <X className="h-4 w-4" />
-                                    </Button>
-                                  </div>
-                                ))}
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  className="w-full"
-                                  onClick={() => setModulePickerUnitId(unit.id)}
-                                  disabled={proposalModules.filter(
-                                    (module) => module.code !== EXTRA_USER_MODULE_CODE
-                                      && !isRequiredCustomModule(module.code)
-                                      && !unit.moduleCodes.includes(module.code),
-                                  ).length === 0}
-                                >
-                                  <Plus className="mr-2 h-4 w-4" />
-                                  Adicionar módulo
-                                </Button>
-                              </div>
-                            </div>
-
-                            <div className="space-y-2">
-                              <Label>Usuários</Label>
-                              <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/40 p-3">
-                                <div>
-                                  <p className="text-sm font-semibold">{unit.users} usuários</p>
-                                  <p className="text-xs text-muted-foreground">
-                                    {CUSTOM_PLAN_INCLUDED_USERS} inclusos e {Math.max(0, unit.users - CUSTOM_PLAN_INCLUDED_USERS)} adicionais
-                                  </p>
-                                </div>
-                                <div className="flex shrink-0 items-center gap-2">
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="icon"
-                                    className="h-9 w-9"
-                                    disabled={unit.users <= CUSTOM_PLAN_INCLUDED_USERS}
-                                    onClick={() => adjustUnitUsers(unit.id, -1)}
-                                    aria-label="Diminuir usuários"
-                                  >
-                                    <Minus className="h-4 w-4" />
-                                  </Button>
-                                  <span className="w-8 text-center text-sm font-bold">{unit.users}</span>
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="icon"
-                                    className="h-9 w-9"
-                                    disabled={unit.users >= MAX_PROPOSAL_USERS}
-                                    onClick={() => adjustUnitUsers(unit.id, 1)}
-                                    aria-label="Aumentar usuários"
-                                  >
-                                    <Plus className="h-4 w-4" />
-                                  </Button>
-                                </div>
-                              </div>
-                              <p className="text-xs text-muted-foreground">
-                                O cálculo considera os adicionais, mas o preço individual não aparece na proposta.
-                              </p>
-                            </div>
-                          </div>
-                        )}
-                      </AccordionContent>
-                    </AccordionItem>
-                  ))}
-                </Accordion>
-
-                <Button type="button" variant="outline" className="w-full" onClick={addUnit} disabled={units.length >= MAX_PROPOSAL_UNITS}>
-                  <Plus className="mr-2 h-4 w-4" />
+                      )}
+                    </article>
+                  ))
+                )}
+                <Button
+                  variant="outline"
+                  className="dp-add-unit"
+                  onClick={addUnit}
+                  disabled={units.length >= MAX_PROPOSAL_UNITS}
+                >
+                  <Plus className="h-4 w-4" />
                   Adicionar unidade
                 </Button>
               </section>
-
-              <div className="space-y-3">
-              <section className="overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-border/40 print:shadow-none" aria-label="Prévia da proposta">
-                <div className="bg-neutral-950 px-5 py-5 text-white sm:px-7">
-                  <p className="text-xs font-medium uppercase tracking-[0.18em] text-white/55">Proposta Dominex</p>
-                  <h2 className="mt-2 text-xl font-bold sm:text-2xl">
-                    {clientName.trim() || 'Solução para sua operação'}
-                  </h2>
-                  <p className="mt-1 text-sm text-white/60">
-                    {units.length} {units.length === 1 ? 'unidade' : 'unidades'} · planos completos e independentes
-                  </p>
-                </div>
-
-                <div className="space-y-5 p-5 sm:p-7">
-                  {isLoading ? (
-                    <div className="space-y-4">
-                      <Skeleton className="h-24 w-full" />
-                      <Skeleton className="h-36 w-full" />
-                    </div>
-                  ) : (
-                    unitViews.map((view, index) => {
-                      const { unit } = view;
-                      const accent = planAccent(view.code);
-                      const PlanIcon = accent.icon;
-                      return (
-                        <article key={unit.id} className={cn('space-y-4', index > 0 && 'border-t border-border/40 pt-5')}>
-                          <div className="flex items-start gap-3">
-                            <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', accent.className)}>
-                              <PlanIcon className="h-5 w-5" />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <h3 className="font-semibold">{unit.name || defaultUnitName(index + 1)}</h3>
-                                {index === 0 && <Badge variant="secondary">Matriz</Badge>}
-                              </div>
-                              <p className="text-sm text-muted-foreground">Plano {view.name}</p>
-                            </div>
-                            {!pricesHidden && monthlyPlanVisible && (
-                              <p className="shrink-0 text-sm font-semibold">{money(view.monthly)}/mês</p>
-                            )}
+              <aside className="dp-summary-column">
+                <section className="dp-summary" aria-label="Resumo da proposta">
+                  <div className="dp-summary-cover">
+                    <p>Proposta preparada para</p>
+                    <h1>
+                      <EditableProposalName
+                        value={clientName}
+                        onChange={setClientName}
+                        placeholder="Sua empresa"
+                        label="Nome da empresa ou do cliente"
+                        maxLength={120}
+                      />
+                    </h1>
+                    <span className="dp-cover-mark">
+                      <img src={logoWhite} alt="" width={90} height={18} />
+                    </span>
+                  </div>
+                  <div className="dp-summary-body">
+                    <div className="dp-summary-units">
+                      {unitViews.map((view, index) => (
+                        <section key={view.unit.id}>
+                          <Building2 aria-hidden />
+                          <div>
+                            <h2>
+                              {view.unit.name || defaultUnitName(index + 1)}
+                            </h2>
+                            <p>
+                              {view.name} · {view.users} usuários
+                            </p>
+                            <ul>
+                              {view.modules.map((label) => (
+                                <li key={label}>{label}</li>
+                              ))}
+                            </ul>
                           </div>
-                          <PlanFeatureList modules={view.modules} users={view.users} planCode={view.code} />
-                        </article>
-                      );
-                    })
-                  )}
-
-                  {!pricesHidden && !isLoading && (
-                    <ProposalPrice
-                      totals={totals}
-                      monthlyPlanVisible={monthlyPlanVisible}
-                      onMonthlyPlanVisibilityChange={setMonthlyPlanVisible}
-                    />
-                  )}
-
-                  <div className="space-y-2 border-t border-border/40 pt-5">
-                    {PROPOSAL_BENEFITS.map((benefit) => (
-                      <p key={benefit} className="flex items-start gap-2 text-sm text-muted-foreground">
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                        <span>{benefit}</span>
-                      </p>
-                    ))}
-                  </div>
-                </div>
-              </section>
-
-              <div className="text-center print:hidden">
-                <button
-                  type="button"
-                  className="text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
-                  aria-expanded={moreOptionsOpen}
-                  aria-controls="proposal-more-options"
-                  onClick={() => setMoreOptionsOpen((open) => !open)}
-                >
-                  {moreOptionsOpen ? 'Ocultar opções' : 'Mais opções'}
-                </button>
-
-                {moreOptionsOpen && (
-                  <div
-                    id="proposal-more-options"
-                    className="mt-3 grid gap-4 rounded-xl border border-border/50 bg-card p-4 text-left shadow-sm sm:grid-cols-2"
-                  >
-                    <DiscountField
-                      id="proposal-annual-discount"
-                      label="Desconto adicional no anual"
-                      period="annual"
-                      discount={annualDiscount}
-                      fullPrice={totals.yearlyNegotiatedBase}
-                      onChange={setAnnualDiscount}
-                    />
-
-                    <DiscountField
-                      id="proposal-monthly-discount"
-                      label="Desconto mensal"
-                      period="monthly"
-                      discount={monthlyDiscount}
-                      fullPrice={totals.monthlyFull}
-                      onChange={setMonthlyDiscount}
-                    />
-
-                    <div className="space-y-2 sm:col-span-2">
-                      <Label htmlFor="proposal-installments">Parcelas no Pix</Label>
-                      <Select
-                        value={String(installments)}
-                        onValueChange={(value) => setInstallments(cleanProposalInstallments(value))}
-                      >
-                        <SelectTrigger id="proposal-installments">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {Array.from(
-                            { length: MAX_PROPOSAL_INSTALLMENTS - MIN_PROPOSAL_INSTALLMENTS + 1 },
-                            (_, index) => MIN_PROPOSAL_INSTALLMENTS + index,
-                          ).map((value) => (
-                            <SelectItem key={value} value={String(value)}>{value}x</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <p className="text-xs text-muted-foreground">Escolha entre 3x e 6x.</p>
+                        </section>
+                      ))}
                     </div>
-
-                    <p className="text-xs text-muted-foreground sm:col-span-2">
-                      Primeiro definimos o mensal negociado. Depois, o desconto anual é aplicado uma única vez sobre 12 mensalidades nesse valor, garantindo que a condição anual seja melhor sem duplicar descontos.
-                    </p>
+                    {!pricesHidden && !isLoading && (
+                      <ProposalPrice
+                        totals={totals}
+                        period={billingPeriod}
+                        onPeriodChange={setBillingPeriod}
+                        monthlyVisible={monthlyPlanVisible}
+                        pixVisible={pixVisible}
+                      />
+                    )}
+                    <ProposalBenefits businessCore={businessCore} />
                   </div>
-                )}
-              </div>
-              </div>
+                </section>
+                <div className="dp-options">
+                  <button
+                    type="button"
+                    aria-expanded={moreOptionsOpen}
+                    onClick={() => setMoreOptionsOpen((open) => !open)}
+                  >
+                    <SlidersHorizontal />
+                    Opções
+                    <ChevronDown />
+                  </button>
+                  {moreOptionsOpen && paymentOptions}
+                </div>
+              </aside>
             </div>
           </TabsContent>
-
           <TabsContent value="structure" className="mt-0">
-            <section className="rounded-xl bg-card p-5 shadow-sm ring-1 ring-border/40 sm:p-8">
-              <div className="mx-auto mb-8 flex max-w-sm flex-col items-center text-center">
-                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-neutral-950 text-white">
-                  <Network className="h-6 w-6" />
-                </span>
-                <h2 className="mt-3 text-lg font-bold">{clientName.trim() || 'Sua empresa'}</h2>
-                <p className="text-sm text-muted-foreground">Estrutura de unidades na Dominex</p>
-              </div>
-
-              <div className="relative mx-auto max-w-4xl pl-6 lg:pl-0">
-                <div className="absolute bottom-4 left-2 top-4 w-px bg-border lg:hidden" aria-hidden />
-                <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-                  {unitViews.map((view, index) => {
-                    const { unit } = view;
-                    const accent = planAccent(view.code);
-                    const PlanIcon = accent.icon;
-                    return (
-                      <article key={unit.id} className="relative rounded-lg bg-muted/40 p-4 lg:min-h-48">
-                        <span className="absolute -left-4 top-7 h-px w-4 bg-border lg:hidden" aria-hidden />
-                        <div className="flex items-start gap-3">
-                          <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', accent.className)}>
-                            <PlanIcon className="h-4 w-4" />
-                          </span>
-                          <div className="min-w-0">
-                            <h3 className="truncate font-semibold">{unit.name || defaultUnitName(index + 1)}</h3>
-                            <p className="text-sm text-muted-foreground">Plano {view.name}</p>
-                          </div>
-                        </div>
-                        <div className="mt-4 space-y-1.5">
-                          {view.modules.slice(0, 4).map((label) => (
-                            <p key={label} className="truncate text-xs text-muted-foreground">{label}</p>
-                          ))}
-                        </div>
-                        {!pricesHidden && monthlyPlanVisible && (
-                          <p className="mt-4 text-sm font-semibold">{money(view.monthly)}/mês</p>
+            <section className="dp-organogram">
+              <header>
+                <Network />
+                <h1>{clientName.trim() || "Sua empresa"}</h1>
+                <p>Organograma</p>
+              </header>
+              <div className="dp-org-grid">
+                {unitViews.map((view, index) => (
+                  <article key={view.unit.id}>
+                    <div className="dp-org-title">
+                      <Building2 />
+                      <EditableProposalName
+                        value={view.unit.name}
+                        placeholder={defaultUnitName(index + 1)}
+                        label={`Nome da unidade ${index + 1}`}
+                        onChange={(name) => updateUnit(view.unit.id, { name })}
+                      />
+                    </div>
+                    {renderUnitConfig(view.unit, true)}
+                    {!pricesHidden && (
+                      <div className="dp-org-price">
+                        <span>{periodLabels.plan}</span>
+                        <strong>
+                          {money(unitPrices[index])}
+                          <small>{periodLabels.suffix}</small>
+                        </strong>
+                        {pixVisible && (
+                          <p>
+                            Em até {installments}x de{" "}
+                            {money(unitPixPrices[index])} no Pix
+                          </p>
                         )}
-                      </article>
-                    );
-                  })}
-                </div>
+                        {monthlyPlanVisible && (
+                          <p>{money(unitMonthlyPrices[index])}/mês</p>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                ))}
               </div>
+              <footer>
+                <div className="dp-periods">
+                  {(["annual", "biennial"] as const).map((value) => (
+                    <button
+                      type="button"
+                      key={value}
+                      aria-pressed={billingPeriod === value}
+                      onClick={() => setBillingPeriod(value)}
+                    >
+                      {value === "annual" ? "Plano anual" : "Bianual"}
+                    </button>
+                  ))}
+                </div>
+                <details className="dp-org-options">
+                  <summary>
+                    <SlidersHorizontal />
+                    Opções
+                  </summary>
+                  {paymentOptions}
+                </details>
+              </footer>
             </section>
           </TabsContent>
-
           <TabsContent value="pricing" className="mt-0">
-            <section
-              className="overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-border/40"
-              aria-label="Tabela de preços"
-            >
-              <div className="flex flex-col gap-3 border-b border-border/50 px-5 py-5 sm:flex-row sm:items-end sm:justify-between sm:px-7">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-600">
-                    Catálogo mensal
-                  </p>
-                  <h2 className="mt-1 text-xl font-bold">Tabela de preços</h2>
-                  <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                    Comece pelo Essencial e monte a operação com os add-ons necessários para cada unidade.
-                  </p>
-                </div>
-                <Badge variant="secondary" className="w-fit">5 usuários inclusos</Badge>
-              </div>
-
-              {isLoading ? (
-                <div className="space-y-3 p-5 sm:p-7" aria-label="Carregando tabela de preços">
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-16 w-full" />
-                  <Skeleton className="h-16 w-full" />
-                  <Skeleton className="h-16 w-full" />
-                </div>
-              ) : (
-                <Table className="min-w-[720px]">
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead>Item</TableHead>
-                      <TableHead>O que inclui</TableHead>
-                      <TableHead className="text-right">Valor mensal</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    <TableRow className="bg-muted/30 hover:bg-muted/30">
-                      <TableCell colSpan={3} className="py-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                        Base da operação
-                      </TableCell>
-                    </TableRow>
-                    <PricingTableRow
-                      name={coreBundle.label}
-                      description={coreBundle.description}
-                      price={baseModule?.price ?? plans.find((plan) => plan.code === 'start')?.price ?? 0}
-                      hidden={pricesHidden}
-                    />
-
-                    <TableRow className="bg-muted/30 hover:bg-muted/30">
-                      <TableCell colSpan={3} className="py-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                        Add-ons
-                      </TableCell>
-                    </TableRow>
-                    {paidAddonModules.map((module) => (
-                      <PricingTableRow
-                        key={module.code}
-                        name={moduleDisplayName(module,businessCore)}
-                        description={module.description || 'Funcionalidade adicional contratada por unidade.'}
-                        price={module.price}
-                        hidden={pricesHidden}
-                      />
-                    ))}
-
-                    <TableRow className="bg-muted/30 hover:bg-muted/30">
-                      <TableCell colSpan={3} className="py-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                        Capacidade
-                      </TableCell>
-                    </TableRow>
-                    <PricingTableRow
-                      name="Usuário adicional"
-                      description={`Valor por usuário acima dos ${CUSTOM_PLAN_INCLUDED_USERS} usuários inclusos no Essencial.`}
-                      price={extraUserPrice}
-                      hidden={pricesHidden}
-                    />
-                  </TableBody>
-                </Table>
-              )}
-
-              <p className="border-t border-border/50 px-5 py-4 text-xs leading-relaxed text-muted-foreground sm:px-7">
-                Valores por unidade, cobrados mensalmente. O desconto anual é calculado na aba Proposta.
+            <section className="dp-catalog" aria-label="Tabela de preços">
+              <header>
+                <span>Catálogo mensal</span>
+                <h1>As possibilidades do seu plano.</h1>
+                <p>
+                  Escolha os módulos de cada unidade. Os valores vêm do catálogo
+                  atual da Dominex.
+                </p>
+              </header>
+              {[
+                {
+                  code: "basic",
+                  name: coreBundle.label,
+                  description: coreBundle.description,
+                  price: baseModule?.price ?? 0,
+                },
+                ...paidAddonModules,
+                {
+                  code: "extra_user",
+                  name: "Usuário adicional",
+                  description: `Amplie o acesso da equipe, além dos ${CUSTOM_PLAN_INCLUDED_USERS} usuários inclusos no personalizado.`,
+                  price: extraUserPrice,
+                },
+              ].map((module) => {
+                const copy = proposalModuleCopy(
+                  module.code,
+                  module.description,
+                );
+                const Icon = copy.icon;
+                return (
+                  <article key={module.code}>
+                    <Icon />
+                    <div>
+                      <h2>
+                        {module.code === "basic"
+                          ? coreBundle.label
+                          : moduleDisplayName(module, businessCore)}
+                      </h2>
+                      <p>
+                        {module.code === "basic" || module.code === "extra_user"
+                          ? module.description
+                          : copy.description}
+                      </p>
+                    </div>
+                    {!pricesHidden && (
+                      <strong>
+                        {money(module.price)}
+                        <small>/mês</small>
+                      </strong>
+                    )}
+                  </article>
+                );
+              })}
+            </section>
+          </TabsContent>
+          <TabsContent value="value" className="mt-0">
+            <section className="dp-value">
+              <span>Quanto poderia custar</span>
+              <h1>Toda a sua operação, conectada.</h1>
+              <p>
+                Reúna em um único plano o que antes exigia ferramentas
+                separadas.
               </p>
+              <div className="dp-value-grid">
+                {[...new Set(unitViews.flatMap((view) => view.modules))].map(
+                  (label) => (
+                    <div key={label}>
+                      <Check />
+                      <span>{label}</span>
+                    </div>
+                  ),
+                )}
+              </div>
+              {!pricesHidden && (
+                <div className="dp-value-comparison">
+                  <div>
+                    <span>Simulação de soluções separadas</span>
+                    <s>
+                      {money(term.full * 2)}
+                      {periodLabels.suffix}
+                    </s>
+                    <small>
+                      Referência ilustrativa de 2× a base desta configuração;
+                      não é uma cotação de mercado.
+                    </small>
+                  </div>
+                  <div>
+                    <span>Seu plano Dominex</span>
+                    <strong>
+                      {money(term.total)}
+                      {periodLabels.suffix}
+                    </strong>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("proposal")}
+                    >
+                      Conferir meu plano
+                    </button>
+                  </div>
+                </div>
+              )}
+              <ProposalBenefits businessCore={businessCore} />
             </section>
           </TabsContent>
         </Tabs>
-
-        <ResponsiveModal
-          open={Boolean(modulePickerUnitId)}
-          onOpenChange={(open) => !open && setModulePickerUnitId(null)}
-          title="Adicionar módulo"
-          description="Escolha um módulo para incluir no plano personalizado"
-        >
-          <div className="space-y-2 py-2">
-            {availableModules.map((module) => (
-              <button
-                key={module.code}
-                type="button"
-                onClick={() => {
-                  if (modulePickerUnit) toggleModule(modulePickerUnit, module.code);
-                  setModulePickerUnitId(null);
-                }}
-                className="flex w-full items-start gap-3 rounded-lg border border-border/60 bg-card p-3 text-left transition-colors hover:border-emerald-500/60 hover:bg-muted/50"
-              >
-                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold">{moduleDisplayName(module,businessCore)}</span>
-                  {module.description && <span className="mt-0.5 block text-xs text-muted-foreground">{module.description}</span>}
-                </span>
-              </button>
-            ))}
-          </div>
-        </ResponsiveModal>
-
-        <footer className="mt-8 text-center text-xs text-muted-foreground print:mt-5">
-          Consulte os valores avulsos na aba Tabela. Condições sujeitas à validação comercial.
+        <footer className="dp-page-footer">
+          Dominex · Tecnologia para simplificar a sua operação.
         </footer>
       </div>
+      <ResponsiveModal
+        open={exportDialogOpen}
+        onOpenChange={setExportDialogOpen}
+        title="Gerar proposta"
+        description="Confira o documento com as condições que você escolheu."
+        className={cn("dp-export-modal", theme === "dark" && "dark")}
+        bodyClassName="dp-export-body"
+        density="compact"
+        footer={
+          <div className="dp-export-actions">
+            <Button
+              variant="outline"
+              onClick={() => setExportDialogOpen(false)}
+              disabled={isGeneratingPdf || isGeneratingContractPdf}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => void generateContractPdf(exportSettings)}
+              disabled={
+                billingPeriod === "biennial" ||
+                isGeneratingPdf ||
+                isGeneratingContractPdf
+              }
+              title={
+                billingPeriod === "biennial"
+                  ? "A minuta atual contempla somente o plano anual."
+                  : undefined
+              }
+            >
+              <FileSignature className="h-4 w-4" />
+              {isGeneratingContractPdf ? "Gerando…" : "Gerar minuta"}
+            </Button>
+            <Button
+              onClick={() => void generatePdf(exportSettings)}
+              disabled={isGeneratingPdf || isGeneratingContractPdf}
+            >
+              {isGeneratingPdf ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <FileDown className="h-4 w-4" />
+              )}
+              Baixar proposta
+            </Button>
+          </div>
+        }
+      >
+        <div className="dp-export-grid">
+          <div className="dp-export-settings">
+            <div className="space-y-2">
+              <Label htmlFor="pdf-client">Proposta preparada para</Label>
+              <Input
+                id="pdf-client"
+                value={clientName}
+                placeholder="Nome da empresa"
+                maxLength={120}
+                onChange={(event) => setClientName(event.target.value)}
+              />
+            </div>
+            <div
+              className="dp-periods"
+              role="group"
+              aria-label="Período do PDF"
+            >
+              {(["annual", "biennial"] as const).map((value) => (
+                <button
+                  key={value}
+                  aria-pressed={billingPeriod === value}
+                  onClick={() => setBillingPeriod(value)}
+                >
+                  {value === "annual" ? "Anual" : "Bianual"}
+                </button>
+              ))}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              {periodLabels.months} meses · {term.discountPercent}% de desconto
+            </p>
+            <label className="dp-export-toggle">
+              <span>Mostrar valor mensal</span>
+              <Switch
+                checked={exportSettings.showMonthlyPrice}
+                onCheckedChange={(checked) =>
+                  setExportSettings((current) => ({
+                    ...current,
+                    showMonthlyPrice: checked,
+                  }))
+                }
+              />
+            </label>
+            <label className="dp-export-toggle">
+              <span>Mostrar parcelamento no Pix</span>
+              <Switch
+                checked={exportSettings.showPixInstallments}
+                onCheckedChange={(checked) =>
+                  setExportSettings((current) => ({
+                    ...current,
+                    showPixInstallments: checked,
+                  }))
+                }
+              />
+            </label>
+            <label className="dp-export-toggle">
+              <span>Mostrar valores dos módulos</span>
+              <Switch
+                checked={exportSettings.showModulePrices}
+                onCheckedChange={(checked) =>
+                  setExportSettings((current) => ({
+                    ...current,
+                    showModulePrices: checked,
+                  }))
+                }
+              />
+            </label>
+            {exportSettings.showModulePrices && (
+              <div className="space-y-2">
+                <Label htmlFor="proposal-export-module-period">
+                  Valor dos módulos
+                </Label>
+                <Select
+                  value={exportSettings.modulePricePeriod}
+                  onValueChange={(value) =>
+                    setExportSettings((current) => ({
+                      ...current,
+                      modulePricePeriod: value as ModulePricePeriod,
+                    }))
+                  }
+                >
+                  <SelectTrigger id="proposal-export-module-period">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="monthly">Mensal</SelectItem>
+                    <SelectItem value="annual">
+                      {periodLabels.name} conforme a condição negociada
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground">
+              Capa Dominex e conteúdo em folha branca. A prévia e o arquivo
+              baixado usam o mesmo documento.
+            </p>
+            {billingPeriod === "biennial" && (
+              <p className="text-xs text-muted-foreground">
+                A minuta atual contempla o anual. Para o bianual, gere a
+                proposta comercial.
+              </p>
+            )}
+            {pdfError && (
+              <p role="alert" className="text-sm text-destructive">
+                {pdfError}
+              </p>
+            )}
+          </div>
+          {exportDialogOpen && <ProposalPdfPreview input={previewInput} />}
+        </div>
+      </ResponsiveModal>
     </main>
   );
 }

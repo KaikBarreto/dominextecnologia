@@ -46,6 +46,7 @@ export interface PublicProposalState {
   annualDiscount: ProposalDiscount;
   monthlyDiscount: ProposalDiscount;
   installments: number;
+  billingPeriod?: 'annual' | 'biennial';
 }
 
 export interface ProposalPlanPrice {
@@ -244,7 +245,7 @@ export function parsePublicProposal(searchParams: URLSearchParams): PublicPropos
     );
   });
 
-  return { clientName, units, pricesHidden, annualDiscount, monthlyDiscount, installments };
+  return { clientName, units, pricesHidden, annualDiscount, monthlyDiscount, installments, billingPeriod: searchParams.get('periodo') === 'bianual' ? 'biennial' : 'annual' };
 }
 
 export function serializePublicProposal(state: PublicProposalState): URLSearchParams {
@@ -285,6 +286,7 @@ export function serializePublicProposal(state: PublicProposalState): URLSearchPa
   });
 
   if (state.pricesHidden) params.set('p', '1');
+  if (state.billingPeriod === 'biennial') params.set('periodo', 'bianual');
   return params;
 }
 

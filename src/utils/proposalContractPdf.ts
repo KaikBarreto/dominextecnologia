@@ -444,6 +444,7 @@ export async function buildProposalContractPdfDoc(
   input: GenerateProposalContractPdfInput,
 ): Promise<{ doc: jsPDF; metadata: ProposalContractPdfMetadata }> {
   if (input.units.length === 0) throw new Error('Adicione pelo menos uma unidade à minuta.');
+  if (input.billingPeriod === 'biennial') throw new Error('A minuta atual contempla somente o plano anual. Gere a proposta comercial para o bianual.');
   const issuedAt = input.issuedAt ?? new Date();
   const validityDays = input.validityDays ?? 15;
   const metadata = buildProposalContractPdfMetadata(

@@ -64,6 +64,7 @@ describe('proposalSimulatorPdf', () => {
       const { doc, metadata } = await buildProposalSimulatorPdfDoc({
         clientName: 'Climatização Exemplo',
         logoUrl: '/fake-logo.png',
+        iconDataUrls: {},
         units: [unit],
         totals: {
           monthlyFull: 450,
@@ -90,10 +91,10 @@ describe('proposalSimulatorPdf', () => {
   });
 
   /**
-   * Gera 3 amostras em public/TMP/ para inspeção visual manual (rasterizadas com PyMuPDF
+   * Gera 3 amostras em diretório temporário para inspeção visual manual (rasterizadas com PyMuPDF
    * fora deste teste). Não valida pixel a pixel — isso é feito manualmente no QA do agente.
    */
-  it('gera amostras de QA em public/TMP/', async () => {
+  it('gera amostras de QA em diretório temporário', async () => {
     stubFetchForFakeLogo();
     try {
       const issuedAt = new Date(2026, 9, 4, 10);
@@ -101,6 +102,7 @@ describe('proposalSimulatorPdf', () => {
       const sampleA = await buildProposalSimulatorPdfDoc({
         clientName: 'Climatização São José',
         logoUrl: '/fake-logo.png',
+        iconDataUrls: {},
         units: [
           {
             name: 'Matriz',
@@ -132,6 +134,7 @@ describe('proposalSimulatorPdf', () => {
       const sampleB = await buildProposalSimulatorPdfDoc({
         clientName: 'Grupo Frio Certo',
         logoUrl: '/fake-logo.png',
+        iconDataUrls: {},
         units: [
           {
             name: 'Filial Centro',
@@ -182,6 +185,7 @@ describe('proposalSimulatorPdf', () => {
       const sampleC = await buildProposalSimulatorPdfDoc({
         clientName: 'Associação Nacional de Climatização, Refrigeração e Engenharia de Fachadas Ltda',
         logoUrl: '/fake-logo.png',
+        iconDataUrls: {},
         units: Array.from({ length: 5 }).map((_, index) => ({
           name: `Unidade ${index + 1} - Regional ${['Norte', 'Sul', 'Leste', 'Oeste', 'Centro'][index]}`,
           planName: 'Personalizado',
@@ -208,7 +212,7 @@ describe('proposalSimulatorPdf', () => {
         issuedAt,
       });
 
-      const outDir = path.resolve(__dirname, '../../public/TMP');
+      const outDir = '/private/tmp/dominex-proposta-pdf-qa';
       await mkdir(outDir, { recursive: true });
       await writeFile(path.join(outDir, 'proposta-qa-a.pdf'), Buffer.from(sampleA.doc.output('arraybuffer')));
       await writeFile(path.join(outDir, 'proposta-qa-b.pdf'), Buffer.from(sampleB.doc.output('arraybuffer')));
