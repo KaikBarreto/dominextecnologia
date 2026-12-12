@@ -9,7 +9,7 @@ import {
 } from "@/lib/proposal/period";
 import { REVALOR_BENEFIT } from "@/lib/proposal/benefits";
 import {
-  PROPOSAL_REVIEWS,
+  PROPOSAL_PDF_REVIEWS,
   PROPOSAL_REVIEWS_URL,
   type ProposalReview,
 } from "@/lib/proposal/reviews";
@@ -1237,7 +1237,7 @@ function drawTrustPage(s: ScopeContext) {
   });
   doc.link(FRAME_LEFT, top, CONTENT_WIDTH, 12, { url: PROPOSAL_REVIEWS_URL });
   p.y += 18;
-  PROPOSAL_REVIEWS.forEach((review) => {
+  PROPOSAL_PDF_REVIEWS.forEach((review) => {
     const excerpt = review.text.length > 700;
     const visible = { ...review, text: excerpt ? review.excerpt : review.text };
     const lines = p.layoutRich(reviewRichRuns(visible), CONTENT_WIDTH - 16, 11);

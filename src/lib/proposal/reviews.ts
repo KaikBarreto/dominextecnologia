@@ -1,6 +1,15 @@
 import rayellenPhoto from "@/assets/proposal-reviews/rayellen.webp";
 import mauroPhoto from "@/assets/proposal-reviews/mauro.webp";
 import glacialPhoto from "@/assets/proposal-reviews/glacial.webp";
+import alexAlmeidaPhoto from "@/assets/proposal-reviews/alex-almeida.webp";
+import geanEstevesPhoto from "@/assets/proposal-reviews/gean-esteves.webp";
+import maiconSilvaPhoto from "@/assets/proposal-reviews/maicon-silva.webp";
+import mirelaOliveiraPhoto from "@/assets/proposal-reviews/mirela-oliveira.webp";
+import augustoc9contabilPhoto from "@/assets/proposal-reviews/augustoc9contabil.webp";
+import luizaAguiarMirandaDiasPhoto from "@/assets/proposal-reviews/luiza-aguiar-miranda-dias.webp";
+import ramizlaMadeiraPhoto from "@/assets/proposal-reviews/ramizla-madeira.webp";
+import jessicaPhoto from "@/assets/proposal-reviews/jessica.webp";
+import liviaSantosPhoto from "@/assets/proposal-reviews/livia-santos.webp";
 
 export const PROPOSAL_REVIEWS_URL = "https://share.google/R3e9d4ETiAIax5l5P";
 
@@ -15,8 +24,8 @@ export interface ProposalReview {
   highlights: readonly string[];
 }
 
-// Fonte: avaliações do perfil Dominex enviadas pelo usuário em 12/12/2026.
-// Estrelas individuais confirmadas nos prints; não representam nota/total agregado.
+// Fonte: perfil Google da Dominex, consultado em 12/12/2026 (26 avaliações).
+// Inclui as 12 avaliações de cinco estrelas com texto; relatos longos confirmados nos prints do usuário.
 export const PROPOSAL_REVIEWS: readonly ProposalReview[] = [
   {
     id: "rayellen-prudencio",
@@ -45,4 +54,90 @@ export const PROPOSAL_REVIEWS: readonly ProposalReview[] = [
     excerpt: "Serviços de alta qualidade. Recomendo.",
     highlights: ["alta qualidade"],
   },
+  {
+    id: "alex-almeida",
+    name: "Alex Almeida",
+    rating: 5,
+    photo: alexAlmeidaPhoto,
+    text: "Empresa muito séria.\nProfissionais com muita qualidade técnica.\nSe preocupam com os detalhes pós realização do serviço.",
+    excerpt: "Empresa muito séria.\nProfissionais com muita qualidade técnica.\nSe preocupam com os detalhes pós realização do serviço.",
+    highlights: ["muita qualidade técnica"],
+  },
+  {
+    id: "gean-esteves",
+    name: "Gean Esteves",
+    rating: 5,
+    photo: geanEstevesPhoto,
+    text: "Excelente sistema. Recomendo",
+    excerpt: "Excelente sistema. Recomendo",
+    highlights: ["Excelente sistema"],
+  },
+  {
+    id: "maicon-silva",
+    name: "Maicon Silva",
+    rating: 5,
+    photo: maiconSilvaPhoto,
+    text: "A melhor empresa de serviço SaaS do Brasil, muita qualidade, e que plataforma bem desenvolvida.",
+    excerpt: "A melhor empresa de serviço SaaS do Brasil, muita qualidade, e que plataforma bem desenvolvida.",
+    highlights: ["plataforma bem desenvolvida"],
+  },
+  {
+    id: "mirela-oliveira",
+    name: "Mirela Oliveira",
+    rating: 5,
+    photo: mirelaOliveiraPhoto,
+    text: "Melhor empresa do Brasil!",
+    excerpt: "Melhor empresa do Brasil!",
+    highlights: [],
+  },
+  {
+    id: "augustoc9contabil",
+    name: "augustoc9contabil",
+    rating: 5,
+    photo: augustoc9contabilPhoto,
+    text: "Atendimento de excelência!",
+    excerpt: "Atendimento de excelência!",
+    highlights: [],
+  },
+  {
+    id: "luiza-aguiar-miranda-dias",
+    name: "Luiza Aguiar Miranda Dias",
+    rating: 5,
+    photo: luizaAguiarMirandaDiasPhoto,
+    text: "O Melhor sistema!",
+    excerpt: "O Melhor sistema!",
+    highlights: [],
+  },
+  {
+    id: "ramizla-madeira",
+    name: "Ramizla De Araújo Madeira",
+    rating: 5,
+    photo: ramizlaMadeiraPhoto,
+    text: "Muito bom!!!",
+    excerpt: "Muito bom!!!",
+    highlights: [],
+  },
+  {
+    id: "jessica",
+    name: "jessica jessica",
+    rating: 5,
+    photo: jessicaPhoto,
+    text: "Excelente 👏",
+    excerpt: "Excelente 👏",
+    highlights: [],
+  },
+  {
+    id: "livia-santos",
+    name: "Livia Santos (Baixinha)",
+    rating: 5,
+    photo: liviaSantosPhoto,
+    text: "Muito bom",
+    excerpt: "Muito bom",
+    highlights: [],
+  },
 ];
+
+// Seleção editorial do PDF: mantém os relatos detalhados e a extensão do documento.
+export const PROPOSAL_PDF_REVIEWS = PROPOSAL_REVIEWS.filter(review =>
+  ["rayellen-prudencio", "glacial-cold-brasil", "mauro-rossoni"].includes(review.id),
+);

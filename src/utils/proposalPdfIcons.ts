@@ -18,7 +18,7 @@ import revalor from "@/assets/proposta-revalor-light.png";
 import guarantee from "@/assets/proposta-garantia-14-dias.png";
 import asaasSvg from "@/assets/proposta-asaas-logo.svg?raw";
 import google from "@/assets/proposta-google-logo.svg";
-import { PROPOSAL_REVIEWS } from "@/lib/proposal/reviews";
+import { PROPOSAL_PDF_REVIEWS } from "@/lib/proposal/reviews";
 
 function svgSource(Icon: ComponentType, color: string) {
   let svg = renderToStaticMarkup(createElement(Icon))
@@ -93,7 +93,7 @@ export function loadProposalPdfAssets(): Promise<Record<string, string>> {
     ["google", google],
     ["building", svgSource(Building2, "#ffffff")],
     ["building-ink", svgSource(Building2, "#29302d")],
-    ...PROPOSAL_REVIEWS.map((review): [string, string] => [
+    ...PROPOSAL_PDF_REVIEWS.map((review): [string, string] => [
       `review:${review.id}`,
       review.photo,
     ]),
