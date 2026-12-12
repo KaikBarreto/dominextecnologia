@@ -51,7 +51,10 @@ export function ProposalBenefits({
                 <div>
                   <span>{benefit.title}</span>
                   {"description" in benefit && (
-                    <small>{benefit.description}</small>
+                    <small>
+                      <span className="inline-block">Segunda a Sexta: <span className="whitespace-nowrap">de 08h a 20h</span></span>{" "}
+                      <span className="inline-block">Sábado: <span className="whitespace-nowrap">de 08h a 13h</span></span>
+                    </small>
                   )}
                 </div>
               </li>
@@ -78,27 +81,20 @@ export function ProposalBenefits({
         </summary>
         <section className="dp-revalor" aria-label="Brinde Revalor">
           <div>
-            <span className="dp-gift">
-              <Gift aria-hidden />
-              BRINDE
-            </span>
-            <h3>{REVALOR_BENEFIT.title}</h3>
+            <div className="dp-revalor-heading">
+              <span className="dp-gift"><Gift aria-hidden />BRINDE</span>
+              <div className="dp-revalor-availability">
+                <p>{REVALOR_BENEFIT.availability}</p>
+                <div className="dp-revalor-progress" aria-hidden><span /></div>
+              </div>
+            </div>
+            <h3>{REVALOR_BENEFIT.title.replace(/ da Revalor®$/, "")} <span className="whitespace-nowrap">da Revalor®</span></h3>
             <p>{REVALOR_BENEFIT.description}</p>
           </div>
-          <img
-            className="dp-revalor-light"
-            src={revalorLight}
-            alt="Revalor® Inteligência Contábil"
-            width={140}
-            height={36}
-          />
-          <img
-            className="dp-revalor-dark"
-            src={revalorDark}
-            alt="Revalor® Inteligência Contábil"
-            width={140}
-            height={36}
-          />
+          <div className="dp-revalor-logo" role="img" aria-label="Revalor® Inteligência Contábil">
+            <img className="dp-revalor-light" src={revalorLight} alt="" width={144} height={37} />
+            <img className="dp-revalor-dark" src={revalorDark} alt="" width={144} height={37} />
+          </div>
         </section>
         <ul className="dp-secondary-benefits">
           {PROPOSAL_MORE_BENEFITS.map((benefit) => {

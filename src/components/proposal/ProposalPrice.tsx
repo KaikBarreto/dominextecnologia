@@ -61,14 +61,14 @@ export function ProposalPrice({
             <strong>{money(quote.total)}</strong>
             <small>{labels.suffix}</small>
           </p>
+          {quote.savings > 0 && (
+            <p className="dp-savings">
+              e economiza <strong>{money(quote.savings)}</strong>{" "}
+              <span>{labels.savings}</span>
+            </p>
+          )}
         </div>
       </div>
-      {quote.savings > 0 && (
-        <p className="dp-savings">
-          e economiza <strong>{money(quote.savings)}</strong>{" "}
-          <span>{labels.savings}</span>
-        </p>
-      )}
       {(pixVisible || monthlyVisible) && (
         <div className="dp-payment-alternatives">
           {pixVisible && (

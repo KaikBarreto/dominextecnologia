@@ -1,5 +1,6 @@
 /** Textos comerciais usados pela página e pela proposta em PDF. */
 export const REVALOR_BENEFIT = {
+  availability: "APENAS 3 VAGAS RESTANTES ESTE MÊS",
   title:
     "100% GRÁTIS: Consultoria gratuita com um contador especialista da Revalor®",
   description:

@@ -75,7 +75,7 @@ export function loadProposalPdfAssets(): Promise<Record<string, string>> {
   const sources: [string, string][] = Object.entries(icons).map(
     ([key, Icon]) => [
       key,
-      svgSource(Icon, key === "whatsapp" ? "#25d366" : "#00866b"),
+      svgSource(Icon, key === "whatsapp" ? "#25d366" : key === "gift" ? "#ffffff" : "#2c4d4b"),
     ],
   );
   sources.push(

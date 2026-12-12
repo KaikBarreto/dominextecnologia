@@ -880,7 +880,16 @@ function renderScope(p: Paper) {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8);
   setTextColor(doc, [255, 255, 255]);
-  doc.text("BRINDE", MARGIN + 11.5, revalorY + 1.5, { align: "center" });
+  p.image("gift", MARGIN + 1.5, revalorY - 1.5, 4, 4);
+  doc.text("BRINDE", MARGIN + 13.5, revalorY + 1.5, { align: "center" });
+  doc.setFontSize(7);
+  setTextColor(doc, [185, 28, 28]);
+  doc.text(REVALOR_BENEFIT.availability, MARGIN + 28, revalorY - 0.8);
+  const availabilityWidth = doc.getTextWidth(REVALOR_BENEFIT.availability);
+  setFillColor(doc, [254, 226, 226]);
+  doc.roundedRect(MARGIN + 28, revalorY + 1.5, availabilityWidth, 1.7, .8, .8, "F");
+  setFillColor(doc, [220, 38, 38]);
+  doc.roundedRect(MARGIN + 28, revalorY + 1.5, availabilityWidth * .9, 1.7, .8, .8, "F");
   p.image("revalor", PAGE_WIDTH - MARGIN - 35, revalorY - 4, 35, 9);
   p.y += 13;
   p.text(REVALOR_BENEFIT.title, 11, true);
@@ -1011,9 +1020,11 @@ function renderPayment(p: Paper) {
   if (quote.savings > 0) {
     p.text(
       `e economiza ${money(quote.savings)} ${labels.savings}`,
-      12,
+      10,
       true,
-      BRAND,
+      [24, 115, 67],
+      offerX,
+      PAGE_WIDTH - MARGIN - offerX,
     );
     p.y += 6;
   }

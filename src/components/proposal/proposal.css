@@ -556,7 +556,7 @@
   font-weight: 500;
   color: hsl(var(--muted-foreground));
 }
-.dp-price-comparison p {
+.dp-price-comparison > div > p:not(.dp-savings) {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
@@ -1356,7 +1356,7 @@
   .dp-offer {
     padding-left: 12px;
   }
-  .dp-price-comparison p {
+  .dp-price-comparison > div > p:not(.dp-savings) {
     font-size: 22px;
     letter-spacing: -0.65px;
   }
@@ -1484,7 +1484,7 @@
   .dp-org-grid .dp-module-grid {
     grid-template-columns: 1fr;
   }
-  .dp-price-comparison p {
+  .dp-price-comparison > div > p:not(.dp-savings) {
     font-size: 19px;
   }
   .dp-price-comparison > div > span {
@@ -1544,3 +1544,71 @@
     print-color-adjust: exact;
   }
 }
+
+/* Resumo, preço e benefícios seguem a composição aprovada na EcoSistema. */
+.dominex-proposal { --primary: 177 27% 24%; font-family: "Montserrat", system-ui, sans-serif; }
+.dominex-proposal.dark { --primary: 45 9% 87%; --primary-foreground: 0 0% 12%; }
+.dp-summary { container: dp-summary / inline-size; }
+.dp-summary-units h2 { font-weight: 600; }
+.dp-summary-units p, .dp-summary-units ul { font-size: 14px; }
+.dp-summary-units ul { line-height: 1.625; }
+.dp-summary-units > section > svg { color: hsl(var(--foreground)); }
+.dp-price-heading { flex-wrap: wrap; }
+.dp-periods { gap: 16px; }
+.dp-periods button { padding-bottom: 4px; font-size: 14px; font-weight: 700; line-height: 20px; letter-spacing: .06em; text-transform: uppercase; }
+.dp-periods button[aria-pressed="true"] { color: hsl(var(--primary)); border-bottom-color: currentColor; font-weight: 700; }
+.dp-discount { font-size: 12px; font-weight: 700; padding: 4px 10px; }
+.dp-price-comparison { grid-template-columns: minmax(0,1fr); gap: 10px; align-items: stretch; margin-top: 10px; }
+.dp-price-comparison > div { padding: 8px 12px; }
+.dp-price-comparison > div > span { font-size: 16px; line-height: 20px; }
+.dp-price-comparison > div > p:not(.dp-savings) { margin-top: 8px; font-size: clamp(26px,4.25cqi,38px); line-height: 1.15; letter-spacing: -.025em; }
+.dp-price-comparison small { font-size: 13px; line-height: 1.5; }
+.dp-reference s { color: #be123c; font-weight: 500; }
+.dark .dp-reference s { color: #fda4af; }
+.dp-offer { border-left: 0; }
+.dp-offer strong { white-space: nowrap; }
+.dp-offer > span { color: hsl(var(--primary)) !important; }
+.dp-offer .dp-savings { margin-top: 8px; font-size: 14px; line-height: 1.625; font-weight: 600; color: #187343; }
+.dp-savings strong { font-size: 16px; font-weight: 700; }
+.dp-savings span { white-space: nowrap; }
+.dark .dp-savings { color: #afd2b9; }
+.dp-trust { grid-template-columns: minmax(0,1fr); gap: 20px; padding: 18px 0 0; }
+.dp-primary-benefits { grid-template-columns: minmax(0,1fr); gap: 12px; font-size: 14px; font-weight: 500; line-height: 1.45; }
+.dp-primary-benefits li, .dp-secondary-benefits li { display: grid; grid-template-columns: 20px minmax(0,1fr); gap: 9px; align-items: start; text-wrap: pretty; }
+.dp-primary-benefits li:last-child { grid-column: auto; }
+.dp-primary-benefits svg { width: 16px; height: 16px; color: hsl(var(--foreground)); justify-self: center; }
+.dp-primary-benefits small { font-size: 13px; line-height: 1.45; margin-top: 2px; text-wrap: pretty; }
+.dp-guarantee { flex-direction: column; align-items: center; justify-content: center; gap: 10px; border: 0; padding: 0; }
+.dp-guarantee > img { width: 88px; height: 88px; filter: drop-shadow(0 3px 5px rgba(132,84,12,.18)); }
+.dp-guarantee > div { max-width: 300px; text-align: left; }
+.dp-guarantee h3 { font-size: 14px; font-weight: 600; line-height: 1.45; text-wrap: pretty; }
+.dp-guarantee p { font-size: 14px; line-height: 1.45; margin-top: 4px; text-wrap: pretty; }
+.dp-more-benefits { container-type: inline-size; border-top: 1px solid hsl(var(--border) / .4); margin-top: 12px; padding-top: 4px; }
+.dp-more-benefits > summary { min-height: 40px; }
+.dp-more-benefits > summary > svg { width: 20px; height: 20px; }
+.dp-revalor { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 14px 24px; border: 0; border-top: 1px solid hsl(var(--border) / .55); padding: 14px 0 16px; }
+.dp-revalor > :first-child { flex: 1 1 230px; min-width: 0; }
+.dp-revalor-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.dp-gift { flex-shrink: 0; margin: 0; padding: 4px 8px; border-radius: 6px; background: #008645; font-size: 10px; font-weight: 700; line-height: 1; }
+.dp-revalor-availability { width: fit-content; min-width: 0; }
+.dp-revalor-availability > p { margin: 0; font-size: 10px; font-weight: 600; line-height: 1.375; letter-spacing: .025em; color: #b91c1c; text-wrap: pretty; }
+.dark .dp-revalor-availability > p { color: #fca5a5; }
+.dp-revalor-progress { height: 6px; margin-top: 4px; border-radius: 999px; overflow: hidden; background: rgb(239 68 68 / .15); }
+.dp-revalor-progress > span { display: block; width: 90%; height: 100%; border-radius: inherit; background: #dc2626; }
+.dp-revalor h3 { font-size: 14px; font-weight: 700; line-height: 1.375; }
+.dp-revalor p { font-size: 13px; line-height: 1.45; margin-top: 4px; }
+.dp-revalor-availability > p { font-size: 10px; line-height: 1.375; margin: 0; }
+.dp-revalor-logo { flex-shrink: 0; }
+.dp-revalor-logo img { width: 144px; height: auto; }
+.dp-secondary-benefits { grid-template-columns: minmax(0,1fr); font-size: 14px; line-height: 1.45; gap: 16px; padding: 8px 0 1px; }
+.dp-secondary-benefits svg { color: hsl(var(--muted-foreground)); justify-self: center; }
+.dp-asaas { width: 50px; }
+.dp-catalog article > svg, .dp-value-grid svg, .dp-base-module > svg, .dp-plan-features svg, .dp-organogram > header > svg { color: hsl(var(--foreground)); }
+@container dp-summary (min-width: 440px) {
+  .dp-price-comparison[data-discount="true"], .dp-trust { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+  .dp-price-comparison[data-discount="true"] .dp-offer { border-left: 1px solid hsl(var(--border)); }
+  .dp-price-comparison > div > p:not(.dp-savings) { font-size: clamp(30px,5.1cqi,44px); }
+  .dp-trust { align-items: center; }
+  .dp-guarantee { border-left: 1px solid hsl(var(--border)); padding-left: 20px; }
+}
+@container (min-width: 560px) { .dp-secondary-benefits { grid-template-columns: repeat(2,minmax(0,1fr)); } }
