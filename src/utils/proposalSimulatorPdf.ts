@@ -12,6 +12,7 @@ import {
   PROPOSAL_GUARANTEE,
   REVALOR_BENEFIT,
 } from "@/lib/proposal/benefits";
+import { PROPOSAL_REVIEWS, PROPOSAL_REVIEWS_URL } from "@/lib/proposal/reviews";
 import type { BusinessCore } from "@/lib/businessCore";
 
 const PAGE_WIDTH = 210;
@@ -1121,6 +1122,49 @@ function renderPayment(p: Paper) {
   );
 }
 
+function drawReviewStars(doc: jsPDF, x: number, y: number) {
+  doc.setFillColor(251, 188, 4);
+  for (let star = 0; star < 5; star++) {
+    const points = Array.from({ length: 10 }, (_, i) => {
+      const angle = -Math.PI / 2 + i * Math.PI / 5;
+      const radius = i % 2 === 0 ? 1.65 : 0.72;
+      return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+    });
+    doc.lines(points.slice(1).map((point, i) => [point[0] - points[i][0], point[1] - points[i][1]]), x + star * 4.4 + points[0][0], y + points[0][1], [1, 1], "F", true);
+  }
+}
+
+function renderReviews(p: Paper) {
+  const { doc } = p;
+  p.page("Quem usa, recomenda.", "Experiências reais de clientes da Dominex, publicadas no Google.");
+  p.image("google", MARGIN, p.y - 3, 22, 7.3);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  setTextColor(doc, GRAY);
+  doc.text("Avaliações de clientes", MARGIN + 28, p.y + 1.5);
+  p.y += 20;
+  for (const review of PROPOSAL_REVIEWS) {
+    const text = review.text.length > 700 ? review.excerpt : review.text;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9.5);
+    const lines = doc.splitTextToSize(text, CONTENT_WIDTH - 14) as string[];
+    p.need(26 + lines.length * 5);
+    const top = p.y;
+    p.image(`review:${review.id}`, MARGIN, top - 3, 9, 9);
+    p.text(review.name, 10.5, true, INK, MARGIN + 14, CONTENT_WIDTH - 14);
+    drawReviewStars(doc, MARGIN + 15.5, top + 5);
+    p.y = top + 15;
+    p.text(text, 9.5, false, INK, MARGIN + 14, CONTENT_WIDTH - 14, 5);
+    if (text !== review.text) {
+      p.y += 3;
+      p.text("Trecho da avaliação", 7.5, false, GRAY, MARGIN + 14, CONTENT_WIDTH - 14);
+    }
+    p.divider();
+  }
+  p.text("Leia as avaliações no Google", 9, true, BRAND);
+  doc.link(MARGIN, p.y - 8, 100, 12, { url: PROPOSAL_REVIEWS_URL });
+}
+
 export async function buildProposalSimulatorPdfDoc(
   input: GenerateProposalPdfInput,
 ): Promise<{ doc: jsPDF; metadata: ProposalPdfMetadata }> {
@@ -1158,6 +1202,7 @@ export async function buildProposalSimulatorPdfDoc(
   renderScope(paper);
   renderOrganization(paper);
   renderPayment(paper);
+  renderReviews(paper);
   const pages = doc.getNumberOfPages();
   for (let page = 2; page <= pages; page++) {
     doc.setPage(page);

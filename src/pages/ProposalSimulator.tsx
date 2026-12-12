@@ -14,6 +14,7 @@ import {
 } from "@/lib/businessCorePricing";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ProposalPrice } from "@/components/proposal/ProposalPrice";
+import { ProposalReviews } from "@/components/proposal/ProposalReviews";
 import { ProposalBenefits } from "@/components/proposal/ProposalBenefits";
 import { EditableProposalName } from "@/components/proposal/EditableProposalName";
 import { ProposalPdfPreview } from "@/components/proposal/ProposalPdfPreview";
@@ -1115,75 +1116,78 @@ export default function ProposalSimulator() {
           </TabsList>
           <TabsContent value="proposal" className="mt-0">
             <div className="dp-builder-grid">
-              <section
-                className="dp-units"
-                aria-label="Configuração da proposta"
-              >
-                {isLoading ? (
-                  <Skeleton className="h-48 w-full" />
-                ) : (
-                  units.map((unit, index) => (
-                    <article
-                      key={unit.id}
-                      className="dp-unit"
-                      data-open={openUnitId === unit.id}
-                    >
-                      <header className="dp-unit-header">
-                        <Building2 aria-hidden />
-                        <EditableProposalName
-                          value={unit.name}
-                          placeholder={defaultUnitName(index + 1)}
-                          label={`Nome da unidade ${index + 1}`}
-                          onChange={(name) => updateUnit(unit.id, { name })}
-                        />
-                        <button
-                          type="button"
-                          className="dp-unit-toggle"
-                          aria-expanded={openUnitId === unit.id}
-                          aria-controls={`unit-content-${unit.id}`}
-                          aria-label={`${openUnitId === unit.id ? "Recolher" : "Expandir"} ${unit.name}`}
-                          onClick={() =>
-                            setOpenUnitId((current) =>
-                              current === unit.id ? undefined : unit.id,
-                            )
-                          }
-                        >
-                          <span>
-                            {unitViews[index]?.name} · {unitViews[index]?.users}{" "}
-                            usuários
-                          </span>
-                          <ChevronDown aria-hidden />
-                        </button>
-                        {index > 0 && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="dp-remove"
-                            aria-label={`Remover ${unit.name}`}
-                            onClick={() => removeUnit(unit.id)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        )}
-                      </header>
-                      {openUnitId === unit.id && (
-                        <div id={`unit-content-${unit.id}`}>
-                          {renderUnitConfig(unit)}
-                        </div>
-                      )}
-                    </article>
-                  ))
-                )}
-                <Button
-                  variant="outline"
-                  className="dp-add-unit"
-                  onClick={addUnit}
-                  disabled={units.length >= MAX_PROPOSAL_UNITS}
+              <div className="dp-builder-column">
+                <section
+                  className="dp-units"
+                  aria-label="Configuração da proposta"
                 >
-                  <Plus className="h-4 w-4" />
-                  Adicionar unidade
-                </Button>
-              </section>
+                  {isLoading ? (
+                    <Skeleton className="h-48 w-full" />
+                  ) : (
+                    units.map((unit, index) => (
+                      <article
+                        key={unit.id}
+                        className="dp-unit"
+                        data-open={openUnitId === unit.id}
+                      >
+                        <header className="dp-unit-header">
+                          <Building2 aria-hidden />
+                          <EditableProposalName
+                            value={unit.name}
+                            placeholder={defaultUnitName(index + 1)}
+                            label={`Nome da unidade ${index + 1}`}
+                            onChange={(name) => updateUnit(unit.id, { name })}
+                          />
+                          <button
+                            type="button"
+                            className="dp-unit-toggle"
+                            aria-expanded={openUnitId === unit.id}
+                            aria-controls={`unit-content-${unit.id}`}
+                            aria-label={`${openUnitId === unit.id ? "Recolher" : "Expandir"} ${unit.name}`}
+                            onClick={() =>
+                              setOpenUnitId((current) =>
+                                current === unit.id ? undefined : unit.id,
+                              )
+                            }
+                          >
+                            <span>
+                              {unitViews[index]?.name} · {unitViews[index]?.users}{" "}
+                              usuários
+                            </span>
+                            <ChevronDown aria-hidden />
+                          </button>
+                          {index > 0 && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="dp-remove"
+                              aria-label={`Remover ${unit.name}`}
+                              onClick={() => removeUnit(unit.id)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </header>
+                        {openUnitId === unit.id && (
+                          <div id={`unit-content-${unit.id}`}>
+                            {renderUnitConfig(unit)}
+                          </div>
+                        )}
+                      </article>
+                    ))
+                  )}
+                  <Button
+                    variant="outline"
+                    className="dp-add-unit"
+                    onClick={addUnit}
+                    disabled={units.length >= MAX_PROPOSAL_UNITS}
+                  >
+                    <Plus className="h-4 w-4" />
+                    Adicionar unidade
+                  </Button>
+                </section>
+                <ProposalReviews />
+              </div>
               <aside className="dp-summary-column">
                 <section className="dp-summary" aria-label="Resumo da proposta">
                   <div className="dp-summary-cover">
