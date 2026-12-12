@@ -54,7 +54,7 @@ describe("PDF com períodos e opções", () => {
           .flat()
           .join("\n");
         expect(commands).toContain(
-          billingPeriod === "biennial" ? "Plano bianual" : "Plano anual",
+          billingPeriod === "biennial" ? "PLANO BIANUAL" : "PLANO ANUAL",
         );
         expect(commands).toContain(
           billingPeriod === "biennial" ? "25% de desconto" : "20% de desconto",
@@ -103,7 +103,8 @@ describe("PDF com períodos e opções", () => {
         .join("\n");
       expect(commands).toContain("Unidade 20");
       expect(commands).toContain("Revalor");
-      expect(doc.getNumberOfPages()).toBeGreaterThan(10);
+      for (let i = 1; i <= 20; i++) expect(commands).toContain(`Unidade ${i}`);
+      expect(doc.getNumberOfPages()).toBeGreaterThan(4);
       await mkdir("/private/tmp/dominex-proposta-pdf-qa", { recursive: true });
       await writeFile(
         "/private/tmp/dominex-proposta-pdf-qa/vinte-unidades.pdf",

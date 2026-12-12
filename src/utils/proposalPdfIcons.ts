@@ -16,7 +16,7 @@ import { WhatsAppIcon } from "@/components/proposal/WhatsAppIcon";
 import { proposalModuleCopy } from "@/lib/proposal/moduleCopy";
 import revalor from "@/assets/proposta-revalor-light.png";
 import guarantee from "@/assets/proposta-garantia-14-dias.png";
-import asaas from "@/assets/proposta-asaas-logo.svg";
+import asaasSvg from "@/assets/proposta-asaas-logo.svg?raw";
 import google from "@/assets/proposta-google-logo.svg";
 import { PROPOSAL_REVIEWS } from "@/lib/proposal/reviews";
 
@@ -77,15 +77,26 @@ export function loadProposalPdfAssets(): Promise<Record<string, string>> {
   const sources: [string, string][] = Object.entries(icons).map(
     ([key, Icon]) => [
       key,
-      svgSource(Icon, key === "whatsapp" ? "#25d366" : key === "gift" ? "#ffffff" : "#2c4d4b"),
+      svgSource(
+        Icon,
+        key === "whatsapp" ? "#25d366" : key === "gift" ? "#ffffff" : "#29302d",
+      ),
     ],
   );
   sources.push(
     ["guarantee", guarantee],
     ["revalor", revalor],
-    ["asaas", asaas],
+    [
+      "asaas",
+      `data:image/svg+xml;charset=utf-8,${encodeURIComponent(asaasSvg.replace(/fill="white"/g, 'fill="#29302d"'))}`,
+    ],
     ["google", google],
-    ...PROPOSAL_REVIEWS.map((review): [string, string] => [`review:${review.id}`, review.photo]),
+    ["building", svgSource(Building2, "#ffffff")],
+    ["building-ink", svgSource(Building2, "#29302d")],
+    ...PROPOSAL_REVIEWS.map((review): [string, string] => [
+      `review:${review.id}`,
+      review.photo,
+    ]),
   );
   [
     "basic",
@@ -97,12 +108,18 @@ export function loadProposalPdfAssets(): Promise<Record<string, string>> {
     "whatsapp",
     "white_label",
     "pdv",
+    "customer_portal",
+    "pricing_advanced",
+    "video_questions",
     "service_operations",
   ].forEach((code) =>
-    sources.push([
-      `module:${code}`,
-      svgSource(proposalModuleCopy(code).icon, "#ffffff"),
-    ]),
+    sources.push(
+      [`module:${code}`, svgSource(proposalModuleCopy(code).icon, "#ffffff")],
+      [
+        `module-ink:${code}`,
+        svgSource(proposalModuleCopy(code).icon, "#29302d"),
+      ],
+    ),
   );
   cached = Promise.all(
     sources.map(async ([key, url]) => [key, await rasterImage(url)] as const),

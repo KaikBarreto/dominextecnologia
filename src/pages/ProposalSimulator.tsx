@@ -1046,6 +1046,7 @@ export default function ProposalSimulator() {
               height={30}
             />
             <span>Proposta comercial</span>
+            {coreSelector}
           </div>
           <div className="dp-actions">
             <div className="dp-tools">
@@ -1087,7 +1088,6 @@ export default function ProposalSimulator() {
             </Button>
           </div>
         </header>
-        <div className="dp-context">{coreSelector}</div>
         <Tabs
           value={activeTab}
           onValueChange={(value) => setActiveTab(value as typeof activeTab)}

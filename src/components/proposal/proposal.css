@@ -101,11 +101,6 @@
 .dp-tools button {
   height: 34px;
 }
-.dp-context {
-  display: flex;
-  justify-content: flex-end;
-  margin: 12px 0 4px;
-}
 .dp-core {
   display: flex;
   gap: 10px;
@@ -120,6 +115,22 @@
   height: 34px;
   font-size: 13px;
   background: transparent;
+}
+.dp-brand .dp-core label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .dp-header { flex-wrap: wrap; }
+  .dp-brand { gap: 14px; }
+  .dp-brand > span { display: none; }
+  .dp-actions { margin-left: auto; }
 }
 .dp-tabs {
   margin-bottom: 20px;
