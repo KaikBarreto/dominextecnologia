@@ -13,6 +13,8 @@ import {
   requiredCustomModulesForCore,
 } from "@/lib/businessCorePricing";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { getProposalModuleVideos, getProposalCoreFeatureVideos, getProposalExceptionFeatureVideos, type ProposalSummaryItem } from "@/lib/proposal/moduleVideos";
+import { ProposalModuleVideoDialog } from "@/components/proposal/ProposalModuleVideoDialog";
 import { ProposalPrice } from "@/components/proposal/ProposalPrice";
 import { ProposalReviews } from "@/components/proposal/ProposalReviews";
 import { ProposalBenefits } from "@/components/proposal/ProposalBenefits";
@@ -31,6 +33,7 @@ import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Building2,
+  Play,
   ChevronDown,
   SlidersHorizontal,
   Users,
@@ -145,28 +148,18 @@ function moduleBenefits(
   moduleCodes: string[],
   catalogModules: Array<{ code: string; name: string }> = [],
   businessCore: BusinessCore = "services",
-): string[] {
-  const catalogNames = new Map(
-    catalogModules.map((module) => [module.code, module.name]),
-  );
-  return Array.from(
-    new Set(
-      moduleCodes.flatMap((code) => {
-        if (isRetiredProposalModule(code)) return [];
-        if (code === BASE_MODULE_CODE)
-          return [...BUSINESS_CORE_BUNDLES[businessCore].features];
-        if (
-          businessCore === "retail" &&
-          !moduleCodes.includes("service_operations") &&
-          (SERVICE_DEPENDENT_MODULE_CODES as readonly string[]).includes(code)
-        )
-          return [];
-        if (isRequiredCustomModule(code)) return [];
-        const label = MODULE_LABELS[code] ?? catalogNames.get(code);
-        return label ? [label] : [];
-      }),
-    ),
-  );
+): ProposalSummaryItem[] {
+  const catalogNames = new Map(catalogModules.map(module => [module.code, module.name]));
+  const items = moduleCodes.flatMap((code): ProposalSummaryItem[] => {
+    if (isRetiredProposalModule(code)) return [];
+    if (code === BASE_MODULE_CODE)
+      return BUSINESS_CORE_BUNDLES[businessCore].features.map((label, index) => ({ label, videos: getProposalCoreFeatureVideos(businessCore, index) }));
+    if (businessCore === "retail" && !moduleCodes.includes("service_operations") && (SERVICE_DEPENDENT_MODULE_CODES as readonly string[]).includes(code)) return [];
+    if (isRequiredCustomModule(code)) return [];
+    const label = MODULE_LABELS[code] ?? catalogNames.get(code);
+    return label ? [{ label, videos: getProposalModuleVideos(code) }] : [];
+  });
+  return [...new Map(items.map(item => [item.label, item])).values()];
 }
 
 function moduleDisplayName(
@@ -180,9 +173,9 @@ function moduleDisplayName(
 function planModules(
   plan: PublicSubscriptionPlan,
   businessCore: BusinessCore = "services",
-): string[] {
+): ProposalSummaryItem[] {
   if (plan.code === "excecao" || plan.code === "retail_excecao")
-    return corePlanFeatures(businessCore, plan.code);
+    return corePlanFeatures(businessCore, plan.code).map((label, index) => ({ label, videos: getProposalExceptionFeatureVideos(businessCore, index) }));
   return moduleBenefits(
     [BASE_MODULE_CODE, ...plan.includedModules],
     [],
@@ -447,6 +440,9 @@ export default function ProposalSimulator() {
     });
   }, [plans]);
 
+  const demoTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const [moduleDemo, setModuleDemo] = useState<ProposalSummaryItem | null>(null);
+
   const unitViews = useMemo(
     () =>
       units.map((unit) => {
@@ -460,15 +456,13 @@ export default function ProposalSimulator() {
             proposalModules,
             extraUserPrice,
           ).monthlyFull;
+          const summaryItems = moduleBenefits(unit.moduleCodes, selectedModules, businessCore);
           return {
             unit,
             code: CUSTOM_PLAN_CODE,
             name: "Personalizado",
-            modules: moduleBenefits(
-              unit.moduleCodes,
-              selectedModules,
-              businessCore,
-            ),
+            modules: summaryItems.map(item => item.label),
+            summaryItems,
             users: unit.users,
             monthly,
             moduleValues: selectedModules
@@ -489,11 +483,13 @@ export default function ProposalSimulator() {
           BASE_MODULE_CODE,
           ...(plan?.includedModules ?? []),
         ]);
+        const summaryItems = plan ? planModules(plan, businessCore) : [];
         return {
           unit,
           code: plan?.code ?? unit.planCode,
           name: plan?.name ?? "Plano",
-          modules: plan ? planModules(plan, businessCore) : [],
+          modules: summaryItems.map(item => item.label),
+          summaryItems,
           users: plan?.maxUsers ?? 0,
           monthly: plan?.price ?? 0,
           moduleValues: proposalModules
@@ -1218,8 +1214,8 @@ export default function ProposalSimulator() {
                               {view.name} · {view.users} usuários
                             </p>
                             <ul>
-                              {view.modules.map((label) => (
-                                <li key={label}>{label}</li>
+                              {view.summaryItems.map(item => (
+                                <li key={item.label}>{item.videos.length ? <button type="button" className="dp-module-demo-trigger" onClick={event => { demoTriggerRef.current = event.currentTarget; setModuleDemo(item); }} aria-label={`Ver demonstração de ${item.label}`} aria-haspopup="dialog"><span>{item.label}</span><Play aria-hidden /></button> : item.label}</li>
                               ))}
                             </ul>
                           </div>
@@ -1423,6 +1419,7 @@ export default function ProposalSimulator() {
             </section>
           </TabsContent>
         </Tabs>
+        {moduleDemo && <ProposalModuleVideoDialog name={moduleDemo.label} videos={moduleDemo.videos} dark={theme === "dark"} onClose={() => { setModuleDemo(null); requestAnimationFrame(() => demoTriggerRef.current?.focus({ preventScroll: true })); }} />}
         <footer className="dp-page-footer">
           Dominex · Tecnologia para simplificar a sua operação.
         </footer>
