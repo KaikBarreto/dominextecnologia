@@ -3,7 +3,6 @@ import mauroPhoto from "@/assets/proposal-reviews/mauro.webp";
 import glacialPhoto from "@/assets/proposal-reviews/glacial.webp";
 import alexAlmeidaPhoto from "@/assets/proposal-reviews/alex-almeida.webp";
 import geanEstevesPhoto from "@/assets/proposal-reviews/gean-esteves.webp";
-import maiconSilvaPhoto from "@/assets/proposal-reviews/maicon-silva.webp";
 import mirelaOliveiraPhoto from "@/assets/proposal-reviews/mirela-oliveira.webp";
 import augustoc9contabilPhoto from "@/assets/proposal-reviews/augustoc9contabil.webp";
 import luizaAguiarMirandaDiasPhoto from "@/assets/proposal-reviews/luiza-aguiar-miranda-dias.webp";
@@ -25,7 +24,8 @@ export interface ProposalReview {
 }
 
 // Fonte: perfil Google da Dominex, consultado em 12/12/2026 (26 avaliações).
-// Inclui as 12 avaliações de cinco estrelas com texto; relatos longos confirmados nos prints do usuário.
+// Inclui avaliações de cinco estrelas com texto; relatos longos confirmados nos prints do usuário.
+// Maicon Silva excluído por integrar a equipe comercial, conforme informado pelo usuário.
 export const PROPOSAL_REVIEWS: readonly ProposalReview[] = [
   {
     id: "rayellen-prudencio",
@@ -71,15 +71,6 @@ export const PROPOSAL_REVIEWS: readonly ProposalReview[] = [
     text: "Excelente sistema. Recomendo",
     excerpt: "Excelente sistema. Recomendo",
     highlights: ["Excelente sistema"],
-  },
-  {
-    id: "maicon-silva",
-    name: "Maicon Silva",
-    rating: 5,
-    photo: maiconSilvaPhoto,
-    text: "A melhor empresa de serviço SaaS do Brasil, muita qualidade, e que plataforma bem desenvolvida.",
-    excerpt: "A melhor empresa de serviço SaaS do Brasil, muita qualidade, e que plataforma bem desenvolvida.",
-    highlights: ["plataforma bem desenvolvida"],
   },
   {
     id: "mirela-oliveira",
