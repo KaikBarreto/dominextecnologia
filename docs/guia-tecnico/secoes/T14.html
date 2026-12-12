@@ -61,7 +61,7 @@
 
   <h2>2. Configurações fiscais em tela cheia</h2>
 
-  <div class="regra"><b>A configuração fiscal é uma tela própria, no endereço <code>/notas-fiscais/configuracoes</code>.</b> Ela já foi um modal que abria por cima de Notas Fiscais, mas isso mudou: hoje o botão <span class="ui">Configurações fiscais</span> no topo (ou o botão do estado guiado) <b>navega</b> pra essa tela, com um botão <span class="ui">Voltar</span> para retornar a Notas Fiscais. Não procure um item "Configurações fiscais" no menu lateral: ele não existe, você chega lá pelo botão de dentro de Notas Fiscais.</div>
+  <div class="regra"><b>A configuração fiscal é uma tela própria, no endereço <code>/notas-fiscais/configuracoes</code>.</b> Ela já foi um modal que abria por cima de Notas Fiscais, mas isso mudou: hoje a opção <span class="ui">Configurações fiscais</span>, dentro do botão <span class="ui">Ações</span> no topo de Notas Fiscais (ou o botão do estado guiado), <b>navega</b> pra essa tela, com um botão <span class="ui">Voltar</span> para retornar a Notas Fiscais. Não procure um item "Configurações fiscais" no menu lateral: ele não existe, você chega lá pelo botão <span class="ui">Ações</span> de dentro de Notas Fiscais.</div>
 
   <p>A navegação lateral é dividida em três grupos. Em <b>Emissão</b> ficam <span class="ui">Certificado A1</span> e <span class="ui">Empresa</span>. Em <b>Regras fiscais</b> ficam <span class="ui">Impostos</span> e <span class="ui">Cenários Fiscais</span>. Em <b>Documentos</b> ficam <span class="ui">Numeração</span>, <span class="ui">Transportadora</span> e <span class="ui">Serviços</span>. No cabeçalho aparece <span class="ui">Apto a emitir</span> ou <span class="ui">Configuração incompleta</span>, junto do status do município e do certificado.</p>
 
@@ -329,9 +329,25 @@
   <ul>
     <li><span class="ui">Baixar PDF</span> aparece para nota <b>autorizada</b>, com <b>cancelamento em andamento</b> e <b>cancelada</b>. O documento existiu, tem número e chave, então continua disponível mesmo depois de cancelado.</li>
     <li><span class="ui">Baixar PDF</span> <b>não</b> aparece em rascunho nem em nota rejeitada, porque nesses casos não existe documento nenhum.</li>
-    <li><span class="ui">Baixar XML</span> segue a mesma regra de situação, mas só aparece quando o arquivo XML já está disponível. Não estando, a mensagem é "O XML desta nota ainda não está disponível."</li>
+    <li><span class="ui">Baixar XML</span> segue a mesma regra de situação do PDF: aparece para nota autorizada, com cancelamento em andamento e cancelada, na lista e no detalhe da nota. Se o arquivo não for localizado, a mensagem é "O XML desta nota ainda não está disponível."</li>
     <li>Erro ao gerar: "Não foi possível gerar o PDF agora. A nota continua válida, tente de novo em instantes." O aviso é proposital: falha ao baixar não cancela nem invalida a nota.</li>
     <li>No detalhe da nota há ainda <span class="ui">Ver PDF</span> e <span class="ui">Ver XML</span>, que abrem o documento dentro do sistema, com o botão <span class="ui">Baixar arquivo</span>.</li>
+  </ul>
+
+  <h3>Exportação contábil: todas as notas do período de uma vez</h3>
+  <p>Para mandar as notas do mês ao contador não é preciso baixar uma a uma. No topo de Notas Fiscais, abra <span class="ui">Ações</span> e escolha <span class="ui">Exportação contábil</span>. O sistema monta um pacote ZIP com os XMLs, os PDFs e uma planilha com a relação dos documentos do período.</p>
+  <ol>
+    <li>Escolha o <b>Período</b> (por exemplo, <span class="ui">Mês passado</span>) e, se a empresa emite por mais de um CNPJ, o <b>Emitente</b>.</li>
+    <li>Marque os <b>Documentos</b> que entram: NF-e, NFC-e, NFS-e, NF-e recebidas e NFS-e recebidas. O número ao lado de cada tipo mostra quantas notas existem no período.</li>
+    <li>Ajuste a <b>Situação</b> (autorizadas, canceladas, rejeitadas) e os <b>Arquivos do pacote</b> (XML, PDF, relação em Excel e resumo em PDF).</li>
+    <li>Clique em <span class="ui">Baixar pacote</span>. O modal fecha, uma barra de progresso acompanha a montagem e o download começa sozinho. Dá para continuar usando o sistema enquanto isso, mantendo a aba aberta.</li>
+  </ol>
+  <ul>
+    <li>A NFS-e entra pelo mês de <b>competência</b>; NF-e e NFC-e entram pela data de emissão.</li>
+    <li>Notas canceladas ficam em uma pasta separada, junto do XML do cancelamento.</li>
+    <li>Notas ainda em processamento não entram no pacote e aparecem avisadas no resumo, antes de baixar.</li>
+    <li>O arquivo <span class="ui">LEIA-ME</span> dentro do pacote lista o que foi incluído e qualquer arquivo que não pôde ser obtido, com a orientação do que fazer.</li>
+    <li>O PDF da NFS-e é gerado nota a nota, por isso vem desmarcado: marque só quando o contador pedir, porque aumenta o tempo do pacote.</li>
   </ul>
 
   <h3>Acompanhar uma nota que ainda está processando</h3>

@@ -1,12 +1,12 @@
 {
  "documento": "Guia Técnico — Dominex",
  "descricao": "Manual completo da Dominex, sistema de gestão para empresas de serviço técnico em campo (refrigeração e climatização, elétrica, energia solar, CFTV, dedetização, elevadores e assistência técnica). Uma seção por área do sistema, na ordem da Trilha Domiflix. Cada chunk é auto-contido e pode ser recuperado isoladamente.",
- "gerado_em": "2026-12-07",
- "total_chunks": 718,
- "total_palavras": 168137,
+ "gerado_em": "2026-12-12",
+ "total_chunks": 719,
+ "total_palavras": 168881,
  "chunks_por_tipo": {
   "visao_geral": 18,
-  "capitulo": 211,
+  "capitulo": 212,
   "problema": 243,
   "faq": 228,
   "glossario": 18
@@ -303,7 +303,7 @@
    "titulo": "Funcionários: Financeiro do Funcionário e Ponto Eletrônico",
    "fase": "07",
    "fase_titulo": "Gente e crescimento",
-   "chunks": 51,
+   "chunks": 52,
    "capitulos": [
     "Tela Funcionários: cadastro, financeiro individual e ponto eletrônico",
     "Cadastro: dados, foto, chave PIX, admissão",

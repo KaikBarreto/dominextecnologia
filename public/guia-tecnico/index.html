@@ -250,7 +250,7 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
       <div class="ficha"><div class="n">07</div><div class="l">Fases</div></div>
     </div>
     <div class="meta-doc">
-      <b>Versão do sistema</b> v1.45.0 &nbsp;·&nbsp; <b>Atualizado em</b> 07 de dezembro de 2026
+      <b>Versão do sistema</b> v1.46.0 &nbsp;·&nbsp; <b>Atualizado em</b> 12 de dezembro de 2026
     </div>
   </div>
 </header>
@@ -3525,6 +3525,7 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
   <ul>
     <li>Os feriados aparecem marcados no calendário, com uma estrela indicando o dia.</li>
     <li>A lista de feriados considera os <b>nacionais</b> e também os <b>municipais e estaduais</b>, com base na cidade e no estado cadastrados nos dados da empresa. Se o endereço da empresa estiver incompleto, os feriados locais não aparecem.</li>
+    <li>Os feriados cadastrados pela própria empresa em Funcionários → Controle de Ponto → Config → <span class="ui">Feriados da empresa</span> também aparecem na Agenda.</li>
     <li>Dá para desligar a exibição de feriados em Configurações → Usabilidade.</li>
   </ul>
 
@@ -8458,7 +8459,7 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
   </ul>
 
   <figure>
-    <img src="img/t14-como-funciona.jpg" alt="Bloco Como funciona? aberto na tela Notas Fiscais, com o texto explicando o que é a NFS-e e os quatro tópicos Quando emitir, O que a prefeitura exige, Quem paga o ISS e Errou na nota, e abaixo uma legenda Situação da nota com os ícones de Rascunho, Processando, Autorizada, Rejeitada e Cancelada" loading="lazy" decoding="async" width="1180" height="672">
+    <img src="img/t14-como-funciona.jpg" alt="Bloco Como funciona? aberto na tela Notas Fiscais, com o texto explicando o que é a NFS-e e os quatro tópicos Quando emitir, O que a prefeitura exige, Quem paga o ISS e Errou na nota, e abaixo uma legenda Situação da nota com os ícones de Rascunho, Processando, Autorizada, Rejeitada e Cancelada" loading="lazy" decoding="async">
     <figcaption>Bloco Como funciona?, com a explicação em linguagem simples e a legenda das situações que uma nota pode ter.</figcaption>
   </figure>
 
@@ -8466,7 +8467,7 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
   <div class="regra">O sistema só libera a emissão quando <b>duas</b> coisas estão prontas ao mesmo tempo: o município está habilitado no Padrão Nacional da NFS-e e existe um certificado digital A1 válido. A Dominex fala direto com o Portal Nacional pelo motor fiscal próprio, por isso não existe cadastro nem registro da empresa em um fornecedor externo. Faltando município ou certificado, a tela volta pro estado guiado com o botão <span class="ui">Configurações fiscais</span>, e o passo 4 da emissão explica o que falta.</div>
 
   <figure>
-    <img src="img/t14-notas-fiscais.jpg" alt="Tela Notas Fiscais no estado inicial, com o selo verde 0/200 emitidas este mês, o bloco Como funciona fechado, o card Configure seus dados fiscais com botão Configurações fiscais e o botão flutuante Nova Nota no canto inferior direito" loading="lazy" decoding="async" width="1180" height="672">
+    <img src="img/t14-notas-fiscais.jpg" alt="Tela Notas Fiscais no estado inicial, com o selo verde 0/200 emitidas este mês, o bloco Como funciona fechado, o card Configure seus dados fiscais com botão Configurações fiscais e o botão flutuante Nova Nota no canto inferior direito" loading="lazy" decoding="async">
     <figcaption>Notas Fiscais antes da configuração: estado guiado com o atalho para as Configurações fiscais e o medidor de cota no topo.</figcaption>
   </figure>
 
@@ -8495,7 +8496,7 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
 
   <h2>2. Configurações fiscais em tela cheia</h2>
 
-  <div class="regra"><b>A configuração fiscal é uma tela própria, no endereço <code>/notas-fiscais/configuracoes</code>.</b> Ela já foi um modal que abria por cima de Notas Fiscais, mas isso mudou: hoje o botão <span class="ui">Configurações fiscais</span> no topo (ou o botão do estado guiado) <b>navega</b> pra essa tela, com um botão <span class="ui">Voltar</span> para retornar a Notas Fiscais. Não procure um item "Configurações fiscais" no menu lateral: ele não existe, você chega lá pelo botão de dentro de Notas Fiscais.</div>
+  <div class="regra"><b>A configuração fiscal é uma tela própria, no endereço <code>/notas-fiscais/configuracoes</code>.</b> Ela já foi um modal que abria por cima de Notas Fiscais, mas isso mudou: hoje a opção <span class="ui">Configurações fiscais</span>, dentro do botão <span class="ui">Ações</span> no topo de Notas Fiscais (ou o botão do estado guiado), <b>navega</b> pra essa tela, com um botão <span class="ui">Voltar</span> para retornar a Notas Fiscais. Não procure um item "Configurações fiscais" no menu lateral: ele não existe, você chega lá pelo botão <span class="ui">Ações</span> de dentro de Notas Fiscais.</div>
 
   <p>A navegação lateral é dividida em três grupos. Em <b>Emissão</b> ficam <span class="ui">Certificado A1</span> e <span class="ui">Empresa</span>. Em <b>Regras fiscais</b> ficam <span class="ui">Impostos</span> e <span class="ui">Cenários Fiscais</span>. Em <b>Documentos</b> ficam <span class="ui">Numeração</span>, <span class="ui">Transportadora</span> e <span class="ui">Serviços</span>. No cabeçalho aparece <span class="ui">Apto a emitir</span> ou <span class="ui">Configuração incompleta</span>, junto do status do município e do certificado.</p>
 
@@ -8532,7 +8533,7 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
   <div class="aviso"><b>Município sem cobertura bloqueia a emissão mesmo com todo o resto certo.</b> Verifique a cobertura ANTES de comprar certificado ou prometer nota pro cliente. Se o município não estiver apto, o passo final da emissão mostra "Emissão bloqueada, o município ainda não está liberado para emitir NFS-e. Verifique nas Configurações Fiscais." Não há o que fazer do lado do sistema: depende da prefeitura aderir ao padrão nacional.</div>
 
   <figure>
-    <img src="img/t14-config-fiscal-empresa.jpg" alt="Configurações fiscais em tela cheia, com navegação lateral agrupada, resumo Apto a emitir e a seção Empresa aberta" loading="lazy" decoding="async" width="1180" height="1787">
+    <img src="img/t14-config-fiscal-empresa.jpg" alt="Configurações fiscais em tela cheia, com navegação lateral agrupada, resumo Apto a emitir e a seção Empresa aberta" loading="lazy" decoding="async">
     <figcaption>Configurações fiscais, seção Empresa: a navegação lateral mantém emissão, regras e documentos no mesmo contexto.</figcaption>
   </figure>
 
@@ -8554,7 +8555,7 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
   </ol>
 
   <figure>
-    <img src="img/t14-config-fiscal-certificado.jpg" alt="Configurações fiscais em tela cheia na seção Certificado A1, com validade e registro de uso do certificado" loading="lazy" decoding="async" width="1180" height="672">
+    <img src="img/t14-config-fiscal-certificado.jpg" alt="Configurações fiscais em tela cheia na seção Certificado A1, com validade e registro de uso do certificado" loading="lazy" decoding="async">
     <figcaption>Certificado A1: validade e histórico de uso ficam visíveis sem abrir um modal.</figcaption>
   </figure>
 
@@ -8593,14 +8594,14 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
   <p>O botão salva a configuração fiscal da empresa. A confirmação é "Configurações fiscais salvas." e o erro é "Não foi possível salvar as configurações fiscais."</p>
 
   <figure>
-    <img src="img/t14-config-fiscal-tributacao.jpg" alt="Tela Configurações fiscais na seção Impostos e subaba Empresa, com regime tributário e inscrições municipal e estadual" loading="lazy" decoding="async" width="1180" height="672">
+    <img src="img/t14-config-fiscal-tributacao.jpg" alt="Tela Configurações fiscais na seção Impostos e subaba Empresa, com regime tributário e inscrições municipal e estadual" loading="lazy" decoding="async">
     <figcaption>Impostos, subaba Empresa: regime tributário, apuração no Simples e inscrições.</figcaption>
   </figure>
 
   <h3>Subaba NFS-e · IBS/CBS</h3>
   <p>Use esta subaba quando o contador orientar a ativação da Reforma Tributária na NFS-e. Ela reúne o indicador da operação, CST, classificação tributária e os indicadores de consumidor final e destinatário. Não ative ou invente códigos por conta própria: esses valores afetam o documento enviado ao governo.</p>
   <figure>
-    <img src="img/t14-config-fiscal-ibscbs.jpg" alt="Seção Impostos com a subaba NFS-e IBS/CBS aberta e os campos da Reforma Tributária" loading="lazy" decoding="async" width="1180" height="672">
+    <img src="img/t14-config-fiscal-ibscbs.jpg" alt="Seção Impostos com a subaba NFS-e IBS/CBS aberta e os campos da Reforma Tributária" loading="lazy" decoding="async">
     <figcaption>NFS-e · IBS/CBS: parâmetros específicos da Reforma Tributária ficam separados dos dados gerais da empresa.</figcaption>
   </figure>
 
@@ -8616,14 +8617,14 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
   <h3>Cenários Fiscais</h3>
   <p>Os cenários fiscais guardam combinações reutilizáveis de operação para NF-e e NFC-e. Cadastre um cenário por situação real de venda, devolução ou entrada, escolha-o no documento e mantenha apenas os cenários ativos. Isso reduz digitação repetida e evita que uma natureza de operação seja reaproveitada no contexto errado.</p>
   <figure>
-    <img src="img/t14-config-fiscal-cenarios.jpg" alt="Configurações fiscais na seção Cenários Fiscais, com a lista e a ação de criar um cenário" loading="lazy" decoding="async" width="1180" height="672">
+    <img src="img/t14-config-fiscal-cenarios.jpg" alt="Configurações fiscais na seção Cenários Fiscais, com a lista e a ação de criar um cenário" loading="lazy" decoding="async">
     <figcaption>Cenários Fiscais: regras de operação reutilizáveis para documentos de produto.</figcaption>
   </figure>
 
   <h3>Numeração</h3>
   <p>A seção <span class="ui">Numeração</span> usa subabas por documento. Em <span class="ui">NF-e</span>, mantenha séries de entrada e saída e os últimos números utilizados. Em <span class="ui">NFS-e</span>, ajuste a numeração da DPS quando houver necessidade de continuar uma sequência existente. Nunca retroceda uma sequência já usada.</p>
   <figure>
-    <img src="img/t14-config-fiscal-numeracao.jpg" alt="Configurações fiscais na seção Numeração, com as subabas NF-e e NFS-e" loading="lazy" decoding="async" width="1180" height="672">
+    <img src="img/t14-config-fiscal-numeracao.jpg" alt="Configurações fiscais na seção Numeração, com as subabas NF-e e NFS-e" loading="lazy" decoding="async">
     <figcaption>Numeração: séries e sequências ficam separadas por tipo de documento.</figcaption>
   </figure>
 
@@ -8675,7 +8676,7 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
   <p>O botão <span class="ui">Nova Nota</span> abre o assistente <span class="ui">Nova NFS-e</span>, dividido em quatro abas. No rodapé, sempre visíveis: <span class="ui">Cancelar</span>, <span class="ui">Salvar rascunho</span>, <span class="ui">Voltar</span> e <span class="ui">Avançar</span>. No topo, um resumo com <span class="ui">Total da nota</span>, <span class="ui">Base ISS</span> e um contador de pendências ("3 pendência(s) para emitir" ou "Pronta para emitir"), que ao ser tocado lista o que falta.</p>
 
   <figure>
-    <img src="img/t14-nova-nota-stepper.jpg" alt="Assistente Nova NFS-e na etapa Pessoas, com Total da nota R$ 0,00 e Base ISS R$ 0,00 no topo, o selo vermelho '6 pendência(s) para emitir' aberto listando o que falta (concluir cadastro da empresa, selecionar o tomador, código de tributação, código NBS e valor de serviço), as quatro abas Pessoas, Serviço, Valores e Revisar e Emitir, o campo Data de competência preenchido, acima do campo Tomador o par de links 'Selecionar cadastrado' e 'Digitar manualmente', e o campo Tomador do serviço vazio com a validação 'Selecione o tomador do serviço'" loading="lazy" decoding="async" width="1180" height="738">
+    <img src="img/t14-nova-nota-stepper.jpg" alt="Assistente Nova NFS-e na etapa Pessoas, com Total da nota R$ 0,00 e Base ISS R$ 0,00 no topo, o selo vermelho '6 pendência(s) para emitir' aberto listando o que falta (concluir cadastro da empresa, selecionar o tomador, código de tributação, código NBS e valor de serviço), as quatro abas Pessoas, Serviço, Valores e Revisar e Emitir, o campo Data de competência preenchido, acima do campo Tomador o par de links 'Selecionar cadastrado' e 'Digitar manualmente', e o campo Tomador do serviço vazio com a validação 'Selecione o tomador do serviço'" loading="lazy" decoding="async">
     <figcaption>Assistente Nova NFS-e: o contador de pendências aberto mostra exatamente o que falta preencher para poder emitir.</figcaption>
   </figure>
 
@@ -8763,9 +8764,25 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
   <ul>
     <li><span class="ui">Baixar PDF</span> aparece para nota <b>autorizada</b>, com <b>cancelamento em andamento</b> e <b>cancelada</b>. O documento existiu, tem número e chave, então continua disponível mesmo depois de cancelado.</li>
     <li><span class="ui">Baixar PDF</span> <b>não</b> aparece em rascunho nem em nota rejeitada, porque nesses casos não existe documento nenhum.</li>
-    <li><span class="ui">Baixar XML</span> segue a mesma regra de situação, mas só aparece quando o arquivo XML já está disponível. Não estando, a mensagem é "O XML desta nota ainda não está disponível."</li>
+    <li><span class="ui">Baixar XML</span> segue a mesma regra de situação do PDF: aparece para nota autorizada, com cancelamento em andamento e cancelada, na lista e no detalhe da nota. Se o arquivo não for localizado, a mensagem é "O XML desta nota ainda não está disponível."</li>
     <li>Erro ao gerar: "Não foi possível gerar o PDF agora. A nota continua válida, tente de novo em instantes." O aviso é proposital: falha ao baixar não cancela nem invalida a nota.</li>
     <li>No detalhe da nota há ainda <span class="ui">Ver PDF</span> e <span class="ui">Ver XML</span>, que abrem o documento dentro do sistema, com o botão <span class="ui">Baixar arquivo</span>.</li>
+  </ul>
+
+  <h3>Exportação contábil: todas as notas do período de uma vez</h3>
+  <p>Para mandar as notas do mês ao contador não é preciso baixar uma a uma. No topo de Notas Fiscais, abra <span class="ui">Ações</span> e escolha <span class="ui">Exportação contábil</span>. O sistema monta um pacote ZIP com os XMLs, os PDFs e uma planilha com a relação dos documentos do período.</p>
+  <ol>
+    <li>Escolha o <b>Período</b> (por exemplo, <span class="ui">Mês passado</span>) e, se a empresa emite por mais de um CNPJ, o <b>Emitente</b>.</li>
+    <li>Marque os <b>Documentos</b> que entram: NF-e, NFC-e, NFS-e, NF-e recebidas e NFS-e recebidas. O número ao lado de cada tipo mostra quantas notas existem no período.</li>
+    <li>Ajuste a <b>Situação</b> (autorizadas, canceladas, rejeitadas) e os <b>Arquivos do pacote</b> (XML, PDF, relação em Excel e resumo em PDF).</li>
+    <li>Clique em <span class="ui">Baixar pacote</span>. O modal fecha, uma barra de progresso acompanha a montagem e o download começa sozinho. Dá para continuar usando o sistema enquanto isso, mantendo a aba aberta.</li>
+  </ol>
+  <ul>
+    <li>A NFS-e entra pelo mês de <b>competência</b>; NF-e e NFC-e entram pela data de emissão.</li>
+    <li>Notas canceladas ficam em uma pasta separada, junto do XML do cancelamento.</li>
+    <li>Notas ainda em processamento não entram no pacote e aparecem avisadas no resumo, antes de baixar.</li>
+    <li>O arquivo <span class="ui">LEIA-ME</span> dentro do pacote lista o que foi incluído e qualquer arquivo que não pôde ser obtido, com a orientação do que fazer.</li>
+    <li>O PDF da NFS-e é gerado nota a nota, por isso vem desmarcado: marque só quando o contador pedir, porque aumenta o tempo do pacote.</li>
   </ul>
 
   <h3>Acompanhar uma nota que ainda está processando</h3>
@@ -8820,7 +8837,7 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
   <p>Para os casos bloqueados, com falha ou cancelados, a ação <span class="ui">Tentar de novo</span> reenvia o agendamento para a fila. A nota, quando sai, pode ser aberta por <span class="ui">Ver nota</span>, que leva ao mesmo detalhe de qualquer outra NFS-e.</p>
 
   <figure>
-    <img src="img/t14-emissoes-automaticas.jpg" alt="Subaba Emissões automáticas dentro de NFS-e, com os estados dos agendamentos fiscais" loading="lazy" decoding="async" width="1180" height="672">
+    <img src="img/t14-emissoes-automaticas.jpg" alt="Subaba Emissões automáticas dentro de NFS-e, com os estados dos agendamentos fiscais" loading="lazy" decoding="async">
     <figcaption>Emissões automáticas: acompanhamento dos agendamentos de NFS-e gerados por contratos recorrentes.</figcaption>
   </figure>
 
@@ -8843,7 +8860,7 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
   </ul>
 
   <figure>
-    <img src="img/t14-notas-recebidas.jpg" alt="Subaba Notas recebidas dentro de NF-e, com sincronização de documentos destinados ao CNPJ" loading="lazy" decoding="async" width="1180" height="672">
+    <img src="img/t14-notas-recebidas.jpg" alt="Subaba Notas recebidas dentro de NF-e, com sincronização de documentos destinados ao CNPJ" loading="lazy" decoding="async">
     <figcaption>Notas recebidas: documentos destinados ao CNPJ ficam dentro da área de NF-e, inclusive quando ainda não há documentos sincronizados.</figcaption>
   </figure>
 
@@ -8852,7 +8869,7 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
   <p>A área de <span class="ui">Relatório/Estoque Fiscal</span> separa a visão fiscal de estoque das telas de emissão. Use-a para conferir a posição dos itens, as movimentações fiscais e as divergências que precisam de conciliação antes do fechamento.</p>
   <div class="aviso">O estoque fiscal não substitui a contagem física nem a orientação do contador. Divergências devem ser investigadas pela origem da movimentação antes de qualquer ajuste.</div>
   <figure>
-    <img src="img/t14-estoque-fiscal.jpg" alt="Tela Relatório e Estoque Fiscal, com posição e movimentações fiscais" loading="lazy" decoding="async" width="1180" height="672">
+    <img src="img/t14-estoque-fiscal.jpg" alt="Tela Relatório e Estoque Fiscal, com posição e movimentações fiscais" loading="lazy" decoding="async">
     <figcaption>Relatório/Estoque Fiscal: posição, movimentações e conciliação ficam fora das telas de emissão.</figcaption>
   </figure>
 
@@ -9377,9 +9394,10 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
 
   <h3>Histórico</h3>
   <ul>
-    <li>Filtros por <span class="ui">Funcionário</span>, <span class="ui">Período</span> e <span class="ui">Status</span> (Completo, Incompleto, Justificado).</li>
+    <li>Filtros por <span class="ui">Funcionário</span>, <span class="ui">Período</span> e <span class="ui">Status</span> (Completo, Incompleto, Falta, Abonado).</li>
     <li>Colunas: <span class="ui">Data</span>, <span class="ui">Funcionário</span>, <span class="ui">Entrada</span>, <span class="ui">Saída</span>, <span class="ui">Trabalhado</span>, <span class="ui">Saldo</span>, <span class="ui">Status</span> e <span class="ui">Ações</span>.</li>
-    <li>Situações do dia: <span class="ui">Em andamento</span>, <span class="ui">Completo</span>, <span class="ui">Incompleto</span>, <span class="ui">Justificado</span>, <span class="ui">Feriado</span> e <span class="ui">Folga</span>.</li>
+    <li>Situações do dia: <span class="ui">Em andamento</span>, <span class="ui">Completo</span>, <span class="ui">Incompleto</span>, <span class="ui">Falta</span>, <span class="ui">Abonado</span>, <span class="ui">Feriado</span> e <span class="ui">Folga</span>.</li>
+    <li>Um dia útil passado sem nenhuma batida aparece como <span class="ui">Falta</span> e desconta do saldo. O sistema respeita a data de admissão, os feriados e a jornada configurada; sábado só vira falta quando estiver marcado como dia de trabalho na jornada individual.</li>
     <li>Dia com mais de uma jornada ganha o selo <span class="ui">N jornadas</span>, e a saída que empurrou a batida pro dia seguinte aparece marcada (ex.: "01:10 +1"), pra não parecer erro de digitação.</li>
     <li>Quem tem permissão de gerenciar ponto ou funcionários pode abrir um dia e usar <span class="ui">Adicionar batida</span>, <span class="ui">Editar</span> ou <span class="ui">Excluir</span>. Ter somente acesso à tela de Funcionários não libera essas ações.</li>
     <li>Totais no rodapé: <span class="ui">Esperado</span>, <span class="ui">Trabalhado</span> e <span class="ui">Saldo</span>.</li>
@@ -9394,12 +9412,21 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
     <li>Para corrigir uma batida, use <span class="ui">Editar</span>. Dá pra ajustar data, horário e tipo; a justificativa da correção é obrigatória.</li>
     <li>Para remover uma batida incorreta, use <span class="ui">Excluir</span> e informe o motivo. A batida deixa de entrar nos totais, mas continua visível em <span class="ui">Histórico de exclusões</span> para conferência.</li>
   </ol>
+  <h3>Abonar um dia</h3>
+  <ol>
+    <li>No <span class="ui">Histórico</span>, abra o dia do funcionário pela ação <span class="ui">Ver detalhes</span>.</li>
+    <li>Toque em <span class="ui">Abonar dia</span>, escreva o motivo (ex.: feriado municipal, atestado, dispensa combinada) e confirme em <span class="ui">Abonar</span>.</li>
+    <li>O dia passa a aparecer como <span class="ui">Abonado</span> e deixa de contar como falta. Se o funcionário bateu ponto nesse dia, o abono perdoa só as horas que faltaram; horas a mais continuam no saldo.</li>
+    <li>Para desfazer, abra o dia e use <span class="ui">Remover abono</span>, informando o motivo. O abono removido continua visível em <span class="ui">Histórico de exclusões</span>.</li>
+  </ol>
+  <div class="aviso">O abono vale para <b>um funcionário</b>. Feriado que vale para todo mundo (municipal, estadual, ponto facultativo) se cadastra uma vez só, em <span class="ui">Config</span>, no cartão <span class="ui">Feriados da empresa</span>.</div>
+
   <div class="regra"><b>Toda correção fica registrada.</b> Uma exclusão não apaga o registro de forma definitiva, e uma edição guarda a data e o horário originais. Assim, o gestor consegue conferir o que mudou e a justificativa informada.</div>
 
   <h3>Relatório (o espelho de ponto)</h3>
   <ul>
-    <li>Filtros de <span class="ui">Mês</span>, <span class="ui">Ano</span> e <span class="ui">Funcionário</span>. Escolhendo todos, o título vira "Visão geral de todos os funcionários"; escolhendo um, "Relatório de [nome]".</li>
-    <li><span class="ui">Calendário</span> do mês, com cada dia mostrando entrada, saída e trabalhado ao toque. Dias sem batida ficam como <span class="ui">Sem registro</span>.</li>
+    <li>Filtros de <span class="ui">Mês</span>, <span class="ui">Ano</span> e <span class="ui">Funcionário</span>. Selecione um funcionário para abrir o calendário e o gráfico individuais, sem misturar jornadas de pessoas diferentes.</li>
+    <li><span class="ui">Calendário</span> do mês, com cada dia mostrando entrada, saída e trabalhado ao toque. Dias úteis passados sem batida aparecem em vermelho como <span class="ui">Falta</span>; feriados, folgas, datas futuras e dias anteriores à admissão não são contados como falta.</li>
     <li>Resumo com <span class="ui">Dias trabalhados</span>, <span class="ui">Total trabalhado</span>, <span class="ui">Saldo do mês</span> e <span class="ui">Faltas / Atrasos</span>.</li>
     <li>Gráfico <span class="ui">Horas por dia</span>.</li>
     <li>Exportação em CSV, com as colunas Funcionário, Data, Dia da semana, Entrada, Saída, Trabalhado, Intervalo, Saldo e Status.</li>
@@ -9421,6 +9448,16 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
     </tbody>
   </table>
   <p>O botão é <span class="ui">Salvar configurações</span>. Na jornada individual, <span class="ui">Salvar jornada</span>.</p>
+
+  <h3>Feriados da empresa</h3>
+  <p>Os feriados nacionais já valem para todas as empresas e não contam como falta. Para feriados da cidade ou do estado e pontos facultativos, use o cartão <span class="ui">Feriados da empresa</span>, na sub-aba <span class="ui">Config</span>.</p>
+  <ol>
+    <li>Toque em <span class="ui">Adicionar feriado</span>.</li>
+    <li>Escolha a <span class="ui">Data</span>, escreva o <span class="ui">Nome</span> e, em <span class="ui">Repetição</span>, marque <span class="ui">Todo ano</span> (feriado fixo, como o aniversário da cidade) ou <span class="ui">Só neste ano</span> (ponto facultativo ou feriado de data móvel).</li>
+    <li>Salve. Nesse dia ninguém fica com falta, e o feriado também aparece na Agenda.</li>
+  </ol>
+  <div class="regra"><b>Trabalhou no feriado ou na folga? É hora extra.</b> Feriado e dia de folga da jornada não têm horas a cumprir. Se o funcionário bater ponto nesses dias, todo o tempo trabalhado entra no saldo como hora extra, e o Histórico mostra o selo <span class="ui">Feriado trabalhado</span> ou <span class="ui">Folga trabalhada</span>.</div>
+  <p>Cada feriado da lista tem <span class="ui">Editar</span> e <span class="ui">Excluir</span>. A lista <span class="ui">Feriados nacionais considerados</span> mostra, só para consulta, os feriados nacionais do ano. Só quem pode gerenciar o ponto ou os funcionários cadastra, altera ou exclui feriados.</p>
 
   <h3>Ponto em Grupo (quiosque de tablet)</h3>
   <p>Além do link individual de cada funcionário, existe um link ÚNICO da empresa, pensado pra ficar aberto num tablet fixo (recepção, oficina, obra): o time inteiro bate o ponto por ali, escolhendo o próprio nome na lista, sem precisar do celular pessoal. O cartão <span class="ui">Link do quiosque de ponto</span> fica na sub-aba Config, com <span class="ui">Copiar link</span>, <span class="ui">Abrir quiosque</span> e <span class="ui">Baixar QR Code</span>. Há também um atalho mobile, <span class="ui">Ponto em grupo (quiosque)</span>, pra abrir, copiar ou compartilhar esse mesmo link direto do celular do gestor.</p>
@@ -10436,7 +10473,7 @@ footer.rodape a{color:var(--sinal);text-decoration:none}
 
 <footer class="rodape">
   <div class="wrap">
-    <div>Dominex · Guia Técnico &nbsp;·&nbsp; atualizado em 07 de dezembro de 2026</div>
+    <div>Dominex · Guia Técnico &nbsp;·&nbsp; atualizado em 12 de dezembro de 2026</div>
     <div><a href="https://www.dominex.app">www.dominex.app</a></div>
   </div>
 </footer>
@@ -10737,6 +10774,6 @@ document.querySelectorAll('main table').forEach(function (t) {
 </script>
 <a class="baixar" href="https://byqldosixshhuiuarszp.supabase.co/storage/v1/object/public/guia-tecnico/Guia-Tecnico-Dominex.pdf" target="_blank" rel="noopener" download>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-  <span>Baixar o guia</span><span class="peso">PDF · 5.6 MB</span>
+  <span>Baixar o guia</span>
 </a>
 </body></html>

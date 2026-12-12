@@ -2764,6 +2764,8 @@ A faixa de legenda mostra só os tipos usados no período visível; o botão Ver
 
 - A lista de feriados considera os nacionais e também os municipais e estaduais, com base na cidade e no estado cadastrados nos dados da empresa. Se o endereço da empresa estiver incompleto, os feriados locais não aparecem.
 
+- Os feriados cadastrados pela própria empresa em Funcionários → Controle de Ponto → Config → Feriados da empresa também aparecem na Agenda.
+
 - Dá para desligar a exibição de feriados em Configurações → Usabilidade.
 
  Feriado marcado na agenda evita o erro clássico de agendar manutenção preventiva num dia em que o prédio do cliente está fechado. Vale conferir o cadastro de cidade e estado da empresa para os feriados locais entrarem.
@@ -7291,7 +7293,7 @@ Ao entrar por /notas-fiscais, o sistema direciona para NF-e. Use as rotas espec�
 
 ### 2. Configurações fiscais em tela cheia
 
-A configuração fiscal é uma tela própria, no endereço /notas-fiscais/configuracoes. Ela já foi um modal que abria por cima de Notas Fiscais, mas isso mudou: hoje o botão Configurações fiscais no topo (ou o botão do estado guiado) navega pra essa tela, com um botão Voltar para retornar a Notas Fiscais. Não procure um item "Configurações fiscais" no menu lateral: ele não existe, você chega lá pelo botão de dentro de Notas Fiscais.
+A configuração fiscal é uma tela própria, no endereço /notas-fiscais/configuracoes. Ela já foi um modal que abria por cima de Notas Fiscais, mas isso mudou: hoje a opção Configurações fiscais, dentro do botão Ações no topo de Notas Fiscais (ou o botão do estado guiado), navega pra essa tela, com um botão Voltar para retornar a Notas Fiscais. Não procure um item "Configurações fiscais" no menu lateral: ele não existe, você chega lá pelo botão Ações de dentro de Notas Fiscais.
 
 A navegação lateral é dividida em três grupos. Em Emissão ficam Certificado A1 e Empresa. Em Regras fiscais ficam Impostos e Cenários Fiscais. Em Documentos ficam Numeração, Transportadora e Serviços. No cabeçalho aparece Apto a emitir ou Configuração incompleta, junto do status do município e do certificado.
 
@@ -7586,11 +7588,33 @@ O PDF da nota (DANFSE) é gerado na hora, sob demanda. O sistema não guarda um 
 
 - Baixar PDFnão aparece em rascunho nem em nota rejeitada, porque nesses casos não existe documento nenhum.
 
-- Baixar XML segue a mesma regra de situação, mas só aparece quando o arquivo XML já está disponível. Não estando, a mensagem é "O XML desta nota ainda não está disponível."
+- Baixar XML segue a mesma regra de situação do PDF: aparece para nota autorizada, com cancelamento em andamento e cancelada, na lista e no detalhe da nota. Se o arquivo não for localizado, a mensagem é "O XML desta nota ainda não está disponível."
 
 - Erro ao gerar: "Não foi possível gerar o PDF agora. A nota continua válida, tente de novo em instantes." O aviso é proposital: falha ao baixar não cancela nem invalida a nota.
 
 - No detalhe da nota há ainda Ver PDF e Ver XML, que abrem o documento dentro do sistema, com o botão Baixar arquivo.
+
+#### Exportação contábil: todas as notas do período de uma vez
+
+Para mandar as notas do mês ao contador não é preciso baixar uma a uma. No topo de Notas Fiscais, abra Ações e escolha Exportação contábil. O sistema monta um pacote ZIP com os XMLs, os PDFs e uma planilha com a relação dos documentos do período.
+
+- Escolha o Período (por exemplo, Mês passado) e, se a empresa emite por mais de um CNPJ, o Emitente.
+
+- Marque os Documentos que entram: NF-e, NFC-e, NFS-e, NF-e recebidas e NFS-e recebidas. O número ao lado de cada tipo mostra quantas notas existem no período.
+
+- Ajuste a Situação (autorizadas, canceladas, rejeitadas) e os Arquivos do pacote (XML, PDF, relação em Excel e resumo em PDF).
+
+- Clique em Baixar pacote. O modal fecha, uma barra de progresso acompanha a montagem e o download começa sozinho. Dá para continuar usando o sistema enquanto isso, mantendo a aba aberta.
+
+- A NFS-e entra pelo mês de competência; NF-e e NFC-e entram pela data de emissão.
+
+- Notas canceladas ficam em uma pasta separada, junto do XML do cancelamento.
+
+- Notas ainda em processamento não entram no pacote e aparecem avisadas no resumo, antes de baixar.
+
+- O arquivo LEIA-ME dentro do pacote lista o que foi incluído e qualquer arquivo que não pôde ser obtido, com a orientação do que fazer.
+
+- O PDF da NFS-e é gerado nota a nota, por isso vem desmarcado: marque só quando o contador pedir, porque aumenta o tempo do pacote.
 
 #### Acompanhar uma nota que ainda está processando
 
@@ -8186,11 +8210,13 @@ Serve pra quando o funcionário esqueceu de bater ou o celular falhou. Na sub-ab
 
 #### Histórico
 
-- Filtros por Funcionário, Período e Status (Completo, Incompleto, Justificado).
+- Filtros por Funcionário, Período e Status (Completo, Incompleto, Falta, Abonado).
 
 - Colunas: Data, Funcionário, Entrada, Saída, Trabalhado, Saldo, Status e Ações.
 
-- Situações do dia: Em andamento, Completo, Incompleto, Justificado, Feriado e Folga.
+- Situações do dia: Em andamento, Completo, Incompleto, Falta, Abonado, Feriado e Folga.
+
+- Um dia útil passado sem nenhuma batida aparece como Falta e desconta do saldo. O sistema respeita a data de admissão, os feriados e a jornada configurada; sábado só vira falta quando estiver marcado como dia de trabalho na jornada individual.
 
 - Dia com mais de uma jornada ganha o selo N jornadas, e a saída que empurrou a batida pro dia seguinte aparece marcada (ex.: "01:10 +1"), pra não parecer erro de digitação.
 
@@ -8212,13 +8238,25 @@ Serve pra quando o funcionário esqueceu de bater ou o celular falhou. Na sub-ab
 
 - Para remover uma batida incorreta, use Excluir e informe o motivo. A batida deixa de entrar nos totais, mas continua visível em Histórico de exclusões para conferência.
 
+#### Abonar um dia
+
+- No Histórico, abra o dia do funcionário pela ação Ver detalhes.
+
+- Toque em Abonar dia, escreva o motivo (ex.: feriado municipal, atestado, dispensa combinada) e confirme em Abonar.
+
+- O dia passa a aparecer como Abonado e deixa de contar como falta. Se o funcionário bateu ponto nesse dia, o abono perdoa só as horas que faltaram; horas a mais continuam no saldo.
+
+- Para desfazer, abra o dia e use Remover abono, informando o motivo. O abono removido continua visível em Histórico de exclusões.
+
+O abono vale para um funcionário. Feriado que vale para todo mundo (municipal, estadual, ponto facultativo) se cadastra uma vez só, em Config, no cartão Feriados da empresa.
+
 Toda correção fica registrada. Uma exclusão não apaga o registro de forma definitiva, e uma edição guarda a data e o horário originais. Assim, o gestor consegue conferir o que mudou e a justificativa informada.
 
 #### Relatório (o espelho de ponto)
 
-- Filtros de Mês, Ano e Funcionário. Escolhendo todos, o título vira "Visão geral de todos os funcionários"; escolhendo um, "Relatório de [nome]".
+- Filtros de Mês, Ano e Funcionário. Selecione um funcionário para abrir o calendário e o gráfico individuais, sem misturar jornadas de pessoas diferentes.
 
-- Calendário do mês, com cada dia mostrando entrada, saída e trabalhado ao toque. Dias sem batida ficam como Sem registro.
+- Calendário do mês, com cada dia mostrando entrada, saída e trabalhado ao toque. Dias úteis passados sem batida aparecem em vermelho como Falta; feriados, folgas, datas futuras e dias anteriores à admissão não são contados como falta.
 
 - Resumo com Dias trabalhados, Total trabalhado, Saldo do mês e Faltas / Atrasos.
 
@@ -8241,6 +8279,20 @@ Três partes. A Jornada Padrão da Empresa vale pra todo mundo, o link do Ponto 
 | Batidas da madrugada contam para o dia anterior até | O horário de corte da jornada noturna (padrão 05:00). "Quem entra à noite e sai depois da meia-noite tem as horas somadas no dia em que começou a trabalhar." |
 
 O botão é Salvar configurações. Na jornada individual, Salvar jornada.
+
+#### Feriados da empresa
+
+Os feriados nacionais já valem para todas as empresas e não contam como falta. Para feriados da cidade ou do estado e pontos facultativos, use o cartão Feriados da empresa, na sub-aba Config.
+
+- Toque em Adicionar feriado.
+
+- Escolha a Data, escreva o Nome e, em Repetição, marque Todo ano (feriado fixo, como o aniversário da cidade) ou Só neste ano (ponto facultativo ou feriado de data móvel).
+
+- Salve. Nesse dia ninguém fica com falta, e o feriado também aparece na Agenda.
+
+Trabalhou no feriado ou na folga? É hora extra. Feriado e dia de folga da jornada não têm horas a cumprir. Se o funcionário bater ponto nesses dias, todo o tempo trabalhado entra no saldo como hora extra, e o Histórico mostra o selo Feriado trabalhado ou Folga trabalhada.
+
+Cada feriado da lista tem Editar e Excluir. A lista Feriados nacionais considerados mostra, só para consulta, os feriados nacionais do ano. Só quem pode gerenciar o ponto ou os funcionários cadastra, altera ou exclui feriados.
 
 #### Ponto em Grupo (quiosque de tablet)
 
