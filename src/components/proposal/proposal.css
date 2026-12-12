@@ -1646,9 +1646,10 @@
 @media (prefers-reduced-motion: reduce) { .dp-reviews-heading > button > svg { transition: none; } }
 
 /* Demonstrações dos módulos: sem carregar mídia antes da escolha. */
-.dp-module-demo-trigger { display: inline; max-width: 100%; text-align: left; color: inherit; border-radius: 2px; text-decoration: underline; text-decoration-color: hsl(var(--muted-foreground) / .35); text-underline-offset: 3px; text-decoration-thickness: 1px; }
-.dp-module-demo-trigger > svg { display: inline-block; width: 11px; height: 11px; margin-left: 4px; vertical-align: baseline; stroke-width: 1.8; }
-.dp-module-demo-trigger:hover { color: hsl(var(--foreground)); text-decoration-color: currentColor; }
+.dp-module-demo-trigger { display: inline; max-width: 100%; text-align: left; color: inherit; border-radius: 2px; text-decoration: none; text-decoration-color: hsl(var(--muted-foreground) / .35); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.dp-module-demo-trigger > svg { display: inline-block; width: 11px; height: 11px; margin-left: 4px; vertical-align: baseline; stroke-width: 1.8; opacity: 0; }
+.dp-module-demo-trigger:hover, .dp-module-demo-trigger:focus-visible { color: hsl(var(--foreground)); text-decoration: underline; text-decoration-color: currentColor; }
+.dp-module-demo-trigger:hover > svg, .dp-module-demo-trigger:focus-visible > svg { opacity: 1; }
 .dp-module-demo-trigger:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
 .dp-module-demo-dialog { min-height: 0; font-family: inherit; background: hsl(var(--background)); }
 .dp-module-demo-layout { display: grid; gap: 20px; padding-top: 8px; }
