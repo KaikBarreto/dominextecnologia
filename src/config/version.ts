@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.45.7";
+export const APP_VERSION = "1.45.8";
 
 export const VERSION_NOTES =
-  "Agora dá para marcar dois atendimentos no mesmo horário: o sistema avisa quem já está ocupado e você confirma, com justificativa opcional. Quem preferir impedir isso liga \"Bloquear agendamentos conflitantes\" em Configurações.";
+  "Depois da confirmação do pagamento, avisos antigos de vencimento ou mensalidade pendente deixam de aparecer na central de notificações.";

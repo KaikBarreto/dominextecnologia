@@ -32,12 +32,14 @@ const mocks = vi.hoisted(() => {
     select: vi.fn(),
     eq: vi.fn(),
     is: vi.fn(),
+    or: vi.fn(),
     order: vi.fn(),
     limit: vi.fn(),
   };
   query.select.mockReturnValue(query);
   query.eq.mockReturnValue(query);
   query.is.mockReturnValue(query);
+  query.or.mockReturnValue(query);
   query.order.mockReturnValue(query);
   query.limit.mockResolvedValue({ data: rows, error: null });
 
@@ -78,6 +80,7 @@ describe('useUserNotifications', () => {
     mocks.query.select.mockReturnValue(mocks.query);
     mocks.query.eq.mockReturnValue(mocks.query);
     mocks.query.is.mockReturnValue(mocks.query);
+    mocks.query.or.mockReturnValue(mocks.query);
     mocks.query.order.mockReturnValue(mocks.query);
     mocks.query.limit.mockResolvedValue({ data: mocks.rows, error: null });
     mocks.channel.on.mockReturnValue(mocks.channel);
@@ -105,6 +108,11 @@ describe('useUserNotifications', () => {
     expect(mocks.query.eq).toHaveBeenCalledWith('company_id', 'company-1');
     expect(mocks.query.eq).toHaveBeenCalledWith('in_app_visible', true);
     expect(mocks.query.is).toHaveBeenCalledWith('dismissed_at', null);
+    expect(mocks.query.or).toHaveBeenCalledWith(
+      expect.stringMatching(/^expires_at\.is\.null,expires_at\.gt\./),
+    );
+    const expirationFilter = mocks.query.or.mock.calls[0][0] as string;
+    expect(Number.isNaN(Date.parse(expirationFilter.split('expires_at.gt.')[1]))).toBe(false);
     expect(mocks.supabase.rpc).toHaveBeenCalledWith('count_unread_user_notifications', {
       _company_id: 'company-1',
     });

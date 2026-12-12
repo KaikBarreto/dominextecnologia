@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.45.8',
+    date: '12 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Avisos de mensalidade pagos somem automaticamente',
+        category: 'correcao',
+        description: 'Depois da confirmação do pagamento, avisos antigos de vencimento ou mensalidade pendente deixam de aparecer na central de notificações.',
+      },
+    ],
+  },
+  {
     version: '1.45.7',
     date: '10 de dezembro de 2026',
     type: 'patch',

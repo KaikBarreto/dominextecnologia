@@ -11,7 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
  * - O histórico visual continua limitado a 50 itens, mas o contador vem de
  *   RPC própria e por isso não subconta quando há mais de 50 não lidas.
  * - Cleanup automático diário (cron pg_cron) apaga rows >30d OU
- *   `expires_at` no passado — fora do escopo deste hook.
+ *   `expires_at` no passado; o feed também oculta expiradas antes do cron.
  *
  * - Mutações passam por RPCs estreitas: o usuário não recebe UPDATE/DELETE
  *   arbitrário sobre a linha persistida para auditoria.
@@ -52,6 +52,8 @@ export function useUserNotifications() {
         return { notifications: [] as UserNotification[], unreadCount: 0 };
       }
 
+      const now = new Date().toISOString();
+
       const [notificationsResult, countResult] = await Promise.all([
         supabase
           .from('user_notifications')
@@ -59,6 +61,7 @@ export function useUserNotifications() {
           .eq('company_id', companyId)
           .eq('in_app_visible', true)
           .is('dismissed_at', null)
+          .or(`expires_at.is.null,expires_at.gt.${now}`)
           .order('created_at', { ascending: false })
           .limit(50),
         supabase.rpc('count_unread_user_notifications', { _company_id: companyId }),
