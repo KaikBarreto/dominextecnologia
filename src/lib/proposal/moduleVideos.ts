@@ -8,6 +8,7 @@ export interface ProposalModuleVideo {
   poster: string;
 }
 export interface ProposalSummaryItem {
+  presentationKey?: string;
   label: string;
   videos: ProposalModuleVideo[];
 }

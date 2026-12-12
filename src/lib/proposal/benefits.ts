@@ -1,16 +1,18 @@
+export const PROPOSAL_SUPPORT_HOURS = "Segunda a sexta-feira: de 08h a 15h.";
+
 /** Textos comerciais usados pela página e pela proposta em PDF. */
 export const REVALOR_BENEFIT = {
-  availability: "APENAS 3 VAGAS RESTANTES ESTE MÊS",
+  referencePrice: 1500,
   title:
-    "100% GRÁTIS: Consultoria gratuita com um contador especialista da Revalor®",
+    "Consultoria com um contador especialista da Revalor®",
   description:
     "Tire suas dúvidas sobre emissão de notas fiscais, reforma tributária e rotina fiscal com um contador especialista.",
 } as const;
 export const PROPOSAL_GUARANTEE = {
   title:
-    "14 dias de garantia de reembolso integral: sua satisfação ou seu dinheiro de volta.",
+    "Use na sua operação por 14 dias. Se não atender, devolvemos seu dinheiro.",
   description:
-    "O prazo previsto no Código de Defesa do Consumidor para contratações online é de 7 dias; nós dobramos esta aposta e te damos 14 pois confiamos em nosso produto.",
+    "Conte com tutoriais e suporte para testar o sistema na rotina da sua equipe e decidir com tranquilidade.",
 } as const;
 export const PROPOSAL_BENEFITS = [
   {
@@ -20,7 +22,7 @@ export const PROPOSAL_BENEFITS = [
   {
     icon: "whatsapp",
     title: "Grupo de suporte exclusivo no WhatsApp",
-    description: "Segunda a Sexta: de 08h a 20h. Sábado: de 08h a 13h.",
+    description: PROPOSAL_SUPPORT_HOURS,
   },
   {
     icon: "devices",
@@ -54,3 +56,12 @@ export const PROPOSAL_MORE_BENEFITS = [
     title: "Sistema fácil de usar e amigável para leigos em tecnologia",
   },
 ] as const;
+
+/** Referência comercial do pacote; não participa da cobrança da assinatura. */
+export const PROPOSAL_ONBOARDING_BENEFIT = {
+  referencePriceMin: 15000,
+  referencePriceMax: 30000,
+  title: "Implantação (orientação inicial e suporte exclusivo)",
+  description: "Comece no seu ritmo com os tutoriais gravados e conte com o grupo exclusivo da sua empresa no WhatsApp, com acesso direto e prioritário ao nosso time para tirar dúvidas sempre que precisar.",
+  supportHours: PROPOSAL_SUPPORT_HOURS,
+} as const;

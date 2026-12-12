@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { WhatsAppIcon } from "./WhatsAppIcon";
+import { ProposalGiftPrice } from "./ProposalOfferSections";
 import {
   PROPOSAL_BENEFITS,
   PROPOSAL_MORE_BENEFITS,
@@ -51,10 +52,7 @@ export function ProposalBenefits({
                 <div>
                   <span>{benefit.title}</span>
                   {"description" in benefit && (
-                    <small>
-                      <span className="inline-block">Segunda a Sexta: <span className="whitespace-nowrap">de 08h a 20h</span></span>{" "}
-                      <span className="inline-block">Sábado: <span className="whitespace-nowrap">de 08h a 13h</span></span>
-                    </small>
+                    <small>{benefit.description}</small>
                   )}
                 </div>
               </li>
@@ -83,12 +81,10 @@ export function ProposalBenefits({
           <div>
             <div className="dp-revalor-heading">
               <span className="dp-gift"><Gift aria-hidden />BRINDE</span>
-              <div className="dp-revalor-availability">
-                <p>{REVALOR_BENEFIT.availability}</p>
-                <div className="dp-revalor-progress" aria-hidden><span /></div>
-              </div>
+
             </div>
             <h3>{REVALOR_BENEFIT.title.replace(/ da Revalor®$/, "")} <span className="whitespace-nowrap">da Revalor®</span></h3>
+            <ProposalGiftPrice referencePrice={REVALOR_BENEFIT.referencePrice} />
             <p>{REVALOR_BENEFIT.description}</p>
           </div>
           <div className="dp-revalor-logo" role="img" aria-label="Revalor® Inteligência Contábil">

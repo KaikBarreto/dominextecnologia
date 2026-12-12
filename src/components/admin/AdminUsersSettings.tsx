@@ -1,3 +1,4 @@
+import { ProposalAccessPermission } from "@/components/admin/ProposalAccessPermission";
 import { useEffect, useMemo, useState } from 'react';
 import { Plus, UserCog, Trash2, KeyRound, ShieldCheck, Edit, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -343,7 +344,8 @@ function EditPermissionsModal({
         </div>
         <div className="mt-5 min-w-0 space-y-4 border-t pt-5 lg:mt-0 lg:border-t-0 lg:py-2 lg:pl-6">
           <h3 className="text-sm font-semibold">Permissões de acesso</h3>
-          <PermissionsPicker selected={selected} onChange={setSelected} />
+          {user && <ProposalAccessPermission key={user.id} userId={user.id} />}
+            <PermissionsPicker selected={selected} onChange={setSelected} />
         </div>
       </div>
     </ResponsiveModal>

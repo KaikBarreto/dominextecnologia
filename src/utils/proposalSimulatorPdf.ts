@@ -7,7 +7,7 @@ import {
   proposalPeriodLabels,
   type ProposalBillingPeriod,
 } from "@/lib/proposal/period";
-import { REVALOR_BENEFIT } from "@/lib/proposal/benefits";
+import { PROPOSAL_GUARANTEE, REVALOR_BENEFIT, PROPOSAL_SUPPORT_HOURS } from "@/lib/proposal/benefits";
 import {
   PROPOSAL_PDF_REVIEWS,
   PROPOSAL_REVIEWS_URL,
@@ -1439,7 +1439,7 @@ function drawPaymentPage(s: ScopeContext): void {
     {
       icon: "whatsapp",
       title: "Grupo de suporte exclusivo no WhatsApp",
-      detail: "Segunda a Sexta: de 08h a 20h. Sábado: de 08h a 13h.",
+      detail: PROPOSAL_SUPPORT_HOURS,
     },
     {
       icon: "devices",
@@ -1493,7 +1493,7 @@ function drawPaymentPage(s: ScopeContext): void {
       ),
       detailLines:
         benefit.icon === "whatsapp"
-          ? ["Segunda a Sexta: de 08h a 20h.", "Sábado: de 08h a 13h."]
+          ? p.wrap(PROPOSAL_SUPPORT_HOURS, colWidth - 5, "normal", 9)
           : benefit.detail
             ? p.wrap(benefit.detail, colWidth - 5, "normal", 9)
             : [],
@@ -1592,7 +1592,7 @@ function drawPaymentPage(s: ScopeContext): void {
     partnerTitle[partnerTitle.length - 2] = previous.join(" ");
   }
   const partnerDetail = p.wrap(
-    REVALOR_BENEFIT.description,
+    `Consultoria de ${formatCurrencyBR(REVALOR_BENEFIT.referencePrice)}, 100% grátis, para esclarecer emissão de notas fiscais, reforma tributária e rotina fiscal.`,
     partnerTextWidth,
     "normal",
     9,
@@ -1612,38 +1612,6 @@ function drawPaymentPage(s: ScopeContext): void {
     color: PAPER.onStrong,
     maxWidth: 15,
   });
-  const availabilityWidth = p.measure(REVALOR_BENEFIT.availability, "bold", 8);
-  p.text(
-    REVALOR_BENEFIT.availability,
-    FRAME_LEFT + 29,
-    p.capBaseline(partnerY + 1.7, 8, "bold"),
-    {
-      kind: "bold",
-      size: 8,
-      color: [185, 28, 28],
-      maxWidth: CONTENT_WIDTH - 29,
-    },
-  );
-  doc.setFillColor(254, 226, 226);
-  doc.roundedRect(
-    FRAME_LEFT + 29,
-    partnerY + 4.3,
-    availabilityWidth,
-    1.6,
-    0.7,
-    0.7,
-    "F",
-  );
-  doc.setFillColor(220, 38, 38);
-  doc.roundedRect(
-    FRAME_LEFT + 29,
-    partnerY + 4.3,
-    availabilityWidth * 0.9,
-    1.6,
-    0.7,
-    0.7,
-    "F",
-  );
   if (s.icons.revalor)
     doc.addImage(
       s.icons.revalor,
@@ -1695,22 +1663,12 @@ function drawPaymentPage(s: ScopeContext): void {
 
   // Um único bloco de garantia, medido junto às condições para não separar o fechamento.
   const guaranteeTitle = p.wrap(
-    "14 dias de garantia de reembolso integral: sua satisfação ou seu dinheiro de volta.",
+    PROPOSAL_GUARANTEE.title,
     CONTENT_WIDTH - 42,
     "bold",
     11,
   );
-  const guaranteeText = p.layoutRich(
-    [
-      {
-        text: "O prazo previsto no Código de Defesa do Consumidor para contratações online é de 7 dias;",
-      },
-      { text: "nós dobramos esta aposta e te damos 14", bold: true },
-      { text: "pois confiamos em nosso produto." },
-    ],
-    CONTENT_WIDTH - 42,
-    9,
-  );
+  const guaranteeText = p.layoutRich([{ text: PROPOSAL_GUARANTEE.description }], CONTENT_WIDTH - 42, 9);
   const guaranteeHeight =
     Math.max(30, guaranteeTitle.length * 4.7 + 2 + guaranteeText.length * 4) +
     10;

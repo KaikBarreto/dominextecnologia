@@ -1,0 +1,19 @@
+/* Fonte local e escala comuns às duas propostas, inclusive nos previews isolados. */
+@font-face{font-family:"Proposal Montserrat";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/proposal/montserrat-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Proposal Montserrat";font-style:normal;font-weight:500;font-display:swap;src:url("/fonts/proposal/montserrat-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Proposal Montserrat";font-style:normal;font-weight:600;font-display:swap;src:url("/fonts/proposal/montserrat-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Proposal Montserrat";font-style:normal;font-weight:700;font-display:swap;src:url("/fonts/proposal/montserrat-latin-700-normal.woff2") format("woff2")}
+.proposal-page.proposal-page,.dominex-proposal.dominex-proposal{font-family:"Proposal Montserrat","Montserrat",system-ui,sans-serif;font-size:14px;line-height:1.5}
+.proposal-page .proposal-toolbar,.dominex-proposal .dp-header{padding-bottom:12px;margin-bottom:12px}
+.proposal-page .proposal-summary-cover,.dominex-proposal .dp-summary-cover{min-height:88px;padding:12px 22px}
+.proposal-page .proposal-summary-cover h2,.dominex-proposal .dp-summary-cover h1{font-size:23px;line-height:32px;font-weight:600;letter-spacing:-.025em;margin-top:5px}
+.proposal-page .proposal-summary-module-list,.dominex-proposal .dp-summary-units ul{font-size:14px;line-height:1.4}
+.proposal-page .proposal-summary-units h4,.dominex-proposal .dp-summary-units h2{font-size:16px;line-height:24px;font-weight:600}
+@media(max-width:639px){.proposal-page .proposal-summary-cover,.dominex-proposal .dp-summary-cover{padding:20px}.proposal-page .proposal-summary-cover h2,.dominex-proposal .dp-summary-cover h1{font-size:22px;line-height:1.35}}
+
+.proposal-page [role="tablist"] [role="tab"],.dominex-proposal [role="tablist"] [role="tab"]{font-size:14px;line-height:20px;font-weight:500}
+.proposal-page [role="tablist"] [data-state="active"],.dominex-proposal [role="tablist"] [data-state="active"]{font-weight:600}
+.dominex-proposal .dp-price-comparison>.dp-reference>span{font-weight:500}
+.dominex-proposal .dp-price-comparison>.dp-offer>span{font-weight:600}
+.dominex-proposal .dp-tools button{height:36px}
+.dominex-proposal .dp-actions>button{height:40px;font-weight:600}

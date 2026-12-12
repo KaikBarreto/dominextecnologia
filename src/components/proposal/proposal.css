@@ -51,9 +51,9 @@
 }
 .dp-shell {
   width: 100%;
-  max-width: 1480px;
+  max-width: 1600px;
   margin: auto;
-  padding: 22px 32px 12px;
+  padding: 16px 24px;
 }
 .dp-header {
   display: flex;
@@ -143,8 +143,8 @@
 }
 .dp-builder-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 28px;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 24px;
   align-items: start;
 }
 .dp-units {
@@ -498,20 +498,21 @@
   color: hsl(var(--muted-foreground));
   margin-top: 2px;
 }
+.dp-summary-units > section > div { flex: 1; min-width: 0; }
 .dp-summary-units ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px 0;
-  margin-top: 7px;
-  font-size: 12px;
-  line-height: 1.5;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 3px 20px;
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.4;
   color: hsl(var(--muted-foreground));
 }
-.dp-summary-units li:not(:last-child):after {
-  content: "·";
-  margin: 0 7px;
-  color: hsl(var(--muted-foreground) / 0.5);
-}
+.dp-summary-units li { min-width: 0; }
+.dp-summary-units .dp-module-demo-trigger { position: relative; display: block; width: 100%; padding: 4px 16px 4px 0; line-height: 1.4; overflow-wrap: anywhere; }
+.dp-summary-units .dp-module-demo-trigger > svg { position: absolute; right: 0; top: 8px; margin: 0; }
+@container dominex-summary (min-width: 490px) { .dp-summary-units ul { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(pointer:coarse) { .dp-summary-units .dp-module-demo-trigger { min-height: 34px; } }
 .dp-price {
   border-top: 1px solid hsl(var(--border) / 0.55);
   padding-top: 13px;
@@ -1185,10 +1186,10 @@
 }
 @media (min-width: 1500px) {
   .dp-shell {
-    max-width: 1480px;
+    max-width: 1600px;
   }
   .dp-builder-grid {
-    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    grid-template-columns: repeat(2,minmax(0,1fr));
   }
 }
 @media (max-width: 1199px) {
@@ -1197,7 +1198,7 @@
   }
   .dp-builder-grid {
     gap: 20px;
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    grid-template-columns: repeat(2,minmax(0,1fr));
   }
   .dp-trust {
     grid-template-columns: 1fr;
@@ -1684,3 +1685,30 @@
 
 @media (min-width: 768px) { .dp-module-demo-layout[data-portrait="false"] { grid-template-columns: minmax(0,1.8fr) minmax(0,1fr); align-items: center; } }
 @media (max-width: 767px) { .dp-module-demo-player[data-portrait="true"] { height: 45dvh; } .dp-module-demo-info h3, .dp-module-demo-description { display: none; } }
+
+.dp-summary-units { container: dominex-summary / inline-size; }
+
+/* Ritmo compartilhado com a proposta EcoSistema. */
+.dp-summary-cover>p{font-size:12px;line-height:18px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#ffffffbf}
+.dp-cover-mark{bottom:auto;top:16px}
+.dp-summary-body{padding:14px 22px}
+.dp-summary-units>section{padding:6px 0}
+.dp-summary-unit-heading{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline}
+.dp-summary-unit-heading p{margin-top:0;line-height:20px}
+.dp-summary-units ul{margin-top:8px}
+.dp-summary{border:0;border-radius:18px}
+.dp-trust{padding-top:12px}
+.dp-reviews{padding:22px;border:0;border-radius:18px;background:hsl(var(--card));margin-top:20px}
+@media(min-width:1024px){.dp-builder-grid{gap:24px;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1023px){.dp-builder-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:639px){.dp-shell{padding:20px 16px}.dp-summary-body{padding:23px 20px}.dp-reviews{padding:21px 17px;border-radius:14px}}
+
+/* Mesmo fundo e tratamento da capa do resumo EcoSistema, com marca Dominex. */
+.dp-summary-cover{background-color:#102321;background-size:cover;background-position:right 56%}
+.dp-summary-cover:after{background:linear-gradient(90deg,rgba(4,19,17,.9),rgba(4,19,17,.18))}
+.dominex-proposal.dark .dp-summary-cover{background-color:#30302e;background-blend-mode:luminosity}
+.dominex-proposal.dark .dp-summary-cover:after{background:linear-gradient(90deg,rgba(24,24,24,.92),rgba(24,24,24,.16))}
+.dp-cover-mark{right:17px;top:22px;bottom:auto;padding:8px 11px;border:1px solid rgba(255,255,255,.25);border-radius:7px;background:linear-gradient(155deg,rgba(255,255,255,.08),rgba(180,180,180,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.08),inset 0 -1px 0 rgba(255,255,255,.06);backdrop-filter:blur(6px) saturate(125%);-webkit-backdrop-filter:blur(6px) saturate(125%);opacity:1}
+.dp-cover-mark img{width:85px;height:16px;object-fit:contain}
+.dominex-proposal.dark .dp-cover-mark{border-color:#ffffff29;background:#20201e8c;box-shadow:inset 0 1px 0 #ffffff26}
+.dominex-proposal .dp-summary-cover>p,.dominex-proposal .dp-summary-cover>h1{margin-right:120px}

@@ -1,3 +1,8 @@
+import { ConsultancyOfferCountdown } from "@/components/proposal/ConsultancyOfferCountdown";
+import { ProposalConsultancy, ProposalFaq, ProposalPackageContents, ProposalReferenceTotal } from "@/components/proposal/ProposalOfferSections";
+import { OFFER_FAQ, OFFER_BENEFITS, getModulePresentation, getOfferModuleIcon } from "@/components/proposal/offerContent";
+import { PROPOSAL_GUARANTEE, REVALOR_BENEFIT, PROPOSAL_ONBOARDING_BENEFIT } from "@/lib/proposal/benefits";
+import guaranteeSeal from "@/assets/proposta-garantia-14-dias.png";
 import {
   BUSINESS_CORE_BUNDLES,
   corePlanFeatures,
@@ -28,10 +33,12 @@ import {
   type ProposalBillingPeriod,
 } from "@/lib/proposal/period";
 import "@/components/proposal/proposal.css";
+import summaryCover from "@/assets/proposta-resumo-fundo.jpg";
 import logoBlack from "@/assets/logo-black-horizontal.png";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
+  ArrowRight,
   Building2,
   Play,
   ChevronDown,
@@ -153,11 +160,11 @@ function moduleBenefits(
   const items = moduleCodes.flatMap((code): ProposalSummaryItem[] => {
     if (isRetiredProposalModule(code)) return [];
     if (code === BASE_MODULE_CODE)
-      return BUSINESS_CORE_BUNDLES[businessCore].features.map((label, index) => ({ label, videos: getProposalCoreFeatureVideos(businessCore, index) }));
+      return BUSINESS_CORE_BUNDLES[businessCore].features.map((label, index) => ({ label, presentationKey: `core:${businessCore}:${index}`, videos: getProposalCoreFeatureVideos(businessCore, index) }));
     if (businessCore === "retail" && !moduleCodes.includes("service_operations") && (SERVICE_DEPENDENT_MODULE_CODES as readonly string[]).includes(code)) return [];
     if (isRequiredCustomModule(code)) return [];
     const label = MODULE_LABELS[code] ?? catalogNames.get(code);
-    return label ? [{ label, videos: getProposalModuleVideos(code) }] : [];
+    return label ? [{ label, presentationKey: code, videos: getProposalModuleVideos(code) }] : [];
   });
   return [...new Map(items.map(item => [item.label, item])).values()];
 }
@@ -175,7 +182,7 @@ function planModules(
   businessCore: BusinessCore = "services",
 ): ProposalSummaryItem[] {
   if (plan.code === "excecao" || plan.code === "retail_excecao")
-    return corePlanFeatures(businessCore, plan.code).map((label, index) => ({ label, videos: getProposalExceptionFeatureVideos(businessCore, index) }));
+    return corePlanFeatures(businessCore, plan.code).map((label, index) => ({ label, presentationKey: getProposalExceptionFeatureVideos(businessCore, index)[0]?.slug, videos: getProposalExceptionFeatureVideos(businessCore, index) }));
   return moduleBenefits(
     [BASE_MODULE_CODE, ...plan.includedModules],
     [],
@@ -317,7 +324,7 @@ export default function ProposalSimulator() {
   );
   const [moreOptionsOpen, setMoreOptionsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    "proposal" | "structure" | "pricing" | "value"
+    "proposal" | "structure" | "pricing" | "value" | "gift" | "faq"
   >("proposal");
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     try {
@@ -507,6 +514,25 @@ export default function ProposalSimulator() {
       }),
     [extraUserPrice, plans, proposalModules, units, businessCore],
   );
+  const packageItems = useMemo(() => {
+    const included = new Map<string, { item: ProposalSummaryItem; units: string[] }>();
+    for (const view of unitViews) for (const item of view.summaryItems) {
+      const existing = included.get(item.label);
+      if (existing) existing.units.push(view.unit.name);
+      else included.set(item.label, { item, units: [view.unit.name] });
+    }
+    return [...included.values()].map(({ item, units }) => ({
+      id: item.label,
+      title: item.label,
+      icon: getOfferModuleIcon(item.presentationKey ?? item.videos[0]?.slug ?? ""),
+      description: getModulePresentation(item.presentationKey ?? item.videos[0]?.slug ?? "", item.label).headline,
+      units,
+      onDetails: () => {
+        demoTriggerRef.current = document.activeElement as HTMLButtonElement;
+        setModuleDemo(item);
+      },
+    }));
+  }, [unitViews]);
   const totals = useMemo(
     () =>
       calculateProposalTotals(units, plans, proposalModules, extraUserPrice, {
@@ -1036,6 +1062,7 @@ export default function ProposalSimulator() {
 
   return (
     <main className={cn("dominex-proposal", theme === "dark" && "dark")}>
+      <ConsultancyOfferCountdown />
       <div className="dp-shell">
         <header className="dp-header">
           <div className="dp-brand">
@@ -1106,6 +1133,8 @@ export default function ProposalSimulator() {
             <TabsTrigger variant="underline" value="pricing">
               Tabela
             </TabsTrigger>
+            <TabsTrigger variant="underline" value="gift">Consultoria grátis</TabsTrigger>
+            <TabsTrigger variant="underline" value="faq">Dúvidas frequentes</TabsTrigger>
             <TabsTrigger variant="underline" value="value">
               Quanto poderia custar
             </TabsTrigger>
@@ -1186,7 +1215,7 @@ export default function ProposalSimulator() {
               </div>
               <aside className="dp-summary-column">
                 <section className="dp-summary" aria-label="Resumo da proposta">
-                  <div className="dp-summary-cover">
+                  <div className="dp-summary-cover" style={{ backgroundImage: `url(${summaryCover})` }}>
                     <p>Proposta preparada para</p>
                     <h1>
                       <EditableProposalName
@@ -1207,15 +1236,10 @@ export default function ProposalSimulator() {
                         <section key={view.unit.id}>
                           <Building2 aria-hidden />
                           <div>
-                            <h2>
-                              {view.unit.name || defaultUnitName(index + 1)}
-                            </h2>
-                            <p>
-                              {view.name} · {view.users} usuários
-                            </p>
+                            <header className="dp-summary-unit-heading"><h2>{view.unit.name || defaultUnitName(index + 1)}</h2><p>{view.name} · {view.users} usuários</p></header>
                             <ul>
                               {view.summaryItems.map(item => (
-                                <li key={item.label}>{item.videos.length ? <button type="button" className="dp-module-demo-trigger" onClick={event => { demoTriggerRef.current = event.currentTarget; setModuleDemo(item); }} aria-label={`Ver demonstração de ${item.label}`} aria-haspopup="dialog"><span>{item.label}</span><Play aria-hidden /></button> : item.label}</li>
+                                <li key={item.label}>{<button type="button" className="dp-module-demo-trigger" onClick={event => { demoTriggerRef.current = event.currentTarget; setModuleDemo(item); }} aria-label={`Ver demonstração de ${item.label}`} aria-haspopup="dialog"><span>{item.label}</span><Play aria-hidden /></button>}</li>
                               ))}
                             </ul>
                           </div>
@@ -1369,60 +1393,20 @@ export default function ProposalSimulator() {
               })}
             </section>
           </TabsContent>
+          <TabsContent value="gift" className="mt-0"><ProposalConsultancy brand="Dominex" sector={businessCore === "retail" ? "das lojas" : "das empresas de serviços"} {...REVALOR_BENEFIT} onBack={() => setActiveTab("proposal")} /></TabsContent>
+          <TabsContent value="faq" className="mt-0"><ProposalFaq items={OFFER_FAQ} guaranteeTitle={PROPOSAL_GUARANTEE.title} guaranteeDescription={PROPOSAL_GUARANTEE.description} seal={guaranteeSeal} onBack={() => setActiveTab("proposal")} /></TabsContent>
           <TabsContent value="value" className="mt-0">
-            <section className="dp-value">
-              <span>Quanto poderia custar</span>
-              <h1>Toda a sua operação, conectada.</h1>
-              <p>
-                Reúna em um único plano o que antes exigia ferramentas
-                separadas.
-              </p>
-              <div className="dp-value-grid">
-                {[...new Set(unitViews.flatMap((view) => view.modules))].map(
-                  (label) => (
-                    <div key={label}>
-                      <Check />
-                      <span>{label}</span>
-                    </div>
-                  ),
-                )}
-              </div>
-              {!pricesHidden && (
-                <div className="dp-value-comparison">
-                  <div>
-                    <span>Simulação de soluções separadas</span>
-                    <s>
-                      {money(term.full * 2)}
-                      {periodLabels.suffix}
-                    </s>
-                    <small>
-                      Referência ilustrativa de 2× a base desta configuração;
-                      não é uma cotação de mercado.
-                    </small>
-                  </div>
-                  <div>
-                    <span>Seu plano Dominex</span>
-                    <strong>
-                      {money(term.total)}
-                      {periodLabels.suffix}
-                    </strong>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("proposal")}
-                    >
-                      Conferir meu plano
-                    </button>
-                  </div>
-                </div>
-              )}
-              <ProposalBenefits businessCore={businessCore} />
-            </section>
+            <div className="offer-value-layout">
+              <ProposalPackageContents company={clientName} items={packageItems} benefits={OFFER_BENEFITS.map(benefit => benefit.icon === "sector" ? {...benefit, title: businessCore === "retail" ? "Desenvolvido para a gestão de lojas e vendas" : "Desenvolvido para empresas de serviços e equipes em campo"} : benefit)} users={unitViews.reduce((sum, view) => sum + view.users, 0)} unitCount={unitViews.length} loading={isLoading} onGift={() => setActiveTab("gift")} giftReferencePrice={REVALOR_BENEFIT.referencePrice} pricesHidden={pricesHidden} onboardingBenefit={PROPOSAL_ONBOARDING_BENEFIT} />
+              <aside className="offer-surface offer-value-aside">
+                <p className="offer-reference-heading">Quanto este pacote poderia custar</p>
+                {!pricesHidden && <><dl className="offer-reference-breakdown"><div><dt>Sistema · {periodLabels.name.toLocaleLowerCase("pt-BR")}</dt><dd>{money(term.full * 2)}</dd></div><div><dt>Consultoria Revalor®<small>Benefício único na contratação</small></dt><dd>+ {money(REVALOR_BENEFIT.referencePrice)}</dd></div><div className="offer-reference-service"><dt>Implantação (orientação inicial e suporte exclusivo)<small>Quanto poderia custar, caso fosse cobrado</small></dt><dd>+ de R$ 15 mil a R$ 30 mil</dd></div></dl><div className="offer-reference-total-block"><p className="offer-reference-total-label">Total do pacote</p><ProposalReferenceTotal minimum={term.full * 2 + REVALOR_BENEFIT.referencePrice + PROPOSAL_ONBOARDING_BENEFIT.referencePriceMin} maximum={term.full * 2 + REVALOR_BENEFIT.referencePrice + PROPOSAL_ONBOARDING_BENEFIT.referencePriceMax} /></div></>}
+                <button className="offer-reference-action" type="button" onClick={() => setActiveTab("proposal")}>Ver meu investimento<ArrowRight aria-hidden /></button>
+              </aside>
+            </div>
           </TabsContent>
         </Tabs>
-        {moduleDemo && <ProposalModuleVideoDialog name={moduleDemo.label} videos={moduleDemo.videos} dark={theme === "dark"} onClose={() => { setModuleDemo(null); requestAnimationFrame(() => demoTriggerRef.current?.focus({ preventScroll: true })); }} />}
-        <footer className="dp-page-footer">
-          Dominex · Tecnologia para simplificar a sua operação.
-        </footer>
+        {moduleDemo && <ProposalModuleVideoDialog name={moduleDemo.label} presentationKey={moduleDemo.presentationKey ?? moduleDemo.videos[0]?.slug} videos={moduleDemo.videos} dark={theme === "dark"} onClose={() => { setModuleDemo(null); requestAnimationFrame(() => demoTriggerRef.current?.focus({ preventScroll: true })); }} />}
       </div>
       <ResponsiveModal
         open={exportDialogOpen}

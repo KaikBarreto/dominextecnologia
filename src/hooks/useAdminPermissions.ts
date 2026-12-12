@@ -1,3 +1,4 @@
+import { canAccessProposals } from "@/lib/proposalAccess";
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -83,6 +84,14 @@ interface AdminPermissionsResult {
 
 export function useAdminPermissions(): AdminPermissionsResult {
   const { user, roles, linkedAffiliateId, affiliateLoading } = useAuth();
+  const { data: proposalAllowed = false } = useQuery({
+    queryKey: ["proposal-access", user?.id],
+    queryFn: canAccessProposals,
+    enabled: !!user?.id,
+    staleTime: 0,
+    refetchInterval: 15_000,
+    retry: false,
+  });
   const isMaster = roles?.includes('super_admin' as any) ?? false;
 
   const { data: permissions = [], isLoading: permsLoading } = useQuery({
@@ -130,6 +139,7 @@ export function useAdminPermissions(): AdminPermissionsResult {
   const isAffiliateOnly = !!linkedAffiliateId && !isMaster && !hasFullAccess;
 
   const hasScreenAccess = (key: string) => {
+    if (key === "admin_proposta") return proposalAllowed;
     if (isMaster) return true;
     // Afiliado-only: UMA tela, e nada mais. Checado ANTES do vendedor e do
     // pool de permissões porque é o perfil mais restrito do painel.

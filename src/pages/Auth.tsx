@@ -1,3 +1,4 @@
+import { proposalLoginDestination } from "@/lib/proposalAccess";
 import { useState, useRef, useEffect, useMemo, type ReactNode } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -219,7 +220,7 @@ export default function Auth() {
       const checkAndRedirect = async () => {
         try {
           const destination = await resolvePostLoginRedirect(user.id);
-          navigate(destination, { replace: true });
+          navigate(proposalLoginDestination(destination), { replace: true });
         } catch (error) {
           console.error('[Auth] session restore bootstrap failed:', error);
           // Estado de role/tenant desconhecido falha fechado. A pessoa volta a
@@ -312,7 +313,7 @@ export default function Auth() {
         description: t.toastPendingPaymentDesc,
       });
     }
-    navigate(destination);
+    navigate(proposalLoginDestination(destination));
     loginInProgressRef.current = false;
   };
 

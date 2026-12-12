@@ -1,3 +1,4 @@
+import { proposalLoginDestination } from "@/lib/proposalAccess";
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
@@ -70,7 +71,7 @@ export default function AuthCallback() {
         // espelha o destino do completeLogin do login email/senha.
         const { destination } = await bootstrapPostLoginSession(user.id);
         trackUsage('login');
-        navigate(destination, { replace: true });
+        navigate(proposalLoginDestination(destination), { replace: true });
       } catch (e) {
         console.error('[AuthCallback] erro inesperado no retorno do Google:', e);
         await bounce(GENERIC_ERROR_MESSAGE);

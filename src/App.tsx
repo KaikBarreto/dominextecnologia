@@ -1,3 +1,4 @@
+import { ProposalAccessGate } from "@/components/proposal/ProposalAccessGate";
 import React from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -843,7 +844,7 @@ const AppRoutes = () => (
     <Route path="/pagar/:code" element={<PublicCheckout />} />
     {/* Autorização pública de assinatura/Pix Automático — SEM auth/PermissionRoute */}
     <Route path="/assinar/:code" element={<PublicSubscriptionCheckout />} />
-    <Route path="/proposta" element={<SubscriptionProtectedRoute><ProposalSimulator /></SubscriptionProtectedRoute>} />
+    <Route path="/proposta" element={<ProposalAccessGate><ProposalSimulator /></ProposalAccessGate>} />
     <Route path="/proposta/:token" element={<ProposalPublic />} />
     {/* Public customer portal */}
     <Route path="/portal/:token" element={<CustomerPortal />} />

@@ -1,3 +1,4 @@
+import { proposalAccessDev } from "./scripts/proposal-access-dev.mjs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
@@ -51,6 +52,7 @@ export default defineConfig(({ mode }) => ({
     },
   },
   plugins: [
+    proposalAccessDev(),
     react(),
     mode === "development" && componentTagger(),
     VitePWA({
@@ -95,6 +97,8 @@ export default defineConfig(({ mode }) => ({
         ],
         navigateFallback: "/",
         navigateFallbackDenylist: [
+          /^\/proposta\/?$/,
+          /^\/api\/proposal-access$/,
           /^\/~oauth/,
           ...PAGINAS_ESTATICAS.map((pasta) => new RegExp(`^/${pasta}`)),
         ],
