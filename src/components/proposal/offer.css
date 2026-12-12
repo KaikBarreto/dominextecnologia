@@ -108,7 +108,8 @@
 .offer-module-art-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;list-style:none;margin:0;padding:0}
 .offer-module-art-flow li{position:relative;min-width:0;padding-top:15px;border-top:1px solid #ffffff38}
 .offer-module-art-flow li>span{font-size:9px;color:#bad1c3;display:block;margin-bottom:9px}
-.offer-module-art-flow strong{font-size:12px;line-height:1.35;font-weight:500;display:block;text-wrap:pretty}
+.offer-module-art-flow strong{font-size:13px;line-height:1.35;font-weight:600;display:block;text-wrap:pretty}
+.offer-module-art-flow small{display:block;font-size:11px;line-height:1.45;font-weight:400;color:#a9c6b6;margin-top:5px;text-wrap:pretty}
 .offer-module-art-flow li>svg{position:absolute;right:-15px;top:27px;width:12px;height:12px;color:#b9d9c6}
 .offer-module-art figcaption{font-size:9px;color:#a5beb1;margin-top:30px}
 .offer-module-results .offer-kicker{margin-top:0!important}
@@ -152,7 +153,8 @@
 .offer-module-art{padding:20px}
 .offer-module-art-title{margin-top:30px}
 .offer-module-art-flow{gap:14px}
-.offer-module-art-flow strong{font-size:11px}
+.offer-module-art-flow strong{font-size:12px}
+.offer-module-art-flow small{font-size:10px}
 .offer-module-art-top>span:last-child{font-size:7px}
 .offer-section-title{align-items:flex-start}
 .offer-section-title>span{font-size:13px}

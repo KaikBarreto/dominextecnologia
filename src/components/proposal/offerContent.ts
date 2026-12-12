@@ -11,10 +11,11 @@ const PRESENTATIONS: Record<string, ModulePresentation> = {
       "Mantenha o histórico do cliente acessível."
     ],
     "example": "O técnico recebe a ordem, registra o atendimento e a equipe acompanha as informações do serviço no mesmo fluxo.",
+    "art": { "lead": "Ordens de serviço e agenda.", "strong": "Cada atendimento sob controle." },
     "workflow": [
-      "Agende o serviço",
-      "Acompanhe a execução",
-      "Consulte o histórico"
+      { "title": "Receba o chamado", "detail": "Cliente, serviço e data viram uma ordem." },
+      { "title": "Mande para o técnico", "detail": "A equipe sabe onde e quando atender." },
+      { "title": "Acompanhe até finalizar", "detail": "Tudo registrado no histórico do cliente." }
     ]
   },
   "sistema-de-orcamentos": {
@@ -25,10 +26,11 @@ const PRESENTATIONS: Record<string, ModulePresentation> = {
       "Mantenha o contexto da negociação disponível."
     ],
     "example": "Prepare um orçamento com os serviços previstos e consulte os valores antes de apresentar a proposta ao cliente.",
+    "art": { "lead": "Orçamento rápido e profissional.", "strong": "Do pedido à proposta enviada." },
     "workflow": [
-      "Defina os serviços",
-      "Organize os valores",
-      "Apresente a proposta"
+      { "title": "Monte o orçamento", "detail": "Serviços, peças e valores no lugar." },
+      { "title": "Envie para o cliente", "detail": "Proposta clara, com a sua marca." },
+      { "title": "Negocie com base", "detail": "Custos e margens sempre à vista." }
     ]
   },
   "sistema-crm": {
@@ -39,10 +41,11 @@ const PRESENTATIONS: Record<string, ModulePresentation> = {
       "Mantenha valores e contexto da oportunidade acessíveis."
     ],
     "example": "Uma solicitação vira oportunidade e avança pelas etapas do funil até a decisão do cliente.",
+    "art": { "lead": "Nenhuma negociação esquecida.", "strong": "Seu funil de vendas sempre à vista." },
     "workflow": [
-      "Registre o interesse",
-      "Conduza a negociação",
-      "Acompanhe o fechamento"
+      { "title": "Anote o contato", "detail": "Quem é, o que quer e quanto vale." },
+      { "title": "Avance etapa por etapa", "detail": "Cada negociação no estágio certo do funil." },
+      { "title": "Feche com o histórico na mão", "detail": "Toda a conversa registrada no mesmo lugar." }
     ]
   },
   "gestao-de-contratos": {
@@ -53,10 +56,11 @@ const PRESENTATIONS: Record<string, ModulePresentation> = {
       "Consulte o histórico do relacionamento."
     ],
     "example": "Um contrato de manutenção reúne o que foi combinado e ajuda a organizar os serviços previstos para o cliente.",
+    "art": { "lead": "Serviços recorrentes em dia.", "strong": "Contratos e visitas sob controle." },
     "workflow": [
-      "Organize o contrato",
-      "Planeje as visitas",
-      "Acompanhe os serviços"
+      { "title": "Cadastre o contrato", "detail": "O que foi combinado e a vigência." },
+      { "title": "Programe as visitas", "detail": "Atendimentos previstos já na agenda." },
+      { "title": "Acompanhe o relacionamento", "detail": "Histórico completo de cada cliente." }
     ]
   },
   "sistema-pmoc": {
@@ -67,10 +71,11 @@ const PRESENTATIONS: Record<string, ModulePresentation> = {
       "Mantenha a documentação acessível para consulta."
     ],
     "example": "Na manutenção de um equipamento, o técnico registra a execução e a empresa mantém o histórico vinculado ao atendimento.",
+    "art": { "lead": "PMOC sem papelada.", "strong": "Manutenção e documentos em dia." },
     "workflow": [
-      "Cadastre os equipamentos",
-      "Organize a manutenção",
-      "Consulte os registros"
+      { "title": "Cadastre os equipamentos", "detail": "Cada aparelho com sua rotina." },
+      { "title": "Registre as manutenções", "detail": "O técnico marca a execução na visita." },
+      { "title": "Documentação pronta", "detail": "Histórico acessível quando precisar." }
     ]
   },
   "portal-do-cliente": {
@@ -81,10 +86,11 @@ const PRESENTATIONS: Record<string, ModulePresentation> = {
       "Centralize o que foi registrado no atendimento."
     ],
     "example": "O cliente acessa o portal para acompanhar as informações disponibilizadas pela sua empresa sobre os serviços.",
+    "art": { "lead": "Seu cliente acompanha sozinho.", "strong": "Um portal com as informações dele." },
     "workflow": [
-      "Libere o acesso",
-      "Disponibilize informações",
-      "Facilite o acompanhamento"
+      { "title": "Você libera o acesso", "detail": "Cada cliente com seu login." },
+      { "title": "Ele acompanha pela internet", "detail": "Serviços e informações quando quiser." },
+      { "title": "Menos mensagens para a equipe", "detail": "As dúvidas comuns se resolvem no portal." }
     ]
   },
   "controle-de-estoque": {
@@ -95,10 +101,11 @@ const PRESENTATIONS: Record<string, ModulePresentation> = {
       "Conecte materiais à rotina da empresa."
     ],
     "example": "Antes de um atendimento, confira a disponibilidade do material e registre a movimentação para manter o saldo atualizado.",
+    "art": { "lead": "Peças e materiais contados.", "strong": "Saiba o que tem antes de prometer." },
     "workflow": [
-      "Cadastre os produtos",
-      "Registre movimentações",
-      "Confira o saldo"
+      { "title": "Cadastre os produtos", "detail": "Peças e materiais da sua operação." },
+      { "title": "Registre entradas e saídas", "detail": "O saldo atualiza a cada movimento." },
+      { "title": "Confira antes do serviço", "detail": "Sem surpresa na hora do atendimento." }
     ]
   },
   "pdv-e-loja": {
@@ -109,10 +116,11 @@ const PRESENTATIONS: Record<string, ModulePresentation> = {
       "Mantenha as saídas de produtos organizadas."
     ],
     "example": "Uma venda registrada no balcão reúne os itens e o pagamento para a equipe acompanhar a operação da loja.",
+    "art": { "lead": "Venda de balcão organizada.", "strong": "Caixa e estoque no mesmo fluxo." },
     "workflow": [
-      "Atenda no balcão",
-      "Registre a venda",
-      "Acompanhe caixa e estoque"
+      { "title": "Atenda no balcão", "detail": "Itens e pagamento em poucos cliques." },
+      { "title": "O sistema baixa o estoque", "detail": "Saídas registradas na hora." },
+      { "title": "Confira o caixa do dia", "detail": "Quanto entrou e o que foi vendido." }
     ]
   },
   "controle-financeiro": {
@@ -123,10 +131,11 @@ const PRESENTATIONS: Record<string, ModulePresentation> = {
       "Consulte os números da operação sem controles soltos."
     ],
     "example": "Ao receber um serviço, registre a baixa e acompanhe o que ainda está em aberto no financeiro.",
+    "art": { "lead": "O dinheiro sob controle.", "strong": "Entradas, saídas e pendências claras." },
     "workflow": [
-      "Organize as contas",
-      "Registre os pagamentos",
-      "Acompanhe o financeiro"
+      { "title": "Organize as contas", "detail": "A pagar e a receber no sistema." },
+      { "title": "Registre os pagamentos", "detail": "Baixas na hora em que acontecem." },
+      { "title": "Veja o que está em aberto", "detail": "Sem controles soltos em papel." }
     ]
   },
   "cobrancas-automaticas": {
@@ -137,10 +146,11 @@ const PRESENTATIONS: Record<string, ModulePresentation> = {
       "Acompanhe a situação dos recebimentos."
     ],
     "example": "Após um serviço, gere a cobrança e acompanhe a situação do pagamento no mesmo ambiente.",
+    "art": { "lead": "Cobrança sem constrangimento.", "strong": "Do serviço feito ao pagamento." },
     "workflow": [
-      "Crie a cobrança",
-      "Disponibilize o pagamento",
-      "Acompanhe o recebimento"
+      { "title": "Gere a cobrança", "detail": "Pix, boleto ou cartão para o cliente." },
+      { "title": "O cliente paga como preferir", "detail": "Link de pagamento direto para ele." },
+      { "title": "Acompanhe o recebimento", "detail": "A situação de cada cobrança à vista." }
     ]
   },
   "integracao-whatsapp": {
@@ -151,10 +161,11 @@ const PRESENTATIONS: Record<string, ModulePresentation> = {
       "Dê continuidade ao atendimento com mais contexto."
     ],
     "example": "Uma atualização do atendimento pode gerar um aviso configurado para manter o cliente informado pelo WhatsApp.",
+    "art": { "lead": "Cliente informado sem esforço.", "strong": "Avisos automáticos pelo WhatsApp." },
     "workflow": [
-      "Configure os avisos",
-      "Conecte os acontecimentos",
-      "Informe o cliente"
+      { "title": "Configure os avisos", "detail": "Uma vez só, do seu jeito." },
+      { "title": "O sistema envia sozinho", "detail": "A cada atualização do atendimento." },
+      { "title": "Cliente tranquilo", "detail": "Menos mensagens repetidas para a equipe." }
     ]
   },
   "emissao-de-nota-fiscal": {
@@ -165,10 +176,11 @@ const PRESENTATIONS: Record<string, ModulePresentation> = {
       "Consulte os documentos fiscais emitidos."
     ],
     "example": "Depois do serviço, utilize as informações da operação para preparar a emissão e manter o documento disponível.",
+    "art": { "lead": "Nota fiscal sem dor de cabeça.", "strong": "Emitida direto do serviço." },
     "workflow": [
-      "Confira a operação",
-      "Prepare a emissão",
-      "Consulte o documento"
+      { "title": "Finalize o serviço", "detail": "Os dados já ficam prontos para a nota." },
+      { "title": "Emita em poucos cliques", "detail": "Sem redigitar as informações." },
+      { "title": "Tudo guardado no lugar", "detail": "Fácil de achar quando o contador pedir." }
     ]
   },
   "ponto-e-folha": {
@@ -179,10 +191,11 @@ const PRESENTATIONS: Record<string, ModulePresentation> = {
       "Organize as informações da rotina de RH."
     ],
     "example": "No fechamento do período, a gestão consulta os registros da jornada para conferir as informações da equipe.",
+    "art": { "lead": "Ponto, vales e acertos.", "strong": "A equipe em ordem, sem caderninho." },
     "workflow": [
-      "Organize a equipe",
-      "Acompanhe a jornada",
-      "Confira os registros"
+      { "title": "Marque o ponto do dia", "detail": "Entradas, saídas e faltas de cada um." },
+      { "title": "Acompanhe a jornada", "detail": "Registros no nome de cada funcionário." },
+      { "title": "Feche o período sem surpresa", "detail": "As informações prontas para o acerto." }
     ]
   },
   "area-do-tecnico": {
@@ -193,10 +206,11 @@ const PRESENTATIONS: Record<string, ModulePresentation> = {
       "Mantenha o histórico disponível para a equipe."
     ],
     "example": "O técnico consulta o atendimento no celular e reúne os registros do serviço para a empresa acompanhar a execução.",
+    "art": { "lead": "O atendimento no bolso do técnico.", "strong": "Tudo pelo celular, em campo." },
     "workflow": [
-      "Receba o atendimento",
-      "Registre em campo",
-      "Conecte a equipe"
+      { "title": "O técnico recebe o serviço", "detail": "Cliente, endereço e detalhes no celular." },
+      { "title": "Registra na hora", "detail": "Fotos, checklists e observações." },
+      { "title": "A empresa acompanha", "detail": "A execução visível para quem coordena." }
     ]
   },
   "white_label": {
@@ -207,10 +221,11 @@ const PRESENTATIONS: Record<string, ModulePresentation> = {
       "Reforce sua identidade nos ambientes personalizados."
     ],
     "example": "Seu cliente e sua equipe encontram a identidade visual da sua empresa nos ambientes que recebem a personalização.",
+    "art": { "lead": "O sistema com a sua cara.", "strong": "Seu logo e suas cores em cada tela." },
     "workflow": [
-      "Defina sua identidade",
-      "Personalize a experiência",
-      "Apresente sua marca"
+      { "title": "Envie seu logo e suas cores", "detail": "Nossa equipe aplica a identidade." },
+      { "title": "O sistema veste a sua marca", "detail": "Telas e documentos personalizados." },
+      { "title": "Sua marca todos os dias", "detail": "Equipe e clientes veem a sua empresa." }
     ]
   },
   "video_questions": {
@@ -221,10 +236,11 @@ const PRESENTATIONS: Record<string, ModulePresentation> = {
       "Mantenha a referência disponível durante a execução."
     ],
     "example": "Uma etapa do checklist contém uma orientação em vídeo para o técnico consultar enquanto executa o atendimento.",
+    "art": { "lead": "Explique uma vez, em vídeo.", "strong": "A orientação fica no checklist." },
     "workflow": [
-      "Prepare a orientação",
-      "Inclua no checklist",
-      "Apoie a execução"
+      { "title": "Grave a orientação", "detail": "Mostre como a etapa deve ser feita." },
+      { "title": "Inclua no checklist", "detail": "O vídeo fica na etapa certa do serviço." },
+      { "title": "O técnico consulta na hora", "detail": "Menos dúvida durante a execução." }
     ]
   }
 };
@@ -237,10 +253,11 @@ Object.assign(PRESENTATIONS, {
       "Mantenha o histórico dos serviços disponível."
     ],
     "example": "Ao receber uma solicitação, registre a ordem de serviço e programe o atendimento na agenda da equipe.",
+    "art": { "lead": "Agenda e ordens de serviço.", "strong": "O dia da equipe organizado." },
     "workflow": [
-      "Receba a solicitação",
-      "Agende a equipe",
-      "Acompanhe o serviço"
+      { "title": "Receba a solicitação", "detail": "O pedido vira ordem de serviço." },
+      { "title": "Agende a equipe", "detail": "Cada técnico sabe o seu roteiro." },
+      { "title": "Acompanhe o serviço", "detail": "Do agendamento à conclusão." }
     ]
   },
   "core:services:1": {
@@ -251,10 +268,11 @@ Object.assign(PRESENTATIONS, {
       "Disponibilize as informações para quem executa o trabalho."
     ],
     "example": "O técnico consulta os dados do cliente e do equipamento para preparar o atendimento e registrar o serviço realizado.",
+    "art": { "lead": "Clientes e equipamentos.", "strong": "Tudo sobre o atendimento à mão." },
     "workflow": [
-      "Cadastre o cliente",
-      "Vincule o equipamento",
-      "Registre o atendimento"
+      { "title": "Cadastre o cliente", "detail": "Contatos e endereços organizados." },
+      { "title": "Vincule o equipamento", "detail": "O histórico de cada aparelho." },
+      { "title": "Registre o atendimento", "detail": "A próxima visita já tem contexto." }
     ]
   },
   "core:services:2": {
@@ -265,10 +283,11 @@ Object.assign(PRESENTATIONS, {
       "Organize os recebimentos e pagamentos."
     ],
     "example": "Prepare um orçamento com as peças e os serviços necessários, consulte o estoque e acompanhe a parte financeira.",
+    "art": { "lead": "Orçamento, estoque e financeiro.", "strong": "Da proposta ao recebimento." },
     "workflow": [
-      "Prepare o orçamento",
-      "Confira os materiais",
-      "Acompanhe o financeiro"
+      { "title": "Prepare o orçamento", "detail": "Peças e serviços com valores." },
+      { "title": "Confira os materiais", "detail": "Estoque atualizado antes do serviço." },
+      { "title": "Acompanhe o financeiro", "detail": "Recebimentos e pagamentos em dia." }
     ]
   },
   "core:services:3": {
@@ -279,10 +298,11 @@ Object.assign(PRESENTATIONS, {
       "Concentre a comunicação sobre o serviço."
     ],
     "example": "Enquanto o cliente acompanha as informações pelo portal, o técnico consulta os atendimentos na sua área.",
+    "art": { "lead": "Cliente e equipe conectados.", "strong": "Cada etapa acompanhada." },
     "workflow": [
-      "Compartilhe o acesso",
-      "Execute o atendimento",
-      "Acompanhe a evolução"
+      { "title": "Compartilhe o acesso", "detail": "O cliente acompanha pelo portal." },
+      { "title": "Execute o atendimento", "detail": "O técnico registra pela área dele." },
+      { "title": "Acompanhe a evolução", "detail": "A comunicação concentrada no serviço." }
     ]
   }
 });
@@ -308,7 +328,12 @@ export function getModulePresentation(key: string, name: string, description?: s
   headline: `${name} conectado à sua operação.`,
   outcomes: [description || "Amplie sua configuração com este recurso integrado.", "Mantenha as informações disponíveis para a sua equipe.", "Consulte os detalhes do recurso com seu consultor."],
   example: `Conheça as possibilidades de ${name} para a rotina da sua empresa e confirme o uso que faz sentido para sua operação.`,
-  workflow: ["Configure o recurso", "Conecte à sua rotina", "Acompanhe a operação"],
+  art: { lead: "Mais um recurso do seu plano.", strong: "Integrado ao restante do sistema." },
+  workflow: [
+    { title: "Ative o recurso", detail: "Com o apoio do nosso time." },
+    { title: "Use na sua rotina", detail: "Junto do que você já faz no sistema." },
+    { title: "Acompanhe os resultados", detail: "As informações ficam sempre à mão." },
+  ],
  };
 }
 
