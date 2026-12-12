@@ -26,6 +26,8 @@ import { localizedSegmentModuleRoutes } from "@/utils/localizedMarketingRoutes";
 import { useToast } from "@/hooks/use-toast";
 import { SubscriptionGate } from "@/components/SubscriptionGate";
 import { OverlayCoordinatorProvider } from "@/contexts/OverlayCoordinatorContext";
+import { FiscalExportProvider } from "@/contexts/FiscalExportContext";
+import { FiscalExportProgressBar } from "@/components/fiscal/export/FiscalExportProgressBar";
 
 class ErrorBoundary extends React.Component<
   { children: React.ReactNode },
@@ -1095,9 +1097,12 @@ const App = () => (
               <UsageTracker />
               <SwipeBackProvider>
                 <OverlayCoordinatorProvider>
+                  <FiscalExportProvider>
                   <TermsOfServiceWrapper>
                   <AppRoutes />
                   </TermsOfServiceWrapper>
+                  <FiscalExportProgressBar />
+                  </FiscalExportProvider>
                 </OverlayCoordinatorProvider>
               </SwipeBackProvider>
             </AppLocaleProvider>

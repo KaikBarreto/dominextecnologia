@@ -60,6 +60,7 @@ import { useNfseEmissionsPaged } from '@/hooks/useNfseEmissionsPaged';
 import { useNfseEmission } from '@/hooks/useNfseEmission';
 import { useNfse } from '@/hooks/useNfse';
 import { invokeNfse, nfseOrientationDescription } from '@/utils/nfseEdge';
+import { downloadNfseXmlFile } from '@/utils/fiscalExport/nfseXml';
 import { cpfCnpjMask } from '@/utils/masks';
 import { formatMoney, formatDate, formatNumber } from '@/lib/format';
 import { useAppLocaleContext } from '@/contexts/AppLocaleContext';
@@ -443,18 +444,30 @@ export function NfseListTab({ canEmit, dateStart, dateEnd }: NfseListTabProps) {
 
   // ─── Ação: Download XML ───────────────────────────────────────────────────
 
-  const handleDownloadXml = (row: NfseListRow) => {
-    if (!row.xml_url) {
-      toast.error(tList.xmlUnavailable);
+  const [xmlLoadingId, setXmlLoadingId] = useState<string | null>(null);
+  const handleDownloadXml = async (row: NfseListRow) => {
+    // Documento fiscal se BAIXA, não se abre em aba nova.
+    if (row.xml_url) {
+      const a = document.createElement('a');
+      a.href = row.xml_url;
+      a.download = `NFSe-${row.numero_nfse ?? row.id.slice(0, 8)}.xml`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
       return;
     }
-    // Documento fiscal se BAIXA, não se abre em aba nova.
-    const a = document.createElement('a');
-    a.href = row.xml_url;
-    a.download = `NFSe-${row.numero_nfse ?? row.id.slice(0, 8)}.xml`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    // Emissão direta no padrão nacional não gera link: o XML fica guardado com
+    // a nota (ou no histórico dela, nas mais antigas) e é baixado daqui.
+    if (xmlLoadingId) return;
+    setXmlLoadingId(row.id);
+    try {
+      const found = await downloadNfseXmlFile(row);
+      if (!found) toast.error(tList.xmlUnavailable);
+    } catch {
+      toast.error(tList.xmlUnavailable);
+    } finally {
+      setXmlLoadingId(null);
+    }
   };
 
   // ─── Detalhe (NfseDetailModal) ─────────────────────────────────────────────
@@ -498,7 +511,9 @@ export function NfseListTab({ canEmit, dateStart, dateEnd }: NfseListTabProps) {
     // `pdf_url` (que o motor próprio nunca preenche). Cancelada também tem
     // direito ao documento: ele existiu, tem número e chave.
     const canDownloadPdf = isAuthorized || isCancelPending || isCancelled;
-    const canDownloadXml = (isAuthorized || isCancelPending || isCancelled) && !!row.xml_url;
+    // Igual ao PDF: o XML existe para toda nota que chegou a ser autorizada,
+    // com ou sem link (`xml_url` só vem de emissões antigas por terceiros).
+    const canDownloadXml = isAuthorized || isCancelPending || isCancelled;
     const canHistory = !isDraft;
     const canCancelRow = canEmit && (isAuthorized || isPending);
     // Excluir o próprio rascunho NÃO exige habilitação de emissão.
@@ -560,9 +575,12 @@ export function NfseListTab({ canEmit, dateStart, dateEnd }: NfseListTabProps) {
         {canDownloadXml && (
           <DropdownMenuItem
             onClick={() => handleDownloadXml(row)}
+            disabled={xmlLoadingId === row.id}
             className="gap-2 focus:bg-primary focus:text-primary-foreground"
           >
-            <FileCode className="h-4 w-4" />
+            {xmlLoadingId === row.id
+              ? <Loader2 className="h-4 w-4 animate-spin" />
+              : <FileCode className="h-4 w-4" />}
             {t.actions.downloadXml}
           </DropdownMenuItem>
         )}

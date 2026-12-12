@@ -19,6 +19,7 @@ import { getNfseEngine } from "../nfse-provider.ts";
 import type { NfseProviderCtx } from "../nfse-provider.ts";
 import { NFSE_STATUS } from "../nfse-status.ts";
 import { clean, logId, providerErrorResponse } from "./common.ts";
+import { guardarXmlFiscal } from "./xml-custody.ts";
 import { fiscalContextForEmission } from "./environment.ts";
 import {
   FiscalConfigError,
@@ -190,6 +191,17 @@ export async function handleNfseStatus(req: Request): Promise<Response> {
         },
         500,
       );
+    }
+
+    // ---- Guarda do documento fiscal (best-effort; nunca derruba a consulta).
+    if (
+      [
+        NFSE_STATUS.AUTORIZADA,
+        NFSE_STATUS.CANCELAMENTO_PENDENTE,
+        NFSE_STATUS.CANCELADA,
+      ].includes(newStatus as any)
+    ) {
+      await guardarXmlFiscal(supabase, companyId, emission.id, resultado.xml, TAG);
     }
 
     // ---- Evento de auditoria.

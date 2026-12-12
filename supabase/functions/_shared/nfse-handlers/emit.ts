@@ -106,6 +106,7 @@ import {
   withoutColumn,
 } from "./common.ts";
 import type { PessoaAvulsa } from "./common.ts";
+import { guardarXmlFiscal } from "./xml-custody.ts";
 import {
   normalizeFiscalEnvironment,
   scopeNfseIdempotencyKey,
@@ -2081,6 +2082,12 @@ export async function emitirNfseAutorizada(
         },
         500,
       );
+    }
+
+    // ---- Guarda do documento fiscal (best-effort; a nota já foi autorizada,
+    // falha aqui só gera log e o XML continua no evento abaixo).
+    if (status === NFSE_STATUS.AUTORIZADA) {
+      await guardarXmlFiscal(supabase, companyId, emission.id, resultado.xml, TAG);
     }
 
     // ---- Evento de auditoria.

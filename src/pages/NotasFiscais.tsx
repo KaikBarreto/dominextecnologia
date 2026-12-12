@@ -50,6 +50,8 @@ import { AutoEmissoesTab } from '@/components/fiscal/AutoEmissoesTab';
 import { GoodsFiscalTab } from '@/components/fiscal/goods/GoodsFiscalTab';
 import { FiscalInventoryWorkspace } from '@/components/fiscal/inventory/FiscalInventoryWorkspace';
 import { FiscalCertificateExpirationBanner } from '@/components/fiscal/FiscalCertificateExpirationBanner';
+import { FiscalActionsMenu } from '@/components/fiscal/export/FiscalActionsMenu';
+import { FiscalExportDialog } from '@/components/fiscal/export/FiscalExportDialog';
 import type { FiscalSettingsSection } from '@/pages/FiscalSettings';
 import {
   FiscalOperationGuide,
@@ -119,6 +121,7 @@ export default function NotasFiscais() {
   const [selected, setSelected] = useState<NfseEmission | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailAction, setDetailAction] = useState<NfseDetailAction | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
   const openFiscalSettings = (section: FiscalSettingsSection = 'certificado') => {
     navigate(`/notas-fiscais/configuracoes?tab=${section}`);
   };
@@ -270,18 +273,14 @@ export default function NotasFiscais() {
     />
   );
 
-  // Configuração fiscal segue o padrão EcoSistema: página inteira com abas
-  // horizontais e deep-link direto para cada seção.
-  const configButton = (
-    <Button
-      variant="outline"
-      className="gap-2"
-      aria-label={t.actions.fiscalSettings}
-      onClick={() => openFiscalSettings()}
-    >
-      <Settings className="h-4 w-4" />
-      <span className="hidden sm:inline">{t.actions.fiscalSettings}</span>
-    </Button>
+  // Ações secundárias da tela reunidas num botão só (padrão do menu "Ações" de
+  // Clientes e Fornecedores da EcoSistema): exportação contábil e configuração
+  // fiscal, que segue como página inteira com deep-link para cada seção.
+  const actionsMenu = (
+    <FiscalActionsMenu
+      onExport={() => setExportOpen(true)}
+      onOpenSettings={() => openFiscalSettings()}
+    />
   );
 
   // Ação principal (Nova Nota) — botão normal no desktop, ao lado de
@@ -389,7 +388,7 @@ export default function NotasFiscais() {
                 três botões o header quebrava em duas fileiras e sobrava um
                 buraco antes do conteúdo. */}
             {!isMobile && periodFilter}
-            {configButton}
+            {actionsMenu}
             {!isMobile && tab === 'nfse' && novaNotaButton}
           </>
         }
@@ -458,6 +457,7 @@ export default function NotasFiscais() {
           refetchRecent();
         }}
       />
+      <FiscalExportDialog open={exportOpen} onOpenChange={setExportOpen} />
       <NfseDetailModal
         emission={selected}
         open={detailOpen}

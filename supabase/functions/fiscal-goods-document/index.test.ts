@@ -519,3 +519,50 @@ Deno.test('NF-e por emitente adicional usa CNPJ/identidade próprios e reserva a
   assert(paths.some(p=>p.startsWith('GET:')&&p.includes('nfe_series')));
  }finally{globalThis.fetch=originalFetch;}
 });
+
+// ── XML do evento de cancelamento (exportação contábil) ─────────────────────
+function withCancellationEvents(events:unknown[]){
+ const baseFetch=globalThis.fetch;
+ globalThis.fetch=(async(input,init)=>{
+  const url=routeUrl(input);
+  if(url.pathname.startsWith('/storage/v1/object/sign/fiscal-artifacts/'))return json({signedURL:url.pathname.replace('/storage/v1','')+'?token=fictitious-test-only'});
+  if(/\/(nfe|nfce)_events$/.test(url.pathname)&&(init?.method??'GET')==='GET'&&url.searchParams.get('event_type')==='eq.cancellation_result'){
+   assertEquals(url.searchParams.get('company_id'),`eq.${company}`);assertEquals(url.searchParams.get('document_id'),`eq.${doc}`);
+   return json(events);
+  }
+  return baseFetch(input,init);
+ })as typeof fetch;
+}
+Deno.test('XML do cancelamento homologado é liberado só para nota cancelada e pelo prefixo do documento',async()=>{
+ setup();existingStatus='cancelled';
+ withCancellationEvents([{payload:{processedPath:`${company}/65/${doc}/events/op-1/hash/cancelamento-processado.xml`}}]);
+ try{
+  const response=await handler(request({model:65,documentId:doc,action:'artifact',kind:'cancel_xml'}));assertEquals(response.status,200);
+  const result=await response.json();assert(String(result.url).includes(`${company}/65/${doc}/events/op-1/hash/cancelamento-processado.xml`));assertEquals(result.expiresIn,300);
+ }finally{globalThis.fetch=originalFetch;}
+});
+Deno.test('XML do cancelamento com caminho de outra empresa ou fora de events não ganha URL assinada',async()=>{
+ for(const processedPath of [`other-company/65/${doc}/events/op-1/cancelamento-processado.xml`,`${company}/65/${doc}/artifacts/hash/processado.xml`,`${company}/65/${doc}/events/../../other/cancelamento.xml`,null]){
+  setup();existingStatus='cancelled';withCancellationEvents([{payload:{processedPath}}]);
+  try{
+   const response=await handler(request({model:65,documentId:doc,action:'artifact',kind:'cancel_xml'}));assertEquals(response.status,404);
+   assertEquals((await response.json()).error,'artifact_not_found');assert(!paths.some(p=>p.includes('/storage/v1/object/sign/')));
+  }finally{globalThis.fetch=originalFetch;}
+ }
+});
+Deno.test('nota ainda não cancelada não entrega XML de cancelamento',async()=>{
+ setup();existingStatus='authorized';
+ withCancellationEvents([{payload:{processedPath:`${company}/65/${doc}/events/op-1/hash/cancelamento-processado.xml`}}]);
+ try{
+  const response=await handler(request({model:65,documentId:doc,action:'artifact',kind:'cancel_xml'}));assertEquals(response.status,404);
+  assertEquals((await response.json()).error,'artifact_not_found');
+ }finally{globalThis.fetch=originalFetch;}
+});
+Deno.test('XML do cancelamento respeita a custódia da origem da nota',async()=>{
+ setup();existingStatus='cancelled';sourceAllowed=false;
+ withCancellationEvents([{payload:{processedPath:`${company}/65/${doc}/events/op-1/hash/cancelamento-processado.xml`}}]);
+ try{
+  const response=await handler(request({model:65,documentId:doc,action:'artifact',kind:'cancel_xml'}));assertEquals(response.status,403);
+  assert(!paths.some(p=>p.includes('_events')));
+ }finally{globalThis.fetch=originalFetch;}
+});

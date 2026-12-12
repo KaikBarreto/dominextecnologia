@@ -37,6 +37,7 @@ import {
 import { NfseStatusBadge, isNfseTerminal } from './nfseStatus';
 import { avulsoNome } from './nfseRow';
 import { nfseOrientationDescription } from '@/utils/nfseEdge';
+import { downloadNfseXmlFile } from '@/utils/fiscalExport/nfseXml';
 import { resolveNfseDisplayStatus } from '@/lib/fiscal/nfseStatusTruth';
 
 /** Ação que pode ser auto-disparada ao abrir (vinda do menu da linha/card). */
@@ -103,6 +104,7 @@ export function NfseDetailModal({ emission: emissionProp, open, onOpenChange, in
   const [cancelMotivo, setCancelMotivo] = useState('');
   // Viewer dedicado: NUNCA abre PDF/XML em nova aba.
   const [viewer, setViewer] = useState<{ url: string; kind: 'pdf' | 'xml' } | null>(null);
+  const [xmlLoading, setXmlLoading] = useState(false);
 
   const [didInitial, setDidInitial] = useState(false);
 
@@ -143,6 +145,22 @@ export function NfseDetailModal({ emission: emissionProp, open, onOpenChange, in
   if (!emission) return null;
 
   const canCancel = emission.status === 'autorizada';
+  // Nota que chegou a ser autorizada tem XML mesmo sem link: ele fica guardado
+  // com a nota e é baixado direto (emissão direta no padrão nacional).
+  const canDownloadStoredXml =
+    !emission.xml_url && ['autorizada', 'cancelamento_pendente', 'cancelada'].includes(emission.status);
+  const handleDownloadStoredXml = async () => {
+    if (xmlLoading) return;
+    setXmlLoading(true);
+    try {
+      const found = await downloadNfseXmlFile(emission);
+      if (!found) toast.error(t.list.xmlUnavailable);
+    } catch {
+      toast.error(t.list.xmlUnavailable);
+    } finally {
+      setXmlLoading(false);
+    }
+  };
 
   /** Mínimo exigido pelo layout nacional da NFS-e (15 a 255 caracteres). */
   const MOTIVO_MIN = 15;
@@ -284,7 +302,7 @@ export function NfseDetailModal({ emission: emissionProp, open, onOpenChange, in
           )}
 
           {/* Documentos (viewer dedicado) */}
-          {(emission.pdf_url || emission.xml_url) && (
+          {(emission.pdf_url || emission.xml_url || canDownloadStoredXml) && (
             <div className="flex flex-wrap gap-2">
               {emission.pdf_url && (
                 <Button
@@ -304,6 +322,17 @@ export function NfseDetailModal({ emission: emissionProp, open, onOpenChange, in
                   onClick={() => setViewer({ url: emission.xml_url!, kind: 'xml' })}
                 >
                   <FileCode className="h-4 w-4" /> {t.detail.viewXml}
+                </Button>
+              )}
+              {canDownloadStoredXml && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2"
+                  disabled={xmlLoading}
+                  onClick={() => void handleDownloadStoredXml()}
+                >
+                  <FileCode className="h-4 w-4" /> {t.actions.downloadXml}
                 </Button>
               )}
             </div>

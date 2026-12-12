@@ -19,6 +19,7 @@ import { getNfseEngine } from "../nfse-provider.ts";
 import type { NfseProviderCtx } from "../nfse-provider.ts";
 import { NFSE_STATUS } from "../nfse-status.ts";
 import { clean, logId, providerErrorResponse } from "./common.ts";
+import { guardarXmlFiscal } from "./xml-custody.ts";
 import { fiscalContextForEmission } from "./environment.ts";
 import {
   FiscalConfigError,
@@ -214,6 +215,9 @@ export async function handleNfseCancel(req: Request): Promise<Response> {
         500,
       );
     }
+
+    // ---- Guarda do XML do evento de cancelamento (best-effort).
+    await guardarXmlFiscal(supabase, companyId, emission.id, resultado.xml, TAG);
 
     // ---- Evento de auditoria (motivo e resposta crua ficam no payload).
     await supabase.from("nfse_events").insert({

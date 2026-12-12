@@ -31,6 +31,28 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.46.0',
+    date: '12 de dezembro de 2026',
+    type: 'minor',
+    changes: [
+      {
+        title: 'Exportação contábil das notas fiscais',
+        category: 'recurso',
+        description: 'Em Notas Fiscais, o botão Ações agora traz a Exportação contábil. Escolha o período, os tipos de nota e a situação, e baixe em um só pacote os XMLs, os PDFs e uma planilha com a relação de tudo, pronto para enviar ao contador.',
+      },
+      {
+        title: 'Configurações fiscais dentro do botão Ações',
+        category: 'melhoria',
+        description: 'O acesso às Configurações fiscais saiu do topo da tela de Notas Fiscais e passou a ficar no botão Ações, junto da exportação contábil.',
+      },
+      {
+        title: 'Baixar XML em todas as notas de serviço',
+        category: 'correcao',
+        description: 'A opção Baixar XML agora aparece em todas as notas de serviço autorizadas ou canceladas, tanto na lista quanto nos detalhes da nota.',
+      },
+    ],
+  },
+  {
     version: '1.45.8',
     date: '12 de dezembro de 2026',
     type: 'patch',

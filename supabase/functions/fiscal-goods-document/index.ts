@@ -1105,6 +1105,22 @@ async function handleDocumentAction(
 
   if (action === "artifact") {
     const kind = text(body.kind);
+    // XML do evento de cancelamento homologado (exportação contábil). Fica em `events/`
+    // e é apontado pelo evento `cancellation_result`; passa pela mesma custódia acima e
+    // pela mesma trava de prefixo da empresa e do documento usada no XML da nota.
+    if (kind === 'cancel_xml') {
+      const cancellation = await auth.supabase.from(events).select('payload')
+        .eq('document_id', documentId).eq('company_id', auth.companyId).eq('event_type', 'cancellation_result')
+        .order('created_at', { ascending: false }).limit(5);
+      const cancelPath = (Array.isArray(cancellation.data) ? cancellation.data : [])
+        .map((entry) => text(object(object(entry).payload).processedPath, 1000))
+        .find((candidate) => candidate.startsWith(`${auth.companyId}/${model}/${documentId}/events/`) && !candidate.split('/').includes('..'));
+      if (row.status !== 'cancelled' || !cancelPath)
+        return jsonResponse({ error: 'artifact_not_found', message: 'XML do cancelamento ainda não está disponível para esta nota.' }, 404);
+      const signedCancel = await auth.supabase.storage.from('fiscal-artifacts').createSignedUrl(cancelPath, 300);
+      if (signedCancel.error || !signedCancel.data?.signedUrl) throw new Error('Não foi possível liberar o arquivo fiscal agora.');
+      return jsonResponse({ ok: true, url: signedCancel.data.signedUrl, expiresIn: 300 }, 200);
+    }
     const documentFiscal = await loadDocumentFiscal(auth, row);
     if (!['xml','pdf'].includes(kind)) return jsonResponse({error:'invalid_action',message:'Escolha XML ou PDF para abrir o arquivo fiscal.'},400);
     const field =
