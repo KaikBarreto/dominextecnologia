@@ -1,7 +1,8 @@
+import { useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useUserCompany } from '@/hooks/useUserCompany';
-import { todayInTz } from '@/lib/timezone';
+import { dateInTz, todayInTz } from '@/lib/timezone';
 import {
   classifyNfseAutoReadiness,
   nfseReadinessMonthStart,
@@ -9,6 +10,7 @@ import {
   type NfseAutoReadinessContract,
   type NfseAutoReadinessSubscription,
   type NfseAutoReadinessTransaction,
+  type NfseAutoTriggerMode,
 } from '@/lib/nfse-auto-readiness';
 
 /**
@@ -194,6 +196,19 @@ export function useNfseAutoJobs() {
  * o produtor não tem o que enfileirar e, portanto, a aba fica vazia sem dizer
  * que falta o valor da nota.
  */
+/** Fuso que o servidor usa para decidir "hoje" e o dia em que a automação ligou. */
+const NFSE_AUTO_SERVER_TZ = 'America/Sao_Paulo';
+/** Mesmos status que o servidor trata como "esta parcela já tem nota". */
+const NFSE_LIVE_STATUSES = [
+  'pendente', 'confirmacao_pendente', 'processando', 'autorizada', 'falhou', 'cancelamento_pendente', 'cancelada',
+];
+const INVOICED_LOOKUP_BATCH = 150;
+
+interface NfseAutoReadinessResult {
+  readiness: ContractNfseAutoReadiness[];
+  invoicedTransactionIds: string[];
+}
+
 export function useNfseAutoReadiness(timezone: string | null | undefined) {
   const { companyId } = useUserCompany();
   const today = todayInTz(timezone);
@@ -202,20 +217,34 @@ export function useNfseAutoReadiness(timezone: string | null | undefined) {
   const readinessQuery = useQuery({
     queryKey: ['nfse-auto-readiness', companyId, monthStart],
     enabled: !!companyId,
-    queryFn: async (): Promise<ContractNfseAutoReadiness[]> => {
+    queryFn: async (): Promise<NfseAutoReadinessResult> => {
       const { data: contracts, error: contractsError } = await supabase
         .from('contracts')
-        .select('id, name')
+        .select('id, name, nfse_auto_trigger, nfse_auto_day, nfse_auto_enabled_at')
         .eq('company_id', companyId!)
         .eq('nfse_auto_enabled', true)
         .order('name', { ascending: true });
 
       if (contractsError) throw contractsError;
-      const enabledContracts = (contracts ?? []) as NfseAutoReadinessContract[];
-      if (enabledContracts.length === 0) return [];
+      const contractRows = (contracts ?? []) as unknown as Array<NfseAutoReadinessContract & {
+        nfse_auto_trigger: string | null;
+        nfse_auto_day: number | null;
+        nfse_auto_enabled_at: string | null;
+      }>;
+      const enabledContracts: NfseAutoReadinessContract[] = contractRows.map(({ id, name }) => ({ id, name }));
+      if (enabledContracts.length === 0) return { readiness: [], invoicedTransactionIds: [] };
+      // Regra de cada contrato, lida do jeito que o servidor lê: o dia em que a
+      // automação ligou é contado no fuso de Brasília, igual à fila.
+      const ruleByContract = new Map(contractRows.map((row) => [row.id, {
+        trigger: (row.nfse_auto_trigger === 'vencimento' || row.nfse_auto_trigger === 'pagamento'
+          ? row.nfse_auto_trigger
+          : 'dia_fixo') as NfseAutoTriggerMode,
+        day: row.nfse_auto_day ?? null,
+        activationDate: row.nfse_auto_enabled_at ? dateInTz(row.nfse_auto_enabled_at, NFSE_AUTO_SERVER_TZ) : today,
+      }]));
 
       const contractIds = enabledContracts.map((contract) => contract.id);
-      const installmentFields = 'id, contract_id, tenant_charge_id, transaction_type, amount, due_date, transaction_date, cancelled_at, parent_transaction_id, category';
+      const installmentFields = 'id, contract_id, tenant_charge_id, transaction_type, amount, due_date, transaction_date, cancelled_at, parent_transaction_id, category, is_paid';
 
       // Duas leituras mantêm o fallback `due_date || transaction_date` sem
       // baixar o histórico financeiro inteiro de cada contrato.
@@ -281,7 +310,24 @@ export function useNfseAutoReadiness(timezone: string | null | undefined) {
         ...(withoutDueDate.data ?? []),
       ] as unknown as NfseAutoReadinessTransaction[];
 
-      return classifyNfseAutoReadiness(
+      // Parcelas que já têm nota (da automação ou emitida à mão e vinculada):
+      // elas nunca são "a próxima nota". Em lotes, para a URL não estourar.
+      const transactionIds = transactions.map((transaction) => transaction.id).filter((id): id is string => !!id);
+      const invoicedTransactionIds = new Set<string>();
+      for (let i = 0; i < transactionIds.length; i += INVOICED_LOOKUP_BATCH) {
+        const { data: invoiced, error: invoicedError } = await supabase
+          .from('nfse_emissions')
+          .select('financial_transaction_id')
+          .eq('company_id', companyId!)
+          .in('financial_transaction_id', transactionIds.slice(i, i + INVOICED_LOOKUP_BATCH))
+          .in('status', NFSE_LIVE_STATUSES);
+        if (invoicedError) throw invoicedError;
+        (invoiced ?? []).forEach((row) => {
+          if (row.financial_transaction_id) invoicedTransactionIds.add(row.financial_transaction_id);
+        });
+      }
+
+      const readiness = classifyNfseAutoReadiness(
         enabledContracts,
         transactions,
         subscriptionRows.map((subscription) => ({
@@ -289,12 +335,21 @@ export function useNfseAutoReadiness(timezone: string | null | undefined) {
           hasFinanceSyncError: !!subscription.id && failedSubscriptionIds.has(subscription.id),
         })),
         today,
+        (contract) => ({ rule: ruleByContract.get(contract.id) ?? null, invoicedTransactionIds }),
       );
+      return { readiness, invoicedTransactionIds: [...invoicedTransactionIds] };
     },
   });
 
+  const invoicedTransactionIds = useMemo(
+    () => new Set(readinessQuery.data?.invoicedTransactionIds ?? []),
+    [readinessQuery.data],
+  );
+
   return {
-    readiness: readinessQuery.data ?? [],
+    readiness: readinessQuery.data?.readiness ?? [],
+    /** Parcelas (de contratos com a automação ligada) que já têm nota fiscal. */
+    invoicedTransactionIds,
     isLoading: readinessQuery.isLoading,
     isError: readinessQuery.isError,
     refetch: readinessQuery.refetch,

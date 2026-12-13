@@ -17,6 +17,33 @@ export interface NfseAutoReadinessTransaction {
   cancelled_at: string | null;
   parent_transaction_id: string | null;
   category: string | null;
+  /** Só importa no modo "quando o cliente pagar": parcela já paga não dispara mais. */
+  is_paid?: boolean | null;
+}
+
+export type NfseAutoTriggerMode = 'dia_fixo' | 'vencimento' | 'pagamento';
+
+/**
+ * Regra da automação, do jeito que o servidor a aplica ao criar a fila.
+ * Sem ela, a prontidão só sabe dizer "existe parcela no mês", e acaba
+ * apontando como "próxima nota" uma parcela que a automação nunca vai faturar
+ * (mês que já passou do dia combinado, ou vencida antes de a automação ligar).
+ */
+export interface NfseAutoReadinessRule {
+  trigger: NfseAutoTriggerMode;
+  /** Dia do mês (1 a 31), só para `dia_fixo`. */
+  day: number | null;
+  /**
+   * Dia (YYYY-MM-DD) em que a automação foi ligada. Com a automação ainda
+   * desligada, use HOJE: a tela responde "se eu ligar agora, qual é a próxima".
+   */
+  activationDate: string;
+}
+
+export interface NfseAutoReadinessContext {
+  rule?: NfseAutoReadinessRule | null;
+  /** Parcelas que já têm nota fiscal viva: nunca são "a próxima". */
+  invoicedTransactionIds?: ReadonlySet<string>;
 }
 
 export interface NfseAutoReadinessContract {
@@ -46,6 +73,8 @@ export interface ContractNfseAutoReadiness {
   nextDate: string | null;
   amount: number | null;
   subscriptionStatus: string | null;
+  /** Dia em que a automação emite a nota desta parcela, quando a regra é conhecida. */
+  noteDate?: string | null;
 }
 
 /** Primeiro dia do mês da empresa, sem converter por UTC. */
@@ -71,6 +100,52 @@ export function isCurrentOrFutureNfseInstallment(
   return !!competenceDate && competenceDate >= nfseReadinessMonthStart(todayIso);
 }
 
+/** Janela de recuperação do servidor: dias para trás que a fila ainda olha. */
+const NFSE_AUTO_CATCHUP_DAYS = 35;
+
+function shiftDays(dayIso: string, delta: number): string {
+  const [y, m, d] = dayIso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + delta)).toISOString().slice(0, 10);
+}
+
+/** Dia fixo dentro do mês da parcela; mês mais curto usa o último dia (igual ao servidor). */
+export function nfseAutoFixedDayDate(competenceIso: string, day: number): string {
+  const [y, m] = competenceIso.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const clamped = Math.min(Math.max(Math.trunc(day), 1), lastDay);
+  return `${competenceIso.slice(0, 7)}-${String(clamped).padStart(2, '0')}`;
+}
+
+/**
+ * Dia em que a automação emite a nota desta parcela, ou `null` quando ela NÃO
+ * vai emitir. Espelha `nfse_auto_enqueue_due_jobs` e o gatilho de pagamento:
+ *
+ * - vencimento: só parcelas que vencem a partir do dia em que a automação ligou;
+ * - dia fixo: só meses cujo dia combinado cai a partir do dia em que ligou;
+ * - pagamento: só parcelas ainda não pagas (o disparo é o pagamento).
+ *
+ * Nos dois primeiros o servidor ainda limita a 35 dias para trás.
+ */
+export function nfseAutoNoteDate(
+  transaction: NfseAutoReadinessTransaction,
+  rule: NfseAutoReadinessRule,
+  todayIso: string,
+): string | null {
+  const competence = transaction.due_date || transaction.transaction_date;
+  if (!competence) return null;
+  if (rule.trigger === 'pagamento') return transaction.is_paid === true ? null : competence;
+
+  const catchupFloor = shiftDays(todayIso, -NFSE_AUTO_CATCHUP_DAYS);
+  const floor = rule.activationDate > catchupFloor ? rule.activationDate : catchupFloor;
+  if (rule.trigger === 'vencimento') {
+    if (!transaction.due_date) return null;
+    return transaction.due_date >= floor ? transaction.due_date : null;
+  }
+  if (rule.day == null || !(rule.day >= 1 && rule.day <= 31)) return null;
+  const triggerDate = nfseAutoFixedDayDate(competence, rule.day);
+  return triggerDate >= floor ? triggerDate : null;
+}
+
 export function contractsWithoutCurrentOrFutureNfseInstallment(
   contracts: NfseAutoReadinessContract[],
   transactions: NfseAutoReadinessTransaction[],
@@ -94,11 +169,18 @@ export function classifyContractNfseAutoReadiness(
   transactions: NfseAutoReadinessTransaction[],
   subscriptions: NfseAutoReadinessSubscription[],
   todayIso: string,
+  context: NfseAutoReadinessContext = {},
 ): ContractNfseAutoReadiness {
+  const rule = context.rule ?? null;
+  const invoiced = context.invoicedTransactionIds;
   const installment = transactions
     .filter((transaction) =>
       transaction.contract_id === contract.id &&
-      isCurrentOrFutureNfseInstallment(transaction, todayIso))
+      isCurrentOrFutureNfseInstallment(transaction, todayIso) &&
+      // Parcela que já tem nota não é "a próxima".
+      !(transaction.id && invoiced?.has(transaction.id)) &&
+      // Com a regra conhecida, só vale a parcela que a automação vai mesmo faturar.
+      (!rule || nfseAutoNoteDate(transaction, rule, todayIso) !== null))
     .sort((a, b) => {
       const dateA = a.due_date || a.transaction_date || '';
       const dateB = b.due_date || b.transaction_date || '';
@@ -130,6 +212,7 @@ export function classifyContractNfseAutoReadiness(
       nextDate: installment.due_date || installment.transaction_date,
       amount: Number(installment.amount),
       subscriptionStatus: subscription?.status ?? null,
+      noteDate: rule ? nfseAutoNoteDate(installment, rule, todayIso) : null,
     };
   }
 
@@ -164,7 +247,8 @@ export function classifyNfseAutoReadiness(
   transactions: NfseAutoReadinessTransaction[],
   subscriptions: NfseAutoReadinessSubscription[],
   todayIso: string,
+  contextFor?: (contract: NfseAutoReadinessContract) => NfseAutoReadinessContext,
 ): ContractNfseAutoReadiness[] {
   return contracts.map((contract) =>
-    classifyContractNfseAutoReadiness(contract, transactions, subscriptions, todayIso));
+    classifyContractNfseAutoReadiness(contract, transactions, subscriptions, todayIso, contextFor?.(contract)));
 }

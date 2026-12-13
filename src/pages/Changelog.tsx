@@ -31,9 +31,26 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
-    version: '1.46.0',
+    version: '1.45.10',
+    date: '13 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Aviso da próxima nota automática mostra a parcela certa',
+        category: 'correcao',
+        description: 'No contrato, o aviso da nota fiscal automática agora considera a opção escolhida em Quando a nota sai e mostra a parcela que realmente será faturada, com o dia em que a nota sai. Antes ele podia apontar uma parcela do mês que não seria mais faturada, com o valor antigo depois de um reajuste.',
+      },
+      {
+        title: 'Proteção contra nota em duplicidade na emissão automática',
+        category: 'seguranca',
+        description: 'Se o mês já tiver uma nota emitida manualmente para o mesmo cliente e com o mesmo valor, a emissão automática para e pede a sua confirmação antes de emitir outra.',
+      },
+    ],
+  },
+  {
+    version: '1.45.9',
     date: '12 de dezembro de 2026',
-    type: 'minor',
+    type: 'patch',
     changes: [
       {
         title: 'Exportação contábil das notas fiscais',

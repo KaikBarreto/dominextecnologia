@@ -7663,6 +7663,10 @@ A aba Emissões automáticas, aqui em Notas Fiscais, é só para acompanhar o qu
 
 No contrato, três modos de disparo: Em um dia fixo do mês (você escolhe o dia; se o mês não tiver esse dia, a nota sai no último dia daquele mês, então dia 31 em fevereiro sai no dia 28 ou 29), No vencimento da parcela e Quando o cliente pagar. Neste último, a nota só sai na quitação total da parcela: recebimento parcial não dispara emissão.
 
+A automação só fatura a partir do dia em que foi ligada: parcela que venceu antes, ou mês cujo dia fixo já passou, não gera nota retroativa. No contrato, o aviso Tudo certo para a próxima nota mostra qual parcela será faturada, o valor e o dia em que a nota sai, de acordo com o modo escolhido.
+
+Mês que já tem nota emitida à mão não é faturado de novo sozinho. Se existir uma nota manual para o mesmo cliente, no mesmo mês e com o mesmo valor, a automação para e a parcela fica esperando a sua decisão em Emissões automáticas, com a explicação. Se aquela nota já era desta parcela, não é preciso fazer nada; se era de outro serviço, peça a emissão da parcela por ali.
+
 Os dados fiscais do serviço (código de tributação, código NBS, código de tributação municipal e alíquota de ISS) são herdados do tipo de serviço do contrato por padrão, mas podem ser sobrescritos contrato a contrato. A descrição do serviço na nota também pode ser personalizada; em branco, usa o nome do tipo de serviço e o mês de referência.
 
 #### O que aparece na aba Emissões automáticas

@@ -95,6 +95,13 @@ import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders, handleCors } from "../_shared/cors.ts";
 import { timingSafeEqual } from "../_shared/timing-safe.ts";
 import { emitirNfseAutorizada } from "../_shared/nfse-handlers/emit.ts";
+import {
+  filtroPeriodoNotaManual,
+  limitesDaCompetencia,
+  mensagemNotaManual,
+  STATUS_NOTA_MANUAL_VALIDA,
+  valorComparavel,
+} from "./manual-duplicate.ts";
 import type { EmitBody } from "../_shared/nfse-handlers/emit.ts";
 import { NFSE_STATUS } from "../_shared/nfse-status.ts";
 
@@ -474,6 +481,58 @@ Deno.serve(async (req: Request): Promise<Response> => {
         );
         encerradas += 1;
         continue;
+      }
+
+      // ---- VALIDAÇÃO 3b: o mês já foi faturado À MÃO? ---------------------
+      // A validação 3 só vê nota VINCULADA à parcela. Nota emitida pela tela de
+      // Notas Fiscais sem escolher a parcela não tem vínculo, e a automação
+      // emitiria o mesmo mês de novo. Critério e desfecho em `manual-duplicate.ts`.
+      const limitesMes = limitesDaCompetencia(job.job_competencia);
+      // `valorParcela` é o valor relido da parcela nas validações acima.
+      const valorDaNota = valorComparavel(valorParcela);
+      if (limitesMes && valorDaNota !== null && job.cliente_id) {
+        const { data: notasManuais, error: errManuais } = await supabase
+          .from("nfse_emissions")
+          .select("id, numero_nfse")
+          .eq("company_id", companyId)
+          .eq("customer_id", job.cliente_id)
+          .is("financial_transaction_id", null)
+          .is("nfse_auto_job_id", null)
+          .eq("valor_servico", valorDaNota)
+          .in("status", STATUS_NOTA_MANUAL_VALIDA)
+          .or(filtroPeriodoNotaManual(limitesMes))
+          .limit(1);
+
+        if (errManuais) {
+          // Sem conseguir conferir, não emite: nota em duplicidade tem efeito no
+          // imposto. A fila tenta de novo, como na validação 3.
+          console.error(`${TAG} notas manuais`, { ...log, message: errManuais.message });
+          await falhar(
+            supabase,
+            job,
+            "Não foi possível conferir se este mês já tem nota emitida manualmente. A emissão será tentada novamente.",
+            false,
+          );
+          adiadas += 1;
+          continue;
+        }
+
+        if ((notasManuais ?? []).length > 0) {
+          // Pedido explícito de um humano para ESTA parcela vale mais que a
+          // heurística: quem reenfileirou já viu o aviso e decidiu emitir.
+          const { data: jobAtual, error: errJob } = await supabase
+            .from("nfse_auto_jobs")
+            .select("reenfileirado_em")
+            .eq("id", job.job_id)
+            .eq("company_id", companyId)
+            .maybeSingle();
+          const pedidoHumano = !errJob && !!jobAtual?.reenfileirado_em;
+          if (!pedidoHumano) {
+            await aguardarDecisao(supabase, job, mensagemNotaManual(notasManuais?.[0]?.numero_nfse));
+            aguardando += 1;
+            continue;
+          }
+        }
       }
 
       // ---- R7.5: a competência já encerrou? -------------------------------

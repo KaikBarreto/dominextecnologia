@@ -991,7 +991,15 @@ export default function ContractDetail() {
     const centralizedReadiness = nfseAutoReadinessQuery.readiness.find(
       (item) => item.contract.id === contract.id,
     );
-    if (centralizedReadiness) return centralizedReadiness;
+    // Só o resumo central enxerga cobrança do Asaas que falhou ao sincronizar.
+    if (centralizedReadiness?.state === 'sync_error') return centralizedReadiness;
+    // A "próxima nota" segue a regra que está NA TELA (modo e dia), para o aviso
+    // responder ao que o gestor está escolhendo. O dia em que a automação ligou
+    // vem do que está salvo; ainda desligada, vale hoje ("se eu ligar agora").
+    const today = todayInTz(timezone);
+    const savedRule = contract as unknown as { nfse_auto_enabled?: boolean | null; nfse_auto_enabled_at?: string | null };
+    const savedEnabledAt = savedRule.nfse_auto_enabled === true ? savedRule.nfse_auto_enabled_at ?? null : null;
+    const dayNumber = nfseDay.trim() === '' ? null : parseInt(nfseDay, 10);
     return classifyContractNfseAutoReadiness(
       { id: contract.id, name: contract.name },
       (linkedTransactions || []) as NfseAutoReadinessTransaction[],
@@ -1002,13 +1010,25 @@ export default function ContractDetail() {
         next_due_date: subscription.next_due_date ?? null,
         value: Number(subscription.value),
       } satisfies NfseAutoReadinessSubscription)),
-      todayInTz(timezone),
+      today,
+      {
+        rule: {
+          trigger: nfseTrigger,
+          day: Number.isFinite(dayNumber) ? dayNumber : null,
+          // Mesmo fuso que o servidor usa para contar o dia em que ligou.
+          activationDate: savedEnabledAt ? dateInTz(savedEnabledAt, 'America/Sao_Paulo') : today,
+        },
+        invoicedTransactionIds: nfseAutoReadinessQuery.invoicedTransactionIds,
+      },
     );
   }, [
     contract,
     linkedTransactions,
     contractSubscriptions.subscriptions,
     nfseAutoReadinessQuery.readiness,
+    nfseAutoReadinessQuery.invoicedTransactionIds,
+    nfseTrigger,
+    nfseDay,
     timezone,
   ]);
 
@@ -2937,7 +2957,9 @@ export default function ContractDetail() {
                     />
                   </div>
 
-                  {nfseEnabled && !isLoadingTransactions && !contractSubscriptions.isLoading && nfseReadiness?.state === 'ready_installment' && (
+                  {/* Sem dia definido no modo "dia fixo" a automação nem liga: o aviso
+                      de "tudo certo" só aparece quando a regra já diz quando a nota sai. */}
+                  {nfseEnabled && !nfseDayBlocking && !isLoadingTransactions && !contractSubscriptions.isLoading && nfseReadiness?.state === 'ready_installment' && (
                     <NoticeBanner variant="neutral" title={tNfseAuto.readyTitle}>
                       {(nfseReadiness.source === 'asaas'
                         ? tNfseAuto.readyAsaasDescription
@@ -2948,6 +2970,11 @@ export default function ContractDetail() {
                         .replace('{amount}', nfseReadiness.amount != null
                           ? money(nfseReadiness.amount)
                           : '—')}
+                      {nfseTrigger === 'pagamento'
+                        ? ` ${tNfseAuto.readyOnPaymentSuffix}`
+                        : nfseReadiness.noteDate
+                          ? ` ${tNfseAuto.readyNoteDateSuffix.replace('{date}', format(parseLocalDate(nfseReadiness.noteDate), 'dd/MM/yyyy'))}`
+                          : ''}
                     </NoticeBanner>
                   )}
 
