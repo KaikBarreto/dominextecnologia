@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.45.11";
+export const APP_VERSION = "1.45.12";
 
 export const VERSION_NOTES =
-  "Notas fiscais de produto que já estavam preparadas e ficaram pendentes agora podem continuar com a mesma numeração e os mesmos dados, sem iniciar uma nova emissão.";
+  "Notas fiscais de produto preparadas em versões anteriores agora também podem continuar com segurança, preservando a mesma numeração, chave e dados da emissão.";

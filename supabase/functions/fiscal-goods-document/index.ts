@@ -404,6 +404,7 @@ export function buildMotorDocument(
   fiscal: JsonObject,
   series: number,
   numberValue: number,
+  issueDateOverride?: string,
 ) {
   const companyState = text(company.state, 2).toUpperCase();
   const totalProducts = money(
@@ -510,7 +511,7 @@ export function buildMotorDocument(
         }} : {}),
       }
     : undefined;
-  const issueDate = new Date().toISOString();
+  const issueDate = text(issueDateOverride) || new Date().toISOString();
   return {
     invoice: {
       environment: text(fiscal.fiscal_ambiente) || "homologacao",
@@ -1206,13 +1207,51 @@ async function handleDocumentAction(
     const issues=[...issuerIdentityIssues(fiscal,company),...goodsReadinessIssues(model,company,effectiveFiscal,object(configResult.data),Deno.env.get('FISCAL_NFCE_PRODUCAO_HABILITADA')==='1')];
     if(issues.length)return jsonResponse({error:issues[0].code,message:issues[0].message},422);
     if(Number(row.environment)!==(resumedEnvironment==='producao'?1:2) || text(row.uf).toUpperCase()!==text(company.state).toUpperCase())throw new GoodsDocumentError('fiscal_context_changed','O ambiente ou a UF mudou desde a preparação. Consulte o suporte antes de continuar.',409);
-    if(!/^[0-9a-f]{64}$/.test(text(row.snapshot_hash)) || await sha256(row.snapshot)!==row.snapshot_hash || digits(row.access_key).length!==44)throw new GoodsDocumentError('snapshot_unavailable','Não foi possível recuperar os dados fiscais preparados. Nenhum novo envio foi iniciado.',409);
+    const storedSnapshotHash=text(row.snapshot_hash);
+    if(!/^[0-9a-f]{64}$/.test(storedSnapshotHash) || digits(row.access_key).length!==44)throw new GoodsDocumentError('snapshot_unavailable','Não foi possível recuperar os dados fiscais preparados. Nenhum novo envio foi iniciado.',409);
+    let resumableRow=row;
+    const normalizedSnapshotHash=await sha256(row.snapshot);
+    if(normalizedSnapshotHash!==storedSnapshotHash){
+      // Snapshots anteriores à normalização JSONB foram assinados ainda com campos
+      // `undefined`. O PostgREST removeu esses campos ao persistir o JSON, por isso o
+      // hash antigo não pode ser validado diretamente após a leitura. A recuperação só
+      // é aceita quando duas provas independentes coincidem: o objeto legado reconstruído
+      // produz o hash original E sua forma JSON é exatamente o snapshot armazenado.
+      const issueDate = text(object(object(row.snapshot).invoice).issue_date);
+      const legacyDocument=buildMotorDocument(
+        storedDraft,
+        company,
+        effectiveFiscal,
+        number(row.series),
+        number(row.number),
+        issueDate,
+      );
+      const persistedLegacy=persistableJson(legacyDocument);
+      if(await sha256(legacyDocument)!==storedSnapshotHash || stable(persistedLegacy)!==stable(row.snapshot)){
+        throw new GoodsDocumentError('snapshot_unavailable','Não foi possível recuperar os dados fiscais preparados. Nenhum novo envio foi iniciado.',409);
+      }
+      const fence=goodsDocumentFence(row);
+      const normalized=await auth.supabase.from(table).update({snapshot_hash:normalizedSnapshotHash})
+        .eq('id',documentId).eq('company_id',auth.companyId).eq('status','signed')
+        .eq('operation_id',fence.operationId).eq('updated_at',fence.updatedAt)
+        .eq('snapshot_hash',storedSnapshotHash)
+        .select('id,operation_id,status,updated_at').maybeSingle();
+      if(normalized.error)throw new GoodsDocumentError('persistence_failed','Não foi possível atualizar a prova fiscal com segurança. Consulte esta mesma nota antes de tentar novamente.',503);
+      if(!normalized.data)throw new GoodsDocumentError('document_changed','A situação fiscal mudou. Consulte esta mesma nota para atualizar os dados antes de continuar.',409);
+      const normalizedFence=goodsDocumentFence(object(normalized.data));
+      await storeGoodsEvent(auth,events,{
+        company_id:auth.companyId,document_id:documentId,event_type:'legacy_snapshot_hash_normalized',status:'signed',
+        message:'Prova de integridade de snapshot legado normalizada antes da retomada.',
+        payload:{operationId:fence.operationId,previousSnapshotHash:storedSnapshotHash,snapshotHash:normalizedSnapshotHash},
+      });
+      resumableRow={...row,snapshot_hash:normalizedSnapshotHash,updated_at:normalizedFence.updatedAt};
+    }
     await assertSourceBelongsToCompany(auth, storedDraft);
     await assertFiscalCatalogsBelongToCompany(auth, storedDraft, fiscal);
-    const xml=await storedSignedXml(auth,row.signed_xml_path);
+    const xml=await storedSignedXml(auth,resumableRow.signed_xml_path);
     if(!xml)throw new GoodsDocumentError('snapshot_unavailable','O XML assinado ainda não está disponível. Nenhum novo envio foi iniciado.',409);
     const ctx:NfseProviderCtx={supabase:auth.supabase,companyId:auth.companyId,fiscal:effectiveFiscal,contextoAuditoria:`retomar_${model}:${documentId}`};
-    return await transmitSavedGoods(auth,model,row,ctx,xml,setActive);
+    return await transmitSavedGoods(auth,model,resumableRow,ctx,xml,setActive);
   }
 
   if(action==='cancel' && row.status==='cancelled')return jsonResponse({ok:true,status:'cancelled',existing:true},200);

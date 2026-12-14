@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.45.12',
+    date: '14 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Retomada de notas preparadas em versões anteriores',
+        category: 'correcao',
+        description: 'Notas fiscais de produto preparadas em versões anteriores agora também podem continuar com segurança, preservando a mesma numeração, chave e dados da emissão.',
+      },
+    ],
+  },
+  {
     version: '1.45.11',
     date: '14 de dezembro de 2026',
     type: 'patch',

@@ -28,6 +28,7 @@ let carrierAllowed=true, carrierActive=true;
 let serviceCstat:string|null='107';let completeMode=false;let faultStage='';let storedStatus='draft';let claimCompared=false;let rowExtra:Record<string,unknown>={};let transmitCompared=false;let rowVersion=0;const patches:Record<string,unknown>[]=[];
 const paths:string[]=[];
 const documentWrites:Record<string,unknown>[]=[];
+const eventWrites:Record<string,unknown>[]=[];
 const motorBodies:Record<string,unknown>[]=[];
 let reservationArgs:Record<string,unknown>|null=null;
 const principalConfigId='a6020000-0000-4000-8000-0000000000c1';
@@ -39,7 +40,7 @@ const storedArtifacts=new Map<string,string>();
 const json = (value:unknown) => new Response(JSON.stringify(value),{status:200,headers:{'content-type':'application/json'}});
 function setup() {
  danfeAppearanceSetting=undefined;
- moduleAllowed=true;issuerAllowed=true;sourceAllowed=true;existingStatus='draft';environment='homologacao';hasCertificate=false;expiresAt='2099-01-01';nfeHomologationApproved=true;nfeProductionApproved=false;nfeSettingsMissing=false;seriesAllowed=true;seriesActive=true;seriesDirection='saida';carrierAllowed=true;carrierActive=true;serviceCstat='107';completeMode=false;faultStage='';storedStatus='draft';claimCompared=false;rowExtra={};transmitCompared=false;rowVersion=0;reservationArgs=null;configQueries.length=0;storedArtifacts.clear();patches.length=0;paths.length=0;documentWrites.length=0;motorBodies.length=0;
+ moduleAllowed=true;issuerAllowed=true;sourceAllowed=true;existingStatus='draft';environment='homologacao';hasCertificate=false;expiresAt='2099-01-01';nfeHomologationApproved=true;nfeProductionApproved=false;nfeSettingsMissing=false;seriesAllowed=true;seriesActive=true;seriesDirection='saida';carrierAllowed=true;carrierActive=true;serviceCstat='107';completeMode=false;faultStage='';storedStatus='draft';claimCompared=false;rowExtra={};transmitCompared=false;rowVersion=0;reservationArgs=null;configQueries.length=0;storedArtifacts.clear();patches.length=0;paths.length=0;documentWrites.length=0;eventWrites.length=0;motorBodies.length=0;
  globalThis.fetch = ((input:RequestInfo|URL, init?:RequestInit) => {
   const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url);
   assert(['backend.example.invalid','engine.example.invalid'].includes(url.hostname),'Tentativa de rede externa durante teste fiscal');
@@ -88,6 +89,7 @@ function setup() {
       documentWrites.push(patch);
       if (patch.status==='preparing' && !('snapshot' in patch)) { claimCompared=url.searchParams.has('draft_payload'); if(faultStage==='concurrent')return Promise.resolve(json(null)); }
       if(patch.status==='transmitting'){transmitCompared=url.searchParams.get('status')==='eq.signed'&&url.searchParams.get('operation_id')===`eq.${doc}`;if(faultStage==='resume_concurrent')return Promise.resolve(json(null));}
+      if(faultStage==='legacy_hash_cas'&&'snapshot_hash' in patch&&!('snapshot' in patch))return Promise.resolve(json(null));
       const fail=(faultStage==='snapshot'&&'snapshot' in patch)||(faultStage==='signed'&&patch.status==='signed')||(['official','consult'].includes(faultStage)&&patch.status==='authorized');
       if(fail)return Promise.resolve(new Response(JSON.stringify({code:'fault_injected',message:'FICTITIOUS_WRITE_FAILURE'}),{status:500,headers:{'content-type':'application/json'}}));
       // Emula o UPDATE atômico PostgREST: filtros são avaliados no registro atual.
@@ -105,6 +107,7 @@ function setup() {
     return Promise.resolve(json({id:doc,company_id:company,status:completeMode?storedStatus:existingStatus,source_type:'manual',source_id:null,operation_id:doc,updated_at:new Date(Date.UTC(2026,0,1)+rowVersion).toISOString(),series:1,...(completeMode&&existingStatus!=='draft'?{access_key:'0'.repeat(44),protocol:'1'.repeat(15),uf:'RJ',signed_xml_path:`${company}/${model}/${doc}/assinado.xml`}:{}),...rowExtra}));
   }
   if(name==='nfce_events'||name==='nfe_events'||name==='fiscal_certificate_audit'){
+    if((name==='nfce_events'||name==='nfe_events')&&init?.method==='POST')eventWrites.push(JSON.parse(String(init.body)));
     if((name==='nfce_events'||name==='nfe_events')&&faultStage==='event')return Promise.resolve(new Response(JSON.stringify({code:'fault_injected'}),{status:500,headers:{'content-type':'application/json'}}));
     return Promise.resolve(json({id:doc}));
   }
@@ -124,6 +127,12 @@ function setup() {
  }) as typeof fetch;
 }
 const request=(body:unknown, auth=true) => new Request('https://edge.example.invalid/fiscal-goods-document',{method:'POST',headers:{'content-type':'application/json',...(auth?{authorization:'Bearer fictitious-session'}:{})},body:JSON.stringify(body)});
+function stableForTest(value:unknown):string{
+ if(Array.isArray(value))return`[${value.map(stableForTest).join(',')}]`;
+ if(value&&typeof value==='object')return`{${Object.keys(value as Record<string,unknown>).sort().map(key=>`${JSON.stringify(key)}:${stableForTest((value as Record<string,unknown>)[key])}`).join(',')}}`;
+ return JSON.stringify(value);
+}
+async function hashForTest(value:unknown){return[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(stableForTest(value))))].map(n=>n.toString(16).padStart(2,'0')).join('');}
 const draft={model:65,direction:'saida',sourceType:'manual',stockId:stock,nature:'VENDA A CONSUMIDOR',party:null,items:[],payments:[],freightMode:9,notes:''};
 Deno.test('goods Edge exige Authorization antes de consultar backend',async()=>{setup();try{const r=await handler(request({},false));assertEquals(r.status,401);assertEquals(paths.length,0);}finally{globalThis.fetch=originalFetch;}});
 Deno.test('goods Edge falha fechado sem módulo',async()=>{setup();moduleAllowed=false;try{const r=await handler(request({action:'emit',draft}));assertEquals(r.status,403);assertEquals((await r.json()).error,'module_inactive');assert(!paths.some(p=>p.includes('nfce_documents')));}finally{globalThis.fetch=originalFetch;}});
@@ -277,8 +286,77 @@ for(const state of ['uncertain','transmitting','authorized','cancellation_pendin
 Deno.test('preparação recente não reabre enquanto outra execução pode estar ativa',async()=>{setup();existingStatus='preparing';rowExtra={updated_at:new Date().toISOString()};try{const response=await handler(request({model:65,documentId:doc,action:'revise'}));assertEquals(response.status,409);assert(!paths.some(p=>p.startsWith('PATCH:')||p.startsWith('MOTOR:')));}finally{globalThis.fetch=originalFetch;}});
 Deno.test('preparação antiga sem chave pode voltar à revisão sem transmissão',async()=>{setup();existingStatus='preparing';rowExtra={updated_at:'2020-01-01T00:00:00Z'};try{const response=await handler(request({model:65,documentId:doc,action:'revise'}));assertEquals(response.status,200);assert(!paths.some(p=>p.startsWith('MOTOR:')));}finally{globalThis.fetch=originalFetch;}});
 for(const status of ['uncertain','transmitting','authorized'])Deno.test(`retomada nunca reenvia documento ${status}`,async()=>{setup();existingStatus=status;try{const response=await handler(request({model:65,documentId:doc,action:'resume'}));assertEquals(response.status,409);assert(!paths.some(p=>p.startsWith('MOTOR:')||p.startsWith('PATCH:')));}finally{globalThis.fetch=originalFetch;}});
-async function setupSigned(){setup();completeMode=true;hasCertificate=true;existingStatus='signed';storedStatus='signed';const frozen={test:'frozen'};const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(frozen))))].map(n=>n.toString(16).padStart(2,'0')).join('');rowExtra={number:12,environment:2,snapshot:frozen,snapshot_hash:hash,draft_payload:{...completeDraft,environment:'homologacao'}};}
+async function setupSigned(){
+ setup();completeMode=true;hasCertificate=true;
+ const emitted=await handler(request({action:'emit',draft:completeDraft}));
+ assertEquals(emitted.status,201);
+ existingStatus='signed';storedStatus='signed';
+ const {status:_emittedStatus,...persistedRow}=rowExtra;rowExtra=persistedRow;
+ paths.length=0;documentWrites.length=0;eventWrites.length=0;motorBodies.length=0;patches.length=0;reservationArgs=null;transmitCompared=false;
+}
+async function setupLegacySigned(){
+ await setupSigned();
+ const persistedSnapshot=JSON.parse(JSON.stringify(rowExtra.snapshot)) as Record<string,unknown>;
+ const legacySnapshot=structuredClone(persistedSnapshot) as Record<string,unknown>;
+ const payload=legacySnapshot.payload as Record<string,unknown>;
+ const items=payload.itens as Record<string,unknown>[];
+ items[0].valorDesconto=undefined;
+ payload.informacoesAdicionais=undefined;
+ const legacyHash=await hashForTest(legacySnapshot);
+ const normalizedHash=await hashForTest(persistedSnapshot);
+ assert(legacyHash!==normalizedHash);
+ rowExtra={...rowExtra,snapshot:persistedSnapshot,snapshot_hash:legacyHash};
+ return{legacyHash,normalizedHash,persistedSnapshot};
+}
 Deno.test('retoma somente XML assinado persistido com a mesma operação e sem novo número',async()=>{await setupSigned();try{const response=await handler(request({model:65,documentId:doc,action:'resume'}));assertEquals(response.status,201);assert(transmitCompared);assert(paths.includes('MOTOR:/v1/nfce/autorizar'));assert(!paths.includes('MOTOR:/v1/nfce/preparar'));assert(!paths.some(p=>p.includes('reserve_goods_fiscal_number')));}finally{globalThis.fetch=originalFetch;}});
+Deno.test('normaliza snapshot legado antes de autorizar e preserva a emissão preparada',async()=>{
+ const {legacyHash,normalizedHash}=await setupLegacySigned();
+ const originalKey=rowExtra.access_key;const originalXmlPath=rowExtra.signed_xml_path;
+ try{
+  const response=await handler(request({model:65,documentId:doc,action:'resume'}));
+  assertEquals(response.status,201);
+  const normalization=patches.find(patch=>patch.snapshot_hash===normalizedHash);
+  assertEquals(normalization,{snapshot_hash:normalizedHash});
+  assertEquals(rowExtra.snapshot_hash,normalizedHash);
+  const audit=eventWrites.find(event=>event.event_type==='legacy_snapshot_hash_normalized') as Record<string,unknown>|undefined;
+  assert(audit);
+  assertEquals(audit.payload,{operationId:doc,previousSnapshotHash:legacyHash,snapshotHash:normalizedHash});
+  assert(paths.includes('MOTOR:/v1/nfce/autorizar'));
+  assert(!paths.includes('MOTOR:/v1/nfce/preparar'));
+  assert(!paths.some(path=>path.includes('reserve_goods_fiscal_number')));
+  const authorization=motorBodies.at(-1)!;
+  assertEquals(authorization.operationId,doc);
+  assertEquals(authorization.snapshotHash,normalizedHash);
+  assertEquals(authorization.chave,originalKey);
+  assertEquals(authorization.xmlAssinado,'fictitious-encrypted-test-object');
+  assertEquals(rowExtra.signed_xml_path,originalXmlPath);
+  assertEquals(rowExtra.number,12);
+ }finally{globalThis.fetch=originalFetch;}
+});
+Deno.test('snapshot legado adulterado ou reconstrução divergente permanecem bloqueados',async()=>{
+ for(const mutation of ['snapshot','draft'] as const){
+  await setupLegacySigned();
+  if(mutation==='snapshot')((rowExtra.snapshot as Record<string,unknown>).payload as Record<string,unknown>).natureza='DADO ADULTERADO';
+  else rowExtra.draft_payload={...(rowExtra.draft_payload as Record<string,unknown>),notes:'Dado divergente'};
+  try{
+   const response=await handler(request({model:65,documentId:doc,action:'resume'}));
+   assertEquals(response.status,409);
+   assertEquals((await response.json()).error,'snapshot_unavailable');
+   assert(!paths.includes('MOTOR:/v1/nfce/autorizar'));
+   assert(!patches.some(patch=>'snapshot_hash' in patch));
+  }finally{globalThis.fetch=originalFetch;}
+ }
+});
+Deno.test('concorrência ao normalizar snapshot legado bloqueia a autorização',async()=>{
+ await setupLegacySigned();faultStage='legacy_hash_cas';
+ try{
+  const response=await handler(request({model:65,documentId:doc,action:'resume'}));
+  assertEquals(response.status,409);
+  assertEquals((await response.json()).error,'document_changed');
+  assert(!paths.includes('MOTOR:/v1/nfce/autorizar'));
+  assert(!eventWrites.some(event=>event.event_type==='legacy_snapshot_hash_normalized'));
+ }finally{globalThis.fetch=originalFetch;}
+});
 Deno.test('snapshot real persiste em JSON e retoma sem preparar ou reservar outro número',async()=>{
  setup();completeMode=true;hasCertificate=true;
  try{
@@ -389,7 +467,7 @@ Deno.test('chave não localizada sem recusa por numeração continua incerta',as
 // Logomarca do emitente no DANFE: só o arquivo da própria empresa no bucket de logos, PNG ou JPEG.
 function logoFetch(logoUrl:string,bytes:Uint8Array){const baseFetch=globalThis.fetch;globalThis.fetch=(async(input,init)=>{const url=routeUrl(input);
  if(url.pathname.endsWith('/company_settings')&&url.searchParams.get('select')==='logo_url')return json({logo_url:logoUrl});
- if(url.pathname.startsWith('/storage/v1/object/company-logos/'))return new Response(bytes,{status:200,headers:{'content-type':'image/png'}});
+ if(url.pathname.startsWith('/storage/v1/object/company-logos/'))return new Response(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength) as ArrayBuffer,{status:200,headers:{'content-type':'image/png'}});
  return baseFetch(input,init);})as typeof fetch;}
 const pngBytes=new Uint8Array([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,1,2,3,4]);
 const ownLogo='https://backend.example.invalid/storage/v1/object/public/company-logos/logo_1.png';
@@ -431,9 +509,9 @@ Deno.test('consulta com status igual também exige a revisão updated_at captura
 
 Deno.test('cancelada já conhecida é final mesmo com resposta fiscal antiga disponível',async()=>{
  for(const official of [authorizedResult,{outcome:'uncertain',situacaoOficial:'aguardando_confirmacao'}]){
-  await setupSigned();storedStatus='cancelled';rowExtra.cancelled_at='2026-01-01T00:00:00Z';rowExtra.protocol='1'.repeat(15);const baseFetch=globalThis.fetch;let motorCalls=0;
+  await setupSigned();storedStatus='cancelled';rowExtra.cancelled_at='2026-01-01T00:00:00Z';rowExtra.protocol='1'.repeat(15);const baseFetch=globalThis.fetch;const artifactCount=storedArtifacts.size;let motorCalls=0;
   globalThis.fetch=(async(input,init)=>{const url=routeUrl(input);if(url.hostname==='engine.example.invalid'){motorCalls++;return json(official);}return baseFetch(input,init);})as typeof fetch;
-  try{const response=await handler(request({model:65,documentId:doc,action:'consult'}));assertEquals(response.status,200);assertEquals((await response.json()).status,'cancelled');assertEquals(storedStatus,'cancelled');assertEquals(motorCalls,0);assertEquals(patches.length,0);assertEquals(storedArtifacts.size,0);}finally{globalThis.fetch=originalFetch;}
+  try{const response=await handler(request({model:65,documentId:doc,action:'consult'}));assertEquals(response.status,200);assertEquals((await response.json()).status,'cancelled');assertEquals(storedStatus,'cancelled');assertEquals(motorCalls,0);assertEquals(patches.length,0);assertEquals(storedArtifacts.size,artifactCount);}finally{globalThis.fetch=originalFetch;}
  }
 });
 Deno.test('resposta antiga não substitui XML/PDF da revisão atual mesmo quando o CAS nega a escrita',async()=>{
