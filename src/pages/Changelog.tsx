@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.45.11',
+    date: '14 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Retomada segura de notas fiscais pendentes',
+        category: 'correcao',
+        description: 'Notas fiscais de produto que já estavam preparadas e ficaram pendentes agora podem continuar com a mesma numeração e os mesmos dados, sem iniciar uma nova emissão.',
+      },
+    ],
+  },
+  {
     version: '1.45.10',
     date: '13 de dezembro de 2026',
     type: 'patch',

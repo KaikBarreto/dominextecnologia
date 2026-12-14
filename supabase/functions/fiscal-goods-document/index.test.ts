@@ -279,6 +279,26 @@ Deno.test('preparação antiga sem chave pode voltar à revisão sem transmissã
 for(const status of ['uncertain','transmitting','authorized'])Deno.test(`retomada nunca reenvia documento ${status}`,async()=>{setup();existingStatus=status;try{const response=await handler(request({model:65,documentId:doc,action:'resume'}));assertEquals(response.status,409);assert(!paths.some(p=>p.startsWith('MOTOR:')||p.startsWith('PATCH:')));}finally{globalThis.fetch=originalFetch;}});
 async function setupSigned(){setup();completeMode=true;hasCertificate=true;existingStatus='signed';storedStatus='signed';const frozen={test:'frozen'};const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(frozen))))].map(n=>n.toString(16).padStart(2,'0')).join('');rowExtra={number:12,environment:2,snapshot:frozen,snapshot_hash:hash,draft_payload:{...completeDraft,environment:'homologacao'}};}
 Deno.test('retoma somente XML assinado persistido com a mesma operação e sem novo número',async()=>{await setupSigned();try{const response=await handler(request({model:65,documentId:doc,action:'resume'}));assertEquals(response.status,201);assert(transmitCompared);assert(paths.includes('MOTOR:/v1/nfce/autorizar'));assert(!paths.includes('MOTOR:/v1/nfce/preparar'));assert(!paths.some(p=>p.includes('reserve_goods_fiscal_number')));}finally{globalThis.fetch=originalFetch;}});
+Deno.test('snapshot real persiste em JSON e retoma sem preparar ou reservar outro número',async()=>{
+ setup();completeMode=true;hasCertificate=true;
+ try{
+  const emitted=await handler(request({action:'emit',draft:completeDraft}));
+  assertEquals(emitted.status,201);
+  const prepared=documentWrites.find(write=>'snapshot' in write);
+  assert(prepared?.snapshot);assert(prepared.snapshot_hash);
+  // Emula uma nova leitura do JSONB depois da serialização feita pelo PostgREST.
+  rowExtra=JSON.parse(JSON.stringify({...rowExtra,status:'signed'}));
+  storedStatus='signed';existingStatus='signed';
+  paths.length=0;motorBodies.length=0;reservationArgs=null;patches.length=0;
+  const resumed=await handler(request({model:65,documentId:doc,action:'resume'}));
+  assertEquals(resumed.status,201);
+  assert(transmitCompared);
+  assert(paths.includes('MOTOR:/v1/nfce/autorizar'));
+  assert(!paths.includes('MOTOR:/v1/nfce/preparar'));
+  assert(!paths.some(path=>path.includes('reserve_goods_fiscal_number')));
+  assertEquals(motorBodies.at(-1)?.snapshotHash,rowExtra.snapshot_hash);
+ }finally{globalThis.fetch=originalFetch;}
+});
 Deno.test('dupla retomada perde claim e não chama autorização novamente',async()=>{await setupSigned();faultStage='resume_concurrent';try{const response=await handler(request({model:65,documentId:doc,action:'resume'}));assertEquals(response.status,409);assertEquals((await response.json()).error,'document_changed');assert(transmitCompared);assert(!paths.includes('MOTOR:/v1/nfce/autorizar'));}finally{globalThis.fetch=originalFetch;}});
 Deno.test('snapshot corrompido ou ambiente alterado não é reenviado',async()=>{for(const patch of [{snapshot_hash:'0'.repeat(64)},{environment:1}]){await setupSigned();Object.assign(rowExtra,patch);try{const response=await handler(request({model:65,documentId:doc,action:'resume'}));assertEquals(response.status,409);assert(!paths.includes('MOTOR:/v1/nfce/autorizar'));}finally{globalThis.fetch=originalFetch;}}});
 

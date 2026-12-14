@@ -96,6 +96,12 @@ async function sha256(value: unknown): Promise<string> {
     .join("");
 }
 
+function persistableJson<T>(value: T): T {
+  const serialized = JSON.stringify(value);
+  if (serialized === undefined) throw new Error("Valor fiscal não serializável.");
+  return JSON.parse(serialized) as T;
+}
+
 class GoodsDocumentError extends Error {
   constructor(
     public code: string,
@@ -1595,12 +1601,17 @@ Deno.serve(async (req) => {
       series = number(reservation.series);
       documentNumber = number(reservation.number);
     }
-    const document = buildMotorDocument(
-      effectiveDraft,
-      company,
-      effectiveFiscal,
-      series,
-      documentNumber,
+    // O hash deve representar exatamente o JSON que será persistido no JSONB.
+    // JSON.stringify remove propriedades `undefined`; normalizar antes evita que
+    // uma retomada segura rejeite o próprio snapshot depois do round-trip.
+    const document = persistableJson(
+      buildMotorDocument(
+        effectiveDraft,
+        company,
+        effectiveFiscal,
+        series,
+        documentNumber,
+      ),
     );
     const snapshotHash = await sha256(document);
     const operationId = text(row.operation_id);
