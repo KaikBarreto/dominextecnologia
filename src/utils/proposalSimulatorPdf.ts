@@ -7,6 +7,7 @@ import {
   proposalPeriodLabels,
   type ProposalBillingPeriod,
 } from "@/lib/proposal/period";
+import { simulateProposalReferral } from "@/lib/proposal/referral";
 import { PROPOSAL_GUARANTEE, REVALOR_BENEFIT, PROPOSAL_SUPPORT_HOURS } from "@/lib/proposal/benefits";
 import {
   PROPOSAL_PDF_REVIEWS,
@@ -1438,7 +1439,7 @@ function drawPaymentPage(s: ScopeContext): void {
     { icon: "education", title: "Aprenda do zero com tutoriais gravados" },
     {
       icon: "whatsapp",
-      title: "Grupo de suporte exclusivo no WhatsApp",
+      title: "Grupo Exclusivo de Suporte no WhatsApp",
       detail: PROPOSAL_SUPPORT_HOURS,
     },
     {
@@ -1573,162 +1574,81 @@ function drawPaymentPage(s: ScopeContext): void {
     p.y = rowTop + height;
   }
 
-  // Parceria em faixa única: logo oficial e mesmo benefício comercial da página.
-  p.y += 2;
-  const partnerTextWidth = CONTENT_WIDTH - 44;
-  const partnerTitle = p.wrap(
-    REVALOR_BENEFIT.title,
-    partnerTextWidth,
-    "bold",
-    10,
-  );
-  if (
-    partnerTitle.length > 1 &&
-    !partnerTitle[partnerTitle.length - 1].includes(" ")
-  ) {
-    const previous = partnerTitle[partnerTitle.length - 2].split(" ");
-    partnerTitle[partnerTitle.length - 1] =
-      `${previous.pop()} ${partnerTitle[partnerTitle.length - 1]}`;
-    partnerTitle[partnerTitle.length - 2] = previous.join(" ");
-  }
-  const partnerDetail = p.wrap(
-    `Consultoria de ${formatCurrencyBR(REVALOR_BENEFIT.referencePrice)}, 100% grátis, para esclarecer emissão de notas fiscais, reforma tributária e rotina fiscal.`,
-    partnerTextWidth,
-    "normal",
-    9,
-  );
-  const partnerHeight =
-    Math.max(10, partnerTitle.length * 4.5 + 1.2 + partnerDetail.length * 4) +
-    10;
-  p.ensure(partnerHeight, PAY_LABEL);
-  const partnerY = p.y;
-  doc.setFillColor(...PAPER.green);
-  doc.roundedRect(FRAME_LEFT, partnerY, 24, 5.5, 1, 1, "F");
-  if (s.icons.gift)
-    doc.addImage(s.icons.gift, "PNG", FRAME_LEFT + 2, partnerY + 1, 3.5, 3.5);
-  p.text("BRINDE", FRAME_LEFT + 7, p.capBaseline(partnerY + 2.75, 8, "bold"), {
-    kind: "bold",
-    size: 8,
-    color: PAPER.onStrong,
-    maxWidth: 15,
-  });
-  if (s.icons.revalor)
-    doc.addImage(
-      s.icons.revalor,
-      "PNG",
-      FRAME_LEFT,
-      partnerY + 8,
-      36,
-      (36 * 212) / 816,
-    );
-  else
-    p.text("Revalor®", FRAME_LEFT, partnerY + 14, {
-      kind: "bold",
-      size: 15,
-      color: PAPER.green,
-      maxWidth: 36,
-    });
-  let partnerTextY = partnerY + 8;
-  partnerTitle.forEach((line) => {
-    p.text(
-      line,
-      FRAME_LEFT + 44,
-      p.lineBaseline(partnerTextY, 4.5, 10, "bold"),
-      {
-        kind: "bold",
-        size: 10,
-        color: PAPER.white,
-        maxWidth: partnerTextWidth,
-      },
-    );
-    partnerTextY += 4.5;
-  });
-  partnerTextY += 1.2;
-  partnerDetail.forEach((line) => {
-    p.text(
-      line,
-      FRAME_LEFT + 44,
-      p.lineBaseline(partnerTextY, 4, 9, "normal"),
-      {
-        kind: "normal",
-        size: 9,
-        color: PAPER.muted,
-        maxWidth: partnerTextWidth,
-      },
-    );
-    partnerTextY += 4;
-  });
-  p.block("box", FRAME_LEFT, partnerY, CONTENT_WIDTH, partnerHeight);
-  p.y += partnerHeight;
 
-  // Um único bloco de garantia, medido junto às condições para não separar o fechamento.
-  const guaranteeTitle = p.wrap(
-    PROPOSAL_GUARANTEE.title,
-    CONTENT_WIDTH - 42,
-    "bold",
-    11,
-  );
-  const guaranteeText = p.layoutRich([{ text: PROPOSAL_GUARANTEE.description }], CONTENT_WIDTH - 42, 9);
-  const guaranteeHeight =
-    Math.max(30, guaranteeTitle.length * 4.7 + 2 + guaranteeText.length * 4) +
-    10;
-  const conditions = p.wrap(
-    `Sem fidelidade, multa, carência ou custo de implantação. Proposta válida por ${s.input.validityDays ?? 15} dias.`,
-    CONTENT_WIDTH - 6,
-    "normal",
-    9,
-  );
-  p.y += 2;
-  p.ensure(guaranteeHeight + 2 + conditions.length * 4 + 1, PAY_LABEL);
-  const gy = p.y;
-  p.hairline(FRAME_LEFT, gy, FRAME_RIGHT);
-  let textTop = gy + 6;
-  guaranteeTitle.forEach((line) => {
-    p.text(line, FRAME_LEFT, p.lineBaseline(textTop, 4.7, 11, "bold"), {
-      kind: "bold",
-      size: 11,
-      color: PAPER.white,
-      maxWidth: CONTENT_WIDTH - 42,
-    });
-    textTop += 4.7;
+}
+
+/** Os mesmos benefícios e a mesma simulação comercial apresentados na proposta web. */
+function drawBenefitsPage(s: ScopeContext): void {
+  const { p, billingPeriod } = s;
+  const { doc } = p;
+  p.newPage("Benefícios da contratação");
+  p.opening("Incluído nesta proposta", ["Mais valor na contratação."]);
+  const text = (value: string, x: number, y: number, size = 9, bold = false, width = 174, color: readonly [number, number, number] = PAPER.white) =>
+    p.text(value, x, y, { kind: bold ? "bold" : "normal", size, color, maxWidth: width });
+  const lines = (value: string, x: number, y: number, width: number, size = 9, color: readonly [number, number, number] = PAPER.muted, step = 4) => {
+    p.wrap(value, width, "normal", size).forEach((line, i) => text(line, x, y + i * step, size, false, width, color));
+  };
+
+  if (s.icons.revalor) doc.addImage(s.icons.revalor, "PNG", 18, 55, 32, 32 * 212 / 816);
+  else text("Revalor", 18, 62, 17, true, 40, PAPER.green);
+  text("CONSULTORIA + E-BOOK", 57, 61, 12, true, 90, PAPER.green);
+  lines(REVALOR_BENEFIT.description, 18, 74, 126, 10, PAPER.white, 4.5);
+  if (s.icons.ruan) doc.addImage(s.icons.ruan, "PNG", 18, 86, 20, 20);
+  text("Ruan Aguiar", 42, 90, 11, true, 102);
+  text("Especialista da Revalor designado para você", 42, 95, 8.5, true, 102);
+  text("Contador e sócio da Revalor.", 42, 100, 8.5, false, 102);
+  lines("Pós-graduação em IBS/CBS e Reforma Tributária em andamento.", 42, 104.5, 99, 8, PAPER.muted, 3.7);
+
+  // Capa vetorial, com a mesma identidade do e-book apresentado na página.
+  doc.setFillColor(225, 231, 226);
+  doc.rect(155, 57, 37, 56, "F");
+  doc.setFillColor(248, 250, 245);
+  doc.rect(152, 55, 37, 56, "F");
+  doc.setFillColor(...PAPER.green);
+  doc.rect(152, 55, 2, 56, "F");
+  text("REVALOR", 158, 62, 8, true, 29, PAPER.green);
+  text("E-BOOK", 158, 68, 8, true, 29);
+  p.wrap(REVALOR_BENEFIT.ebookTitle, 27, "bold", 10).forEach((line, i) => text(line, 158, 77 + i * 4.5, 10, true, 27));
+  doc.setFillColor(0, 134, 69);
+  doc.triangle(154, 111, 189, 88, 189, 111, "F");
+  doc.setFillColor(10, 168, 108);
+  doc.triangle(166, 111, 189, 96, 189, 111, "F");
+  text("IBS / CBS", 158, 106, 8, true, 27, PAPER.onStrong);
+
+  text(`Consultoria ${formatCurrencyBR(REVALOR_BENEFIT.referencePrice)} + e-book ${formatCurrencyBR(REVALOR_BENEFIT.ebookReferencePrice)}`, 18, 117, 10, true);
+  text(`${formatCurrencyBR(REVALOR_BENEFIT.referencePrice + REVALOR_BENEFIT.ebookReferencePrice)} em benefícios. Grátis na contratação.`, 18, 124, 12, true, 174, PAPER.green);
+  text("Após contratar, solicite a consultoria e o e-book ao seu consultor.", 18, 131, 9, false, 174, PAPER.muted);
+  p.hairline(18, 138, 192);
+
+  text("Indique e ganhe. Os dois economizam.", 18, 146, 14, true, 151);
+  text("Simulação: uma nova empresa com o mesmo plano e ciclo desta proposta.", 18, 152, 8.5, false, 151, PAPER.muted);
+  if (s.icons.referral) doc.addImage(s.icons.referral, "PNG", 173, 140, 18, 18);
+  const simulation = simulateProposalReferral(s.input.totals, billingPeriod, billingPeriod);
+  const original = s.input.totals.monthlyFull * (billingPeriod === "biennial" ? 24 : 12);
+  const columns = [
+    { x: 18, title: "VOCÊ ECONOMIZA", context: "Na próxima renovação", total: simulation.referrer.total, final: simulation.referrer.nextPayment, extra: simulation.referrer.appliedCredit },
+    { x: 110, title: "SEU INDICADO ECONOMIZA", context: "No primeiro contrato", total: simulation.referred.total, final: simulation.referred.firstPayment, extra: simulation.referred.extraDiscount },
+  ];
+  columns.forEach(column => {
+    text(column.title, column.x, 162, 10, true, 82, PAPER.green);
+    text(column.context, column.x, 168, 9, false, 82, PAPER.muted);
+    text(`Sem desconto: ${formatCurrencyBR(original)}`, column.x, 176, 8.5, false, 82, PAPER.muted);
+    text(`Com desconto do plano: ${formatCurrencyBR(column.total)}`, column.x, 182, 8.5, false, 82);
+    text("COM INDICAÇÃO", column.x, 191, 8.5, true, 82, PAPER.green);
+    text(formatCurrencyBR(column.final), column.x, 201, p.shrink(formatCurrencyBR(column.final), "bold", 24, 82, 14), true, 82);
+    text(`Economia total: ${formatCurrencyBR(original - column.final)}`, column.x, 208, 9, true, 82, PAPER.green);
+    text(`+ ${formatCurrencyBR(column.extra)} pela indicação`, column.x, 214, 8.5, false, 82);
   });
-  p.drawRich(guaranteeText, FRAME_LEFT, textTop + 2, {
-    size: 9,
-    lineHeight: 4,
-    width: CONTENT_WIDTH - 42,
-    normal: PAPER.muted,
-    bold: PAPER.white,
-  });
-  if (s.guaranteeDataUrl) {
-    doc.addImage(
-      s.guaranteeDataUrl,
-      "PNG",
-      FRAME_RIGHT - 30,
-      gy + (guaranteeHeight - 30) / 2,
-      30,
-      30,
-    );
-  } else {
-    p.text("14 DIAS", FRAME_RIGHT - 15, gy + guaranteeHeight / 2, {
-      kind: "bold",
-      size: 15,
-      color: PAPER.green,
-      align: "center",
-      maxWidth: 30,
-    });
-  }
-  p.y = gy + guaranteeHeight + 2;
-  if (s.icons.conditions)
-    doc.addImage(s.icons.conditions, "PNG", FRAME_LEFT, p.y + 0.2, 4, 4);
-  conditions.forEach((line) => {
-    p.text(line, FRAME_LEFT + 6, p.lineBaseline(p.y, 4, 9, "normal"), {
-      kind: "normal",
-      size: 9,
-      color: PAPER.muted,
-      maxWidth: CONTENT_WIDTH - 6,
-    });
-    p.y += 4;
-  });
+  lines("Desconto extra: 30% no mensal, 10% no anual ou 5% no bianual do indicado; você ganha o mesmo valor em reais. Anual/bianual: sobre o contrato inteiro, não sobre a parcela. Ciclos diferentes também participam.", 18, 222, 174, 8, PAPER.muted, 3.7);
+  lines("Crédito após pagamento + 14 dias; parcelado libera proporcionalmente. Teto de 50% por renovação; saldo para as próximas. Uma recompensa por nova empresa, sem autoindicação; reembolso estorna. Só assinatura, sem saque.", 18, 233, 174, 8, PAPER.muted, 3.7);
+  text("Renovação estimada pelo preço atual; o valor real segue o plano e o preço vigentes.", 18, 244, 8, false, 174, PAPER.muted);
+  p.hairline(18, 248, 192);
+  text("14 dias para testar na sua operação", 18, 256, 12, true, 145);
+  lines("Se não atender, devolvemos seu dinheiro. Tutoriais e suporte para sua equipe testar com tranquilidade.", 18, 263, 140, 9, PAPER.white, 4.2);
+  if (s.guaranteeDataUrl) doc.addImage(s.guaranteeDataUrl, "PNG", 168, 250, 24, 24);
+  const validUntil = buildProposalPdfMetadata(s.input.clientName, s.units.length, s.input.issuedAt!, s.input.validityDays ?? 15).validityLabel;
+  text(`Condições desta proposta válidas até ${validUntil}.`, 18, 277, 9, true, 174, PAPER.green);
+  p.y = 277;
 }
 
 export async function buildProposalSimulatorPdfDoc(
@@ -1811,7 +1731,7 @@ export async function buildProposalSimulatorPdfDoc(
   );
   const s: ScopeContext = {
     p,
-    input,
+    input: { ...input, issuedAt },
     units,
     billingPeriod,
     termQuote,
@@ -1828,6 +1748,7 @@ export async function buildProposalSimulatorPdfDoc(
   if (units.length > 1) drawOrganogramaSection(s);
   drawTrustPage(s);
   drawPaymentPage(s);
+  drawBenefitsPage(s);
   p.drawCounters();
   doc.setProperties({
     title: `Proposta Dominex - ${metadata.clientName}`,

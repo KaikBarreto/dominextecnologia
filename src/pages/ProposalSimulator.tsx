@@ -1,3 +1,4 @@
+import { useProposalMotion } from "@/components/proposal/useProposalMotion";
 import { ConsultancyOfferCountdown } from "@/components/proposal/ConsultancyOfferCountdown";
 import { ProposalConsultancy, ProposalFaq, ProposalPackageContents, ProposalReferenceTotal } from "@/components/proposal/ProposalOfferSections";
 import { OFFER_FAQ, OFFER_BENEFITS, getModulePresentation, getOfferModuleIcon } from "@/components/proposal/offerContent";
@@ -20,6 +21,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getProposalModuleVideos, getProposalCoreFeatureVideos, getProposalExceptionFeatureVideos, type ProposalSummaryItem } from "@/lib/proposal/moduleVideos";
 import { ProposalModuleVideoDialog } from "@/components/proposal/ProposalModuleVideoDialog";
+import { ProposalReferral } from "@/components/proposal/ProposalReferral";
 import { ProposalPrice } from "@/components/proposal/ProposalPrice";
 import { ProposalReviews } from "@/components/proposal/ProposalReviews";
 import { ProposalBenefits } from "@/components/proposal/ProposalBenefits";
@@ -49,6 +51,11 @@ import {
   Eye,
   EyeOff,
   Network,
+  Handshake,
+  Table2,
+  Gift,
+  CircleHelp,
+  Calculator,
   Minus,
   Moon,
   Plus,
@@ -324,8 +331,17 @@ export default function ProposalSimulator() {
   );
   const [moreOptionsOpen, setMoreOptionsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    "proposal" | "structure" | "pricing" | "value" | "gift" | "faq"
+    "proposal" | "referral" | "structure" | "pricing" | "value" | "gift" | "faq"
   >("proposal");
+  const motionRef = useProposalMotion(activeTab);
+  const referralTabRef = useRef<HTMLButtonElement>(null);
+  const openReferral = () => {
+    setActiveTab("referral");
+    window.requestAnimationFrame(() => {
+      referralTabRef.current?.focus({ preventScroll: true });
+      referralTabRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+    });
+  };
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     try {
       return localStorage.getItem("dominex-proposal-theme") === "dark"
@@ -820,7 +836,7 @@ export default function ProposalSimulator() {
         <SelectTrigger id="proposal-business-core">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent className="dp-theme-portal">
           <SelectItem value="services">Serviços</SelectItem>
           <SelectItem value="retail">Loja</SelectItem>
         </SelectContent>
@@ -861,7 +877,7 @@ export default function ProposalSimulator() {
     );
     return (
       <div
-        className={cn("dp-unit-config", compact && "dp-unit-config-compact")}
+        data-proposal-stagger className={cn("dp-unit-config", compact && "dp-unit-config-compact")}
       >
         <div className="dp-plan-field">
           <Label htmlFor={`unit-plan-${unit.id}`}>Plano</Label>
@@ -872,7 +888,7 @@ export default function ProposalSimulator() {
             <SelectTrigger id={`unit-plan-${unit.id}`}>
               <SelectValue placeholder="Escolha o plano" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="dp-theme-portal">
               {plans.map((plan) => (
                 <SelectItem key={plan.code} value={plan.code}>
                   {plan.name}
@@ -892,7 +908,7 @@ export default function ProposalSimulator() {
               </div>
             </div>
             <div
-              className="dp-module-grid"
+              data-proposal-stagger className="dp-module-grid"
               aria-label={`Módulos de ${unit.name}`}
             >
               {configurableModules.map((module) => {
@@ -967,7 +983,7 @@ export default function ProposalSimulator() {
             </div>
           </>
         ) : (
-          <ul className="dp-plan-features">
+          <ul data-proposal-stagger className="dp-plan-features">
             {view?.modules.map((label) => (
               <li key={label}>
                 <Check aria-hidden />
@@ -1031,7 +1047,7 @@ export default function ProposalSimulator() {
             <SelectTrigger id="proposal-installments">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="dp-theme-portal">
               {Array.from(
                 {
                   length:
@@ -1107,6 +1123,7 @@ export default function ProposalSimulator() {
               </Button>
             </div>
             <Button
+              className="dp-theme-action"
               onClick={openExport}
               disabled={isGeneratingPdf || isGeneratingContractPdf || isLoading}
             >
@@ -1116,34 +1133,30 @@ export default function ProposalSimulator() {
           </div>
         </header>
         <Tabs
+          ref={motionRef}
+          className="proposal-motion"
           value={activeTab}
           onValueChange={(value) => setActiveTab(value as typeof activeTab)}
         >
-          <TabsList
-            variant="underline"
-            wrapperClassName="dp-tabs"
-            className="w-full"
-          >
-            <TabsTrigger variant="underline" value="proposal">
-              Monte seu plano
-            </TabsTrigger>
-            <TabsTrigger variant="underline" value="structure">
-              Organograma
-            </TabsTrigger>
-            <TabsTrigger variant="underline" value="pricing">
-              Tabela
-            </TabsTrigger>
-            <TabsTrigger variant="underline" value="gift">Consultoria grátis</TabsTrigger>
-            <TabsTrigger variant="underline" value="faq">Dúvidas frequentes</TabsTrigger>
-            <TabsTrigger variant="underline" value="value">
-              Quanto poderia custar
-            </TabsTrigger>
+          <TabsList variant="underline" wrapperClassName="dp-tabs" className="dp-browser-tabs w-full">
+            <TabsTrigger variant="underline" value="proposal"><SlidersHorizontal aria-hidden="true" />Monte seu plano</TabsTrigger>
+            <TabsTrigger variant="underline" value="value"><Calculator aria-hidden="true" />Quanto poderia custar</TabsTrigger>
+            <TabsTrigger variant="underline" value="referral" ref={referralTabRef}><Handshake aria-hidden="true" />Indique e ganhe</TabsTrigger>
+            <TabsTrigger variant="underline" value="gift"><Gift aria-hidden="true" />Consultoria grátis</TabsTrigger>
+            <TabsTrigger variant="underline" value="faq"><CircleHelp aria-hidden="true" />Dúvidas frequentes</TabsTrigger>
+            <TabsTrigger variant="underline" value="structure"><Network aria-hidden="true" />Organograma</TabsTrigger>
+            <TabsTrigger variant="underline" value="pricing"><Table2 aria-hidden="true" />Tabela</TabsTrigger>
           </TabsList>
+          <TabsContent value="referral" className="mt-0">
+            <ProposalReferral key={billingPeriod} totals={totals} billingPeriod={billingPeriod}
+              units={unitViews.map(view => ({ id: view.unit.id, nome: view.unit.name, planLabel: view.name, users: view.users }))}
+              pricesHidden={pricesHidden} isLoading={isLoading} onBack={() => setActiveTab("proposal")} />
+          </TabsContent>
           <TabsContent value="proposal" className="mt-0">
             <div className="dp-builder-grid">
               <div className="dp-builder-column">
                 <section
-                  className="dp-units"
+                  data-proposal-reveal className="dp-units"
                   aria-label="Configuração da proposta"
                 >
                   {isLoading ? (
@@ -1155,7 +1168,7 @@ export default function ProposalSimulator() {
                         className="dp-unit"
                         data-open={openUnitId === unit.id}
                       >
-                        <header className="dp-unit-header">
+                        <header data-proposal-reveal className="dp-unit-header">
                           <Building2 aria-hidden />
                           <EditableProposalName
                             value={unit.name}
@@ -1203,7 +1216,7 @@ export default function ProposalSimulator() {
                   )}
                   <Button
                     variant="outline"
-                    className="dp-add-unit"
+                    data-proposal-reveal className="dp-add-unit"
                     onClick={addUnit}
                     disabled={units.length >= MAX_PROPOSAL_UNITS}
                   >
@@ -1214,8 +1227,8 @@ export default function ProposalSimulator() {
                 <ProposalReviews />
               </div>
               <aside className="dp-summary-column">
-                <section className="dp-summary" aria-label="Resumo da proposta">
-                  <div className="dp-summary-cover" style={{ backgroundImage: `url(${summaryCover})` }}>
+                <section data-proposal-reveal className="dp-summary" aria-label="Resumo da proposta">
+                  <div data-proposal-stagger className="dp-summary-cover" style={{ backgroundImage: `url(${summaryCover})` }}>
                     <p>Proposta preparada para</p>
                     <h1>
                       <EditableProposalName
@@ -1231,13 +1244,13 @@ export default function ProposalSimulator() {
                     </span>
                   </div>
                   <div className="dp-summary-body">
-                    <div className="dp-summary-units">
+                    <div data-proposal-stagger className="dp-summary-units">
                       {unitViews.map((view, index) => (
                         <section key={view.unit.id}>
                           <Building2 aria-hidden />
                           <div>
-                            <header className="dp-summary-unit-heading"><h2>{view.unit.name || defaultUnitName(index + 1)}</h2><p>{view.name} · {view.users} usuários</p></header>
-                            <ul>
+                            <header data-proposal-stagger className="dp-summary-unit-heading"><h2>{view.unit.name || defaultUnitName(index + 1)}</h2><p>{view.name} · {view.users} usuários</p></header>
+                            <ul data-proposal-stagger>
                               {view.summaryItems.map(item => (
                                 <li key={item.label}>{<button type="button" className="dp-module-demo-trigger" onClick={event => { demoTriggerRef.current = event.currentTarget; setModuleDemo(item); }} aria-label={`Ver demonstração de ${item.label}`} aria-haspopup="dialog"><span>{item.label}</span><Play aria-hidden /></button>}</li>
                               ))}
@@ -1255,7 +1268,7 @@ export default function ProposalSimulator() {
                         pixVisible={pixVisible}
                       />
                     )}
-                    <ProposalBenefits businessCore={businessCore} />
+                    <ProposalBenefits businessCore={businessCore} onReferral={openReferral} />
                   </div>
                 </section>
                 <div className="dp-options">
@@ -1274,8 +1287,8 @@ export default function ProposalSimulator() {
             </div>
           </TabsContent>
           <TabsContent value="structure" className="mt-0">
-            <section className="dp-organogram">
-              <header>
+            <section data-proposal-stagger className="dp-organogram">
+              <header data-proposal-stagger>
                 <Network />
                 <h1>{clientName.trim() || "Sua empresa"}</h1>
                 <p>Organograma</p>
@@ -1283,7 +1296,7 @@ export default function ProposalSimulator() {
               <div className="dp-org-grid">
                 {unitViews.map((view, index) => (
                   <article key={view.unit.id}>
-                    <div className="dp-org-title">
+                    <div data-proposal-stagger className="dp-org-title">
                       <Building2 />
                       <EditableProposalName
                         value={view.unit.name}
@@ -1294,7 +1307,7 @@ export default function ProposalSimulator() {
                     </div>
                     {renderUnitConfig(view.unit, true)}
                     {!pricesHidden && (
-                      <div className="dp-org-price">
+                      <div data-proposal-stagger className="dp-org-price">
                         <span>{periodLabels.plan}</span>
                         <strong>
                           {money(unitPrices[index])}
@@ -1338,14 +1351,10 @@ export default function ProposalSimulator() {
             </section>
           </TabsContent>
           <TabsContent value="pricing" className="mt-0">
-            <section className="dp-catalog" aria-label="Tabela de preços">
-              <header>
-                <span>Catálogo mensal</span>
-                <h1>As possibilidades do seu plano.</h1>
-                <p>
-                  Escolha os módulos de cada unidade. Os valores vêm do catálogo
-                  atual da Dominex.
-                </p>
+            <section data-proposal-stagger className="dp-catalog" aria-label="Tabela de preços">
+              <header data-proposal-stagger>
+                <h1>Tabela de preços</h1>
+                <p>Valores mensais por módulo.</p>
               </header>
               {[
                 {
@@ -1398,9 +1407,9 @@ export default function ProposalSimulator() {
           <TabsContent value="value" className="mt-0">
             <div className="offer-value-layout">
               <ProposalPackageContents company={clientName} items={packageItems} benefits={OFFER_BENEFITS.map(benefit => benefit.icon === "sector" ? {...benefit, title: businessCore === "retail" ? "Desenvolvido para a gestão de lojas e vendas" : "Desenvolvido para empresas de serviços e equipes em campo"} : benefit)} users={unitViews.reduce((sum, view) => sum + view.users, 0)} unitCount={unitViews.length} loading={isLoading} onGift={() => setActiveTab("gift")} giftReferencePrice={REVALOR_BENEFIT.referencePrice} pricesHidden={pricesHidden} onboardingBenefit={PROPOSAL_ONBOARDING_BENEFIT} />
-              <aside className="offer-surface offer-value-aside">
+              <aside data-proposal-stagger className="offer-surface offer-value-aside">
                 <p className="offer-reference-heading">Quanto este pacote poderia custar</p>
-                {!pricesHidden && <><dl className="offer-reference-breakdown"><div><dt>Sistema · {periodLabels.name.toLocaleLowerCase("pt-BR")}</dt><dd>{money(term.full * 2)}</dd></div><div><dt>Consultoria Revalor®<small>Benefício único na contratação</small></dt><dd>+ {money(REVALOR_BENEFIT.referencePrice)}</dd></div><div className="offer-reference-service"><dt>Implantação (orientação inicial e suporte exclusivo)<small>Quanto poderia custar, caso fosse cobrado</small></dt><dd>+ de R$ 15 mil a R$ 30 mil</dd></div></dl><div className="offer-reference-total-block"><p className="offer-reference-total-label">Total do pacote</p><ProposalReferenceTotal minimum={term.full * 2 + REVALOR_BENEFIT.referencePrice + PROPOSAL_ONBOARDING_BENEFIT.referencePriceMin} maximum={term.full * 2 + REVALOR_BENEFIT.referencePrice + PROPOSAL_ONBOARDING_BENEFIT.referencePriceMax} /></div></>}
+                {!pricesHidden && <><dl data-proposal-stagger className="offer-reference-breakdown"><div><dt>Sistema · {periodLabels.name.toLocaleLowerCase("pt-BR")}</dt><dd>{money(term.full * 2)}</dd></div><div><dt>Consultoria Revalor®<small>Benefício único na contratação</small></dt><dd>+ {money(REVALOR_BENEFIT.referencePrice)}</dd></div><div className="offer-reference-service"><dt>Implantação (orientação inicial e suporte exclusivo)<small>Quanto poderia custar, caso fosse cobrado</small></dt><dd>+ de R$ 15 mil a R$ 30 mil</dd></div></dl><div className="offer-reference-total-block"><p className="offer-reference-total-label">Total do pacote</p><ProposalReferenceTotal minimum={term.full * 2 + REVALOR_BENEFIT.referencePrice + PROPOSAL_ONBOARDING_BENEFIT.referencePriceMin} maximum={term.full * 2 + REVALOR_BENEFIT.referencePrice + PROPOSAL_ONBOARDING_BENEFIT.referencePriceMax} /></div></>}
                 <button className="offer-reference-action" type="button" onClick={() => setActiveTab("proposal")}>Ver meu investimento<ArrowRight aria-hidden /></button>
               </aside>
             </div>
@@ -1443,6 +1452,7 @@ export default function ProposalSimulator() {
               {isGeneratingContractPdf ? "Gerando…" : "Gerar minuta"}
             </Button>
             <Button
+              className="dp-theme-action"
               onClick={() => void generatePdf(exportSettings)}
               disabled={isGeneratingPdf || isGeneratingContractPdf}
             >
@@ -1539,7 +1549,7 @@ export default function ProposalSimulator() {
                   <SelectTrigger id="proposal-export-module-period">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="dp-theme-portal">
                     <SelectItem value="monthly">Mensal</SelectItem>
                     <SelectItem value="annual">
                       {periodLabels.name} conforme a condição negociada

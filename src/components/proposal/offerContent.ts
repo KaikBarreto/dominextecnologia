@@ -1,4 +1,4 @@
-import { PROPOSAL_SUPPORT_HOURS } from "@/lib/proposal/benefits";
+import { PROPOSAL_SUPPORT_HOURS, REVALOR_BENEFIT } from "@/lib/proposal/benefits";
 import { proposalModuleCopy } from "@/lib/proposal/moduleCopy";
 import type { ModulePresentation, OfferBenefit, OfferFaqItem } from "./ProposalOfferSections";
 
@@ -359,8 +359,8 @@ export const OFFER_FAQ: OfferFaqItem[] = [
     "answer": "Sim! Podemos trazer os dados que você já tem para o nosso sistema e facilitar sua migração, seja de uma planilha, PDF ou outro formato de arquivo. Basta enviar o material para nossa equipe. Importamos as informações que estiverem no arquivo; dados que não constam nele precisam ser fornecidos por você."
   },
   {
-    "question": "O que está incluído na consultoria com a Revalor®?",
-    "answer": "Uma consultoria gratuita com um contador especialista para tirar dúvidas sobre emissão de notas fiscais, reforma tributária e rotina fiscal. Na aba Consultoria grátis você encontra os temas e as orientações para aproveitar o benefício."
+    "question": "O que recebo com o brinde da Revalor®?",
+    "answer": `Consultoria com um contador especialista e o e-book “${REVALOR_BENEFIT.ebookTitle}”, sem custo adicional. Após contratar, peça os dois ao seu consultor comercial.`
   },
   {
     "question": "Como comparar o plano anual, o bianual e as outras formas de pagamento?",

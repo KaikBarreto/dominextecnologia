@@ -1,3 +1,5 @@
+import ruanUrl from "@/assets/proposta-ruan-aguiar.webp";
+import referralUrl from "@/assets/proposta-indique-ganhe.svg";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -84,6 +86,7 @@ export function loadProposalPdfAssets(): Promise<Record<string, string>> {
     ],
   );
   sources.push(
+    ["ruan", ruanUrl], ["referral", referralUrl],
     ["guarantee", guarantee],
     ["revalor", revalor],
     [

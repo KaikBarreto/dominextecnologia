@@ -1,5 +1,5 @@
 .offer-surface{--offer-line:hsl(var(--border)/.55);--offer-paper:hsl(var(--card));--offer-soft:hsl(var(--muted)/.42);--offer-green:#08764a;color:hsl(var(--foreground));font-size:16px;line-height:1.5;min-width:0}
-.dark .offer-surface,.dark.offer-surface{--offer-green:#82d4ad}
+.dark .offer-surface,.dark.offer-surface{--offer-green:#66DDB8}
 .offer-surface *{box-sizing:border-box}
 .offer-heading{margin-bottom:26px}
 .offer-kicker{font-size:12px!important;font-weight:650;letter-spacing:.12em;text-transform:uppercase;color:hsl(var(--muted-foreground));margin:0 0 10px!important}
@@ -34,51 +34,70 @@
 .offer-gift-link>svg{width:16px;height:16px;flex-shrink:0}
 .offer-gift-icon{display:grid;place-items:center;width:36px;height:36px;flex-shrink:0;background:#08764a;color:#fff;border-radius:8px}
 .offer-gift-icon svg{width:19px;height:19px}
-.offer-consultancy{background:var(--offer-paper);border-radius:16px;overflow:hidden;padding:30px 34px}
-.offer-consultancy-top{display:flex;justify-content:space-between;align-items:center;gap:16px}
-.offer-gift-badge{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border-radius:5px;background:#08764a;color:white;font-size:10px;letter-spacing:.09em;font-weight:700}
+.offer-consultancy{background:var(--offer-paper);border-radius:16px;padding:30px 34px;width:100%;max-width:1100px;margin-inline:auto}
+.offer-consultancy-top{display:flex;justify-content:space-between;align-items:center;gap:20px;padding-bottom:24px;border-bottom:1px solid var(--offer-line)}
+.offer-consultancy-partner{min-width:0}
+.offer-consultancy-logo{width:180px;max-width:100%}
+.offer-consultancy-logo img{display:block;width:100%;height:auto}
+.offer-consultancy-logo .offer-consultancy-logo-dark{display:none}
+.dark .offer-consultancy-logo-light{display:none}
+.dark .offer-consultancy-logo .offer-consultancy-logo-dark{display:block}
+.offer-gift-badge{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border-radius:5px;background:#08764a;color:white;font-size:10px;letter-spacing:.09em;font-weight:700;flex-shrink:0}
 .offer-gift-badge svg{width:14px;height:14px}
-.offer-partnership{font-size:14px;font-weight:500;color:hsl(var(--muted-foreground))}
-.offer-consultancy-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:50px;align-items:center;padding:35px 0}
-.offer-consultancy-copy h2{font-size:clamp(29px,3vw,44px);font-weight:600;letter-spacing:-.04em;line-height:1.12;margin:0 0 24px}
-.offer-consultancy-copy h2>span{color:hsl(var(--muted-foreground));font-weight:450}
-.offer-consultancy-copy .offer-consultancy-promise{font-weight:600;color:hsl(var(--foreground));font-size:20px;line-height:1.4;max-width:580px;margin:18px 0 0}
-.offer-consultancy-copy>p:not(.offer-kicker):not(.offer-consultancy-promise){font-size:17px;line-height:1.55;margin:14px 0 0;max-width:580px;color:hsl(var(--foreground)/.82);text-wrap:pretty}
-.offer-consultancy-copy>p.offer-consultancy-sector{font-size:15px}
-.offer-voucher-scene{display:grid;justify-items:center;padding:20px 24px 10px;background:radial-gradient(ellipse,#def1df 0,transparent 70%);isolation:isolate}
-.dark .offer-voucher-scene{background:radial-gradient(ellipse,#263c32 0,transparent 70%)}
-.offer-voucher{width:100%;max-width:320px;position:relative;border-radius:3px;background:#f9fcf7;color:#153b2b;box-shadow:0 24px 36px -24px #123a2870,0 0 0 1px #153b2b1a;transform:rotate(-2deg);padding:28px 26px 22px}
-.dark .offer-voucher{background:#252d28;color:#f1f6ef;box-shadow:0 25px 40px -20px #0008,0 0 0 1px #ffffff1a}
-.offer-voucher-brand img{width:160px;height:auto;object-fit:contain}
-.offer-logo-dark{display:none}
-.dark .offer-logo-light{display:none}
-.dark .offer-logo-dark{display:block}
-.offer-voucher-label{display:block;font-size:11px;font-weight:700;letter-spacing:.15em;margin-top:36px;color:#47705a}
-.dark .offer-voucher-label{color:#99b7a1}
-.offer-voucher>strong{display:block;font-size:27px;line-height:1.14;font-weight:550;letter-spacing:-.035em;margin-top:10px}
-.offer-voucher-perforation{border-top:1px dashed #819a8459;margin:28px -26px 19px;position:relative}
-.offer-voucher-perforation:before,.offer-voucher-perforation:after{content:"";position:absolute;width:16px;height:16px;background:var(--offer-paper);border-radius:50%;top:-8px}
-.offer-voucher-perforation:before{left:-8px}
-.offer-voucher-perforation:after{right:-8px}
-.offer-voucher-footer{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:14px;line-height:1.4}
-.offer-voucher-free{font-size:25px;font-weight:600;line-height:1;letter-spacing:-.04em;text-align:center}
-.offer-voucher-free b{display:block;font-size:12px;letter-spacing:.15em;margin-top:5px}
-.offer-voucher-caption{font-size:13px;color:hsl(var(--muted-foreground));margin-top:23px}
-.offer-consultancy-bottom{border-top:1px solid var(--offer-line);padding-top:28px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:50px}
-.offer-consultancy-bottom h3{font-size:21px;line-height:1.35;font-weight:600;letter-spacing:-.025em;margin:0}
-.offer-consultancy-topics{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:20px}
-.offer-consultancy-topics li{display:flex;align-items:flex-start;gap:17px}
-.offer-consultancy-topics li>span{font-size:14px;color:hsl(var(--muted-foreground));margin-top:2px}
-.offer-consultancy-topics h4{font-size:18px;font-weight:600;margin:0}
-.offer-consultancy-topics p{font-size:16px;color:hsl(var(--foreground)/.82);line-height:1.5;margin:4px 0 0;max-width:430px;text-wrap:pretty}
-.offer-consultancy-access{padding:4px 0 0;align-self:start}
-.offer-consultancy-access>p:not(.offer-kicker){font-size:16px;color:hsl(var(--foreground)/.82);line-height:1.55;margin:12px 0 20px;max-width:330px}
+.offer-partnership{font-size:12px;line-height:1.4;color:hsl(var(--muted-foreground));margin:9px 0 0}
+.offer-consultancy-hero{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:64px;align-items:start;padding:28px 0}
+.offer-consultancy-copy{container-type:inline-size;min-width:0}
+.offer-consultancy-copy h2{font-size:clamp(29px,3vw,40px);font-weight:600;letter-spacing:-.04em;line-height:1.12;max-width:18ch;text-wrap:balance;margin:0}
+.offer-consultancy-copy>p{font-size:17px;line-height:1.55;margin:16px 0 0;max-width:520px;color:hsl(var(--foreground)/.82);text-wrap:pretty}
+.offer-specialist{width:100%;max-width:300px;margin:0;justify-self:end}
+.offer-specialist-photo{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:center 22%;border-radius:12px}
+.offer-specialist figcaption{padding-top:14px}
+.offer-specialist-label{font-size:14px;font-weight:600;line-height:1.4;color:var(--offer-green);margin:0 0 7px;text-wrap:pretty}
+.offer-specialist h3{font-size:26px;line-height:1.2;font-weight:650;letter-spacing:-.035em;margin:0}
+.offer-specialist-role{font-size:14px;line-height:1.5;color:hsl(var(--muted-foreground));margin:5px 0 0}
+.offer-specialist-education{display:flex;align-items:flex-start;gap:10px;border-top:1px solid var(--offer-line);margin-top:14px;padding-top:14px}
+.offer-specialist-education>svg{width:19px;height:19px;flex-shrink:0;color:var(--offer-green);margin-top:2px}
+.offer-specialist-education p{font-size:14px;line-height:1.5;margin:0;text-wrap:pretty}
+.offer-specialist-education small{display:block;font-size:12px;color:hsl(var(--muted-foreground));margin-top:3px}
+.offer-consultancy-ebook{display:grid;grid-template-columns:minmax(0,1fr) min(34%,150px);align-items:center;gap:24px;padding:22px 28px;margin:34px 0 28px;background:#08764a;color:#fff;border-radius:12px}
+.offer-ebook-copy{min-width:0}
+.offer-ebook-copy>span{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600;line-height:1.4;margin-bottom:10px}
+.offer-ebook-copy>span svg{width:21px;height:21px;flex-shrink:0}
+.offer-ebook-copy h3{font-size:clamp(18px,3.8cqw,25px);font-weight:600;line-height:1.22;letter-spacing:-.025em;margin:0;text-wrap:pretty}
+.offer-ebook-stage{position:relative;display:grid;place-items:center;grid-template-rows:minmax(0,1fr);min-width:0;height:152px;padding-inline:14px;perspective:800px}
+.offer-ebook-stage:after{content:"";position:absolute;width:80%;height:12px;bottom:-10px;border-radius:50%;background:#003c29;filter:blur(8px)}
+.offer-ebook-cover{position:relative;z-index:1;isolation:isolate;container-type:inline-size;display:flex;flex-direction:column;width:100%;aspect-ratio:3/4.2;padding:12% 11% 9%;border-radius:2px 5px 5px 2px;background:#fffef7;color:#143c2d;transform:rotate(-9deg) rotateY(-14deg);box-shadow:5px 3px 0 #e7e5da,8px 4px 0 #f7f5eb,10px 5px 0 #04623d,14px 16px 18px #003c2966}
+.offer-ebook-cover:before{content:"";position:absolute;inset:0 auto 0 0;width:8%;background:linear-gradient(90deg,#00261926,transparent 65%,#fff8);z-index:2;pointer-events:none}
+.offer-ebook-cover>img{display:block;width:78%;height:auto;object-fit:contain;margin-bottom:12%}
+.offer-ebook-cover-label{font-size:clamp(5px,6.5cqw,8px);font-weight:700;letter-spacing:.13em;line-height:1;margin-bottom:7%;color:#08764a}
+.offer-ebook-cover>strong{display:block;font-size:min(15cqw,20px);font-weight:700;letter-spacing:-.04em;line-height:1.12;text-wrap:balance}
+.offer-ebook-cover-art{display:block;width:100%;height:auto;margin-top:auto;padding-top:10%}
+.offer-ebook-cover>small{display:block;font-size:min(4.5cqw,6px);font-weight:700;letter-spacing:.02em;line-height:1.4;margin-top:9%;white-space:nowrap}
+@container (max-width:420px){
+  .offer-consultancy-ebook{gap:16px;padding:20px;margin-top:26px;margin-bottom:24px}
+  .offer-ebook-stage{height:132px}
+}
+@container (max-width:300px){
+  .offer-consultancy-ebook{gap:12px;padding:16px}
+  .offer-ebook-copy h3{font-size:16px}
+  .offer-ebook-copy>span{font-size:14px;gap:6px}
+  .offer-ebook-copy>span svg{width:18px;height:18px}
+  .offer-ebook-stage{height:112px}
+}
+.offer-consultancy-subjects{margin-top:20px}
+.offer-consultancy-subjects h3,.offer-consultancy-access h3{font-size:16px;line-height:1.4;font-weight:600;margin:0}
+.offer-consultancy-topics{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:10px 20px}
+.offer-consultancy-topics li{display:flex;align-items:center;gap:10px;font-size:16px;line-height:1.4}
+.offer-consultancy-topics svg{width:17px;height:17px;flex-shrink:0;color:var(--offer-green)}
+.offer-consultancy-access{display:flex;align-items:center;justify-content:space-between;gap:28px;border-top:1px solid var(--offer-line);padding-top:22px}
+.offer-consultancy-access p{font-size:14px;color:hsl(var(--foreground)/.82);line-height:1.55;margin:6px 0 0;max-width:540px;text-wrap:pretty}
+.offer-consultancy-access .offer-primary{flex-shrink:0;min-height:46px}
 .offer-primary{display:inline-flex;align-items:center;justify-content:center;gap:16px;background:hsl(var(--foreground));color:var(--offer-paper);border:0;border-radius:7px;min-height:42px;padding:12px 18px;font-size:15px;font-weight:600;line-height:1.3;text-align:left}
 .offer-primary:hover{opacity:.9}
 .offer-primary svg{width:16px;height:16px;flex-shrink:0}
 .offer-availability{margin:22px 0;max-width:max-content}
 .offer-availability>span{font-size:12px;line-height:1.4;font-weight:650;color:#b91c1c;letter-spacing:.025em}
-.dark .offer-availability>span{color:#fca5a5}
+.dark .offer-availability>span{color:#F2B5AD}
 .offer-availability>div{height:6px;background:#dc26261a;margin-top:5px;border-radius:4px;overflow:hidden}
 .offer-availability i{display:block;height:100%;width:90%;background:#dc2626;border-radius:4px}
 .offer-faq{padding:30px 34px;border-radius:16px;background:var(--offer-paper)}
@@ -117,7 +136,7 @@
 .offer-module-results ul{list-style:none;padding:0;margin:20px 0;display:grid;gap:11px}
 .offer-module-results li{display:flex;align-items:flex-start;gap:9px;font-size:14px;line-height:1.45;color:hsl(var(--muted-foreground))}
 .offer-module-results li svg{width:14px;height:14px;flex-shrink:0;margin-top:3px;color:#08764a}
-.dark .offer-module-results li svg{color:#85cba6}
+.dark .offer-module-results li svg{color:#66DDB8}
 .offer-module-example{border-top:1px solid hsl(var(--border)/.55);padding-top:16px}
 .offer-module-example>span{font-size:9px;letter-spacing:.1em;font-weight:650;color:hsl(var(--muted-foreground))}
 .offer-module-example p{font-size:14px;line-height:1.5;color:hsl(var(--foreground));margin:8px 0 0;text-wrap:pretty}
@@ -130,23 +149,19 @@
 .offer-no-video{font-size:12px;line-height:1.45;color:hsl(var(--muted-foreground));margin-top:12px}
 .offer-no-video svg{width:14px;height:14px;display:inline;margin-right:5px;vertical-align:text-bottom}
 .offer-loading{padding:30px 0;color:hsl(var(--muted-foreground));font-size:14px}
-@media(max-width:900px){.offer-consultancy-hero,.offer-consultancy-bottom{gap:28px}
+@media(max-width:900px){.offer-consultancy-hero{grid-template-columns:minmax(0,1fr) 260px;gap:28px}
 .offer-faq-layout{gap:28px;grid-template-columns:minmax(0,1.25fr) minmax(230px,.8fr)}
 }
 @media(max-width:700px){.offer-package,.offer-consultancy,.offer-faq{padding:23px 20px}
-.offer-consultancy-hero,.offer-consultancy-bottom,.offer-faq-layout{grid-template-columns:minmax(0,1fr);gap:26px}
-.offer-consultancy-hero{padding:29px 0}
+.offer-consultancy-hero,.offer-faq-layout{grid-template-columns:minmax(0,1fr);gap:26px}
+.offer-consultancy-hero{padding:24px 0}
 .offer-consultancy-copy h2{font-size:31px}
-.offer-consultancy-copy .offer-consultancy-promise{font-size:19px}
-.offer-voucher-scene{padding-top:5px}
-.offer-voucher{max-width:290px;padding-top:24px}
-.offer-voucher-label{margin-top:24px}
-.offer-voucher>strong{font-size:25px}
-.offer-consultancy-bottom{padding-top:24px}
-.offer-consultancy-access{border-top:1px solid var(--offer-line);padding-top:23px}
-.offer-consultancy-top{align-items:flex-start}
-.offer-partnership{font-size:12px;max-width:110px;text-align:right}
-.offer-gift-badge{font-size:9px}
+.offer-consultancy-top{gap:12px;padding-bottom:20px}
+.offer-consultancy-logo{width:144px}
+.offer-gift-badge{font-size:9px;padding:7px 8px;gap:5px;letter-spacing:.04em}
+.offer-specialist{max-width:420px;justify-self:start}
+.offer-specialist-photo{aspect-ratio:3/2}
+.offer-consultancy-access{align-items:stretch;flex-direction:column;gap:18px;padding-top:20px}
 .offer-faq-assurance{padding:23px 0 0;border-left:0;border-top:1px solid var(--offer-line)}
 .offer-faq-assurance h3{max-width:none}
 .offer-faq-assurance>p{max-width:none}
@@ -171,7 +186,6 @@
 .offer-faq-item summary h3{font-size:17px}
 .offer-faq-item>p{padding-left:28px;padding-right:0}
 .offer-package,.offer-consultancy,.offer-faq{padding:21px 17px}
-.offer-voucher-scene{padding-inline:15px}
 .offer-module-art-title{font-size:21px}
 .offer-gift-link strong{font-size:16px}
 .offer-gift-link>span>span{font-size:15px}
@@ -189,7 +203,7 @@
 .offer-value-prices span{display:block;font-size:13px;color:hsl(var(--muted-foreground))}
 .offer-value-prices s,.offer-value-prices strong{display:block;font-size:30px;line-height:1.25;font-weight:600;letter-spacing:-.04em;margin-top:7px;font-variant-numeric:tabular-nums}
 .offer-value-prices s{color:#b91c1c}
-.dark .offer-value-prices s{color:#fca5a5}
+.dark .offer-value-prices s{color:#F2B5AD}
 .offer-value-prices small{font-size:13px;letter-spacing:normal;font-weight:400;margin-left:5px}
 .offer-value-prices p{font-size:11px;color:hsl(var(--muted-foreground));line-height:1.45;margin-top:10px}
 .offer-value-aside>.offer-primary{width:100%;margin-top:12px}
@@ -226,21 +240,32 @@
 .offer-item-copy .offer-item-highlights{font-size:15px;line-height:1.5;margin-top:7px;color:hsl(var(--muted-foreground))}.offer-benefit-grid li>svg.offer-whatsapp{color:#20a653}.offer-benefit-grid li{font-size:16px}
 
 /* Comparação do valor da cortesia: mesma hierarquia do investimento. */
-.offer-consultancy-price{display:grid;grid-template-columns:max-content 22px max-content;gap:22px;align-items:center;max-width:580px;padding:21px 0;margin-top:24px;border-top:1px solid var(--offer-line);border-bottom:1px solid var(--offer-line)}
+.offer-consultancy-price{display:grid;grid-template-columns:max-content 20px max-content 22px max-content;gap:16px;align-items:center;padding:18px 0;margin-top:22px;border-top:1px solid var(--offer-line);border-bottom:1px solid var(--offer-line)}
 .offer-consultancy-price>div{display:grid;gap:7px;align-self:start}
 .offer-consultancy-price span{font-size:14px;line-height:1.4;color:hsl(var(--foreground)/.78)}
 .offer-consultancy-price s{font-size:26px;line-height:1.2;font-weight:600;color:#b91c1c;white-space:nowrap;text-decoration-thickness:2px}
 .offer-consultancy-price strong{font-size:32px;line-height:1.2;font-weight:650;letter-spacing:-.035em;color:#08764a;white-space:nowrap}
 .offer-consultancy-price>svg{width:22px;height:22px;color:hsl(var(--muted-foreground));margin-top:22px}
-.dark .offer-consultancy-price s{color:#fca5a5}
-.dark .offer-consultancy-price strong{color:#82d4ad}
-@media(max-width:420px){.offer-consultancy-price{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.offer-consultancy-price>svg{display:none}.offer-consultancy-price s{font-size:23px}.offer-consultancy-price strong{font-size:25px;white-space:normal}.offer-consultancy-price span{min-height:2.8em}}
+.dark .offer-consultancy-price s{color:#F2B5AD}
+.dark .offer-consultancy-price strong{color:#66DDB8}
+@container(max-width:580px){
+  .offer-consultancy-price{grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:18px 12px}
+  .offer-consultancy-price>div{text-align:center}
+  .offer-consultancy-price>.offer-consultancy-price-arrow{display:none}
+  .offer-consultancy-price>.offer-consultancy-price-total{grid-column:1/-1;gap:4px}
+  .offer-consultancy-price s{font-size:23px}
+  .offer-consultancy-price strong{font-size:28px}
+}
+@container(max-width:300px){
+  .offer-consultancy-price>div:not(.offer-consultancy-price-total)>span{min-height:2.8em}
+  .offer-consultancy-price>.offer-consultancy-price-plus{align-self:end;margin:0 0 3px}
+}
 
 .offer-gift-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 12px;margin:5px 0 6px;font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums}
 .offer-gift-price s{color:#b91c1c;white-space:nowrap;text-decoration-thickness:1.5px;font-weight:500}
 .offer-gift-price b{color:#08764a;font-weight:650;white-space:nowrap}
-.dark .offer-gift-price s{color:#fca5a5}
-.dark .offer-gift-price b{color:#82d4ad}
+.dark .offer-gift-price s{color:#F2B5AD}
+.dark .offer-gift-price b{color:#66DDB8}
 .offer-reference-breakdown{display:grid;gap:12px;padding:18px 0;margin:0 0 18px;border-bottom:1px solid hsl(var(--border)/.55);font-size:14px;line-height:1.4}
 .offer-reference-breakdown>div{display:flex;justify-content:space-between;gap:18px;align-items:baseline}
 .offer-reference-breakdown dt{color:hsl(var(--muted-foreground));min-width:0}
@@ -255,7 +280,7 @@
 .offer-service-price{display:grid;gap:6px;text-align:right;font-size:15px;line-height:1.4;font-variant-numeric:tabular-nums}
 .offer-service-price s{color:#b91c1c;font-weight:500;white-space:nowrap;text-decoration-thickness:1.5px}
 .offer-service-price strong{color:var(--offer-green);font-size:13px;font-weight:600;white-space:nowrap}
-.dark .offer-service-price s{color:#fca5a5}
+.dark .offer-service-price s{color:#F2B5AD}
 @media(max-width:1100px){.offer-included-service{grid-template-columns:22px minmax(0,1fr)}.offer-service-price{grid-column:2;display:flex;flex-wrap:wrap;text-align:left;gap:8px 12px;align-items:baseline}}
 
 .offer-reference-breakdown + .offer-value-prices>div:first-child{border-top:0;padding-top:0}
@@ -267,7 +292,7 @@
 .offer-reference-total>span+span{margin-left:5px}
 .offer-reference-total>span>small{font-size:12px;font-weight:400;color:hsl(var(--muted-foreground));line-height:1.25}
 .offer-reference-total>span>strong{display:inline;font-size:clamp(19px,5.8cqw,32px);line-height:1.2;font-weight:600;letter-spacing:-.045em;white-space:nowrap}
-.dark .offer-reference-total{color:#f1f0ed}
+.dark .offer-reference-total{color:#EFF6F4}
 .offer-reference-breakdown .offer-reference-service{flex-wrap:wrap;gap:6px 14px}
 .offer-reference-service dd{margin-left:auto}
 .offer-reference-total-label,.offer-reference-heading{font-size:14px;font-weight:600;color:hsl(var(--muted-foreground));line-height:1.4}
@@ -275,9 +300,22 @@
 .offer-reference-detail{margin:12px 0 0;font-size:14px;line-height:1.5;color:hsl(var(--muted-foreground));text-wrap:pretty}
 .offer-reference-action{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:20px;min-height:40px;border-radius:9px;background:#2c4d4b;color:#fff;font:600 14px/1.4 "Proposal Montserrat","Montserrat",system-ui,sans-serif;padding:10px 14px}
 .offer-reference-action>svg{width:16px;height:16px}.offer-reference-action:hover{background:#203d3b}.offer-reference-action:focus-visible{outline:2px solid hsl(var(--ring));outline-offset:3px}
-.dark .offer-reference-action{background:#afd2b9;color:#17241c}.dark .offer-reference-action:hover{background:#c2dfca}
+.dark .offer-reference-action{background:var(--proposal-action);color:#fff}.dark .offer-reference-action:hover{background:var(--proposal-action-hover)}
 .offer-reference-action:disabled{opacity:.5;cursor:not-allowed}
 @container (max-width:300px){.offer-reference-total>span>strong{font-size:clamp(23px,9.4cqw,30px)}}
 @media(max-width:480px){.offer-reference-service dd{width:100%;margin-left:0}.offer-service-price s{white-space:normal}}
 
 .offer-value-aside>p.offer-reference-heading{margin:0;font-size:14px;line-height:1.4;font-weight:600}
+
+.dark .offer-primary{background:var(--proposal-action);color:#fff}
+.dark .offer-primary:hover{background:var(--proposal-action-hover);opacity:1}
+
+/* Seções flutuantes sobre o grafite, preservando as artes e capas. */
+.dominex-proposal.dark .offer-package,
+.dominex-proposal.dark .offer-consultancy,
+.dominex-proposal.dark .offer-faq,
+.dominex-proposal.dark .offer-value-aside {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}

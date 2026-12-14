@@ -86,7 +86,7 @@ export function ProposalReviews() {
   }
 
   return (
-    <section className="dp-reviews" aria-label="Depoimentos de clientes no Google" aria-roledescription="carrossel"
+    <section data-proposal-reveal className="dp-reviews" aria-label="Depoimentos de clientes no Google" aria-roledescription="carrossel"
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
       onFocusCapture={() => setFocused(true)}
       onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>

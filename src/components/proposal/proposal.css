@@ -23,22 +23,34 @@
   color-scheme: light;
 }
 .dominex-proposal.dark,
-.dp-export-modal.dark {
-  --primary-foreground: 0 0% 100%;
-  --background: 220 5% 8%;
-  --foreground: 210 10% 95%;
-  --card: 220 5% 12%;
-  --card-foreground: 210 10% 95%;
-  --primary: 164 100% 39%;
-  --muted: 220 5% 16%;
-  --muted-foreground: 210 5% 72%;
-  --border: 220 5% 25%;
-  --input: 220 5% 30%;
-  --ring: 164 100% 39%;
-  --accent: 220 5% 20%;
-  --accent-foreground: 210 10% 95%;
-  --secondary: 220 5% 20%;
-  --secondary-foreground: 210 10% 95%;
+.dp-export-modal.dark,
+.dark .dp-theme-portal {
+  --proposal-ink: #EFF6F4;
+  --proposal-on-selected: #66DDB8;
+  --proposal-paper: #111315;
+  --proposal-canvas: #08090A;
+  --proposal-soft: #1B1E21;
+  --proposal-selected: #0E221C;
+  --proposal-line: #2D3236;
+  --proposal-action: #087F62;
+  --proposal-action-hover: #096B54;
+  --primary: 161.345 63.636% 63.333%;
+  --primary-foreground: 210.000 11.111% 3.529%;
+  --foreground: 162.857 28.000% 95.098%;
+  --muted-foreground: 165.000 10.959% 71.373%;
+  --background: 210.000 11.111% 3.529%;
+  --card: 210.000 10.526% 7.451%;
+  --card-foreground: 162.857 28.000% 95.098%;
+  --popover: 210.000 10.000% 11.765%;
+  --popover-foreground: 162.857 28.000% 95.098%;
+  --border: 206.667 9.091% 19.412%;
+  --input: 206.667 9.091% 19.412%;
+  --muted: 210.000 10.000% 11.765%;
+  --secondary: 210.000 10.000% 11.765%;
+  --secondary-foreground: 162.857 28.000% 95.098%;
+  --accent: 162.000 41.667% 9.412%;
+  --accent-foreground: 161.345 63.636% 63.333%;
+  --ring: 161.345 63.636% 63.333%;
   color-scheme: dark;
 }
 .dominex-proposal {
@@ -593,7 +605,7 @@
   text-decoration-thickness: 1px;
 }
 .dark .dp-reference s {
-  color: #fda4af;
+  color: #AEBEBA;
 }
 .dp-offer {
   border-left: 1px solid hsl(var(--border));
@@ -1559,7 +1571,7 @@
 
 /* Resumo, preço e benefícios seguem a composição aprovada na EcoSistema. */
 .dominex-proposal { --primary: 177 27% 24%; font-family: "Montserrat", system-ui, sans-serif; }
-.dominex-proposal.dark { --primary: 45 9% 87%; --primary-foreground: 0 0% 12%; }
+.dominex-proposal.dark { background-image: none; }
 .dp-summary { container: dp-summary / inline-size; }
 .dp-summary-units h2 { font-weight: 600; }
 .dp-summary-units p, .dp-summary-units ul { font-size: 14px; }
@@ -1576,14 +1588,14 @@
 .dp-price-comparison > div > p:not(.dp-savings) { margin-top: 8px; font-size: clamp(26px,4.25cqi,38px); line-height: 1.15; letter-spacing: -.025em; }
 .dp-price-comparison small { font-size: 13px; line-height: 1.5; }
 .dp-reference s { color: #be123c; font-weight: 500; }
-.dark .dp-reference s { color: #fda4af; }
+.dark .dp-reference s { color: #AEBEBA; }
 .dp-offer { border-left: 0; }
 .dp-offer strong { white-space: nowrap; }
 .dp-offer > span { color: hsl(var(--primary)) !important; }
 .dp-offer .dp-savings { margin-top: 8px; font-size: 14px; line-height: 1.625; font-weight: 600; color: #187343; }
 .dp-savings strong { font-size: 16px; font-weight: 700; }
 .dp-savings span { white-space: nowrap; }
-.dark .dp-savings { color: #afd2b9; }
+.dark .dp-savings { color: #66DDB8; }
 .dp-trust { grid-template-columns: minmax(0,1fr); gap: 20px; padding: 18px 0 0; }
 .dp-primary-benefits { grid-template-columns: minmax(0,1fr); gap: 12px; font-size: 14px; font-weight: 500; line-height: 1.45; }
 .dp-primary-benefits li, .dp-secondary-benefits li { display: grid; grid-template-columns: 20px minmax(0,1fr); gap: 9px; align-items: start; text-wrap: pretty; }
@@ -1595,16 +1607,17 @@
 .dp-guarantee > div { max-width: 300px; text-align: left; }
 .dp-guarantee h3 { font-size: 14px; font-weight: 600; line-height: 1.45; text-wrap: pretty; }
 .dp-guarantee p { font-size: 14px; line-height: 1.45; margin-top: 4px; text-wrap: pretty; }
-.dp-more-benefits { container-type: inline-size; border-top: 1px solid hsl(var(--border) / .4); margin-top: 12px; padding-top: 4px; }
-.dp-more-benefits > summary { min-height: 40px; }
+.dp-more-benefits { --foreground: 177 20% 19%; --muted-foreground: 174 7% 36%; --border: 170 11% 86%; --ring: 149 72% 44%; container-type: inline-size; margin-top: 12px; padding-top: 4px; color: hsl(var(--foreground)); }
+.dark .dp-more-benefits { --foreground: inherit; --muted-foreground: inherit; --border: inherit; --ring: inherit; }
+.dp-more-benefits > summary { min-height: 40px; color: hsl(var(--muted-foreground) / .9); }
 .dp-more-benefits > summary > svg { width: 20px; height: 20px; }
-.dp-revalor { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 14px 24px; border: 0; border-top: 1px solid hsl(var(--border) / .55); padding: 14px 0 16px; }
+.dp-revalor { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 14px 24px; border: 0; border-bottom: 1px solid hsl(var(--border) / .55); padding: 14px 0 20px; }
 .dp-revalor > :first-child { flex: 1 1 230px; min-width: 0; }
 .dp-revalor-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
-.dp-gift { flex-shrink: 0; margin: 0; padding: 4px 8px; border-radius: 6px; background: #008645; font-size: 10px; font-weight: 700; line-height: 1; }
+.dp-gift { flex-shrink: 0; margin: 0; padding: 4px 8px; border-radius: 6px; background: #008645; font-size: 10px; font-weight: 700; line-height: 1; letter-spacing: .025em; }
 .dp-revalor-availability { width: fit-content; min-width: 0; }
 .dp-revalor-availability > p { margin: 0; font-size: 10px; font-weight: 600; line-height: 1.375; letter-spacing: .025em; color: #b91c1c; text-wrap: pretty; }
-.dark .dp-revalor-availability > p { color: #fca5a5; }
+.dark .dp-revalor-availability > p { color: #F2B5AD; }
 .dp-revalor-progress { height: 6px; margin-top: 4px; border-radius: 999px; overflow: hidden; background: rgb(239 68 68 / .15); }
 .dp-revalor-progress > span { display: block; width: 90%; height: 100%; border-radius: inherit; background: #dc2626; }
 .dp-revalor h3 { font-size: 14px; font-weight: 700; line-height: 1.375; }
@@ -1612,9 +1625,10 @@
 .dp-revalor-availability > p { font-size: 10px; line-height: 1.375; margin: 0; }
 .dp-revalor-logo { flex-shrink: 0; }
 .dp-revalor-logo img { width: 144px; height: auto; }
-.dp-secondary-benefits { grid-template-columns: minmax(0,1fr); font-size: 14px; line-height: 1.45; gap: 16px; padding: 8px 0 1px; }
+.dp-secondary-benefits { grid-template-columns: minmax(0,1fr); font-size: 14px; line-height: 1.45; gap: 16px; padding: 20px 0 1px; }
 .dp-secondary-benefits svg { color: hsl(var(--muted-foreground)); justify-self: center; }
-.dp-asaas { width: 50px; }
+.dp-more-benefits .dp-asaas { width: 50px; margin: 0 2px; filter: brightness(0) saturate(100%) invert(19%) sepia(93%) saturate(1352%) hue-rotate(198deg) brightness(90%); }
+.dark .dp-more-benefits .dp-asaas { filter: brightness(0) invert(1); }
 .dp-catalog article > svg, .dp-value-grid svg, .dp-base-module > svg, .dp-plan-features svg, .dp-organogram > header > svg { color: hsl(var(--foreground)); }
 @container dp-summary (min-width: 440px) {
   .dp-price-comparison[data-discount="true"], .dp-trust { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
@@ -1706,9 +1720,101 @@
 /* Mesmo fundo e tratamento da capa do resumo EcoSistema, com marca Dominex. */
 .dp-summary-cover{background-color:#102321;background-size:cover;background-position:right 56%}
 .dp-summary-cover:after{background:linear-gradient(90deg,rgba(4,19,17,.9),rgba(4,19,17,.18))}
-.dominex-proposal.dark .dp-summary-cover{background-color:#30302e;background-blend-mode:luminosity}
-.dominex-proposal.dark .dp-summary-cover:after{background:linear-gradient(90deg,rgba(24,24,24,.92),rgba(24,24,24,.16))}
+.dominex-proposal.dark .dp-summary-cover{background-color:var(--proposal-soft);background-blend-mode:luminosity}
+.dominex-proposal.dark .dp-summary-cover:after{background:linear-gradient(90deg,rgba(8,9,10,.92),rgba(8,9,10,.16))}
 .dp-cover-mark{right:17px;top:22px;bottom:auto;padding:8px 11px;border:1px solid rgba(255,255,255,.25);border-radius:7px;background:linear-gradient(155deg,rgba(255,255,255,.08),rgba(180,180,180,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.08),inset 0 -1px 0 rgba(255,255,255,.06);backdrop-filter:blur(6px) saturate(125%);-webkit-backdrop-filter:blur(6px) saturate(125%);opacity:1}
 .dp-cover-mark img{width:85px;height:16px;object-fit:contain}
-.dominex-proposal.dark .dp-cover-mark{border-color:#ffffff29;background:#20201e8c;box-shadow:inset 0 1px 0 #ffffff26}
+.dominex-proposal.dark .dp-cover-mark{border-color:#ffffff29;background:rgba(17,19,21,.55);box-shadow:inset 0 1px 0 #ffffff26}
 .dominex-proposal .dp-summary-cover>p,.dominex-proposal .dp-summary-cover>h1{margin-right:120px}
+
+/* Navegação da proposta: etapas de decisão, seguidas de material de consulta. */
+.dominex-proposal .dp-browser-tabs { gap: 4px; padding: 6px 6px 0; border: 1px solid hsl(var(--border)); border-radius: 12px 12px 0 0; background: hsl(var(--muted)); align-items: end; }
+.dominex-proposal .dp-browser-tabs [role="tab"] { position: relative; flex-shrink: 0; min-height: 52px; margin-bottom: -1px; padding: 12px 16px; gap: 8px; border: 1px solid transparent; border-radius: 9px 9px 0 0; color: hsl(var(--muted-foreground)); font-size: 13px; line-height: 20px; font-weight: 600; }
+.dominex-proposal .dp-browser-tabs [role="tab"] > svg { width: 16px; height: 16px; flex-shrink: 0; }
+.dominex-proposal .dp-browser-tabs [role="tab"]:hover { color: hsl(var(--foreground)); background: hsl(var(--card)); }
+.dominex-proposal .dp-browser-tabs [role="tab"][data-state="active"] { color: #fff; background: var(--proposal-action, hsl(164 100% 25%)); border-color: var(--proposal-action, hsl(164 100% 25%)); box-shadow: 0 -2px 5px rgb(0 0 0 / .035); }
+.dominex-proposal .dp-browser-tabs [role="tab"]:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -4px; box-shadow: none; }
+.dominex-proposal .dp-browser-tabs [role="tab"][data-state="active"]:focus-visible { outline-color: #fff; }
+@media (max-width: 639px) { .dominex-proposal .dp-browser-tabs [role="tab"] { padding-inline: 13px; } }
+
+/* Programa de indicação, com o mesmo comparador usado no resumo. */
+.dp-sheet { background: hsl(var(--card)); padding: 30px; border-radius: 18px; box-shadow: inset 0 0 0 1px hsl(var(--border) / .55); }
+.dp-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.dp-referral-header { display: grid; grid-template-columns: minmax(0,1fr) 164px; align-items: center; gap: 28px; }
+.dp-referral-seal { width: 164px; height: auto; filter: drop-shadow(0 5px 7px rgba(132,84,12,.16)); }
+.dp-referral-price { container: dp-summary / inline-size; }
+.dp-referral-pair { display: grid; gap: 24px; }
+.dp-referral-handshake { display: flex; align-items: center; gap: 12px; }
+.dp-referral-handshake::before, .dp-referral-handshake::after { content: ""; flex: 1; height: 1px; background: hsl(var(--border) / .6); }
+.dp-referral-handshake > span { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid hsl(var(--border)); border-radius: 50%; background: hsl(var(--muted)); color: hsl(var(--foreground)); }
+.dp-referral-select { min-height: 44px; border: 1px solid hsl(var(--border)); border-radius: 8px; background: hsl(var(--card)); color: hsl(var(--foreground)); }
+.dp-referral-savings { color: #187343; }
+.dark .dp-offer .dp-savings, .dark .dp-referral-savings { color: #66DDB8; }
+.dp-referral-rules summary:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; border-radius: 4px; }
+.dp-referral-benefit { display: flex; align-items: center; gap: 16px; margin-top: 20px; padding: 20px 0 0; border-top: 1px solid hsl(var(--border) / .55); }
+.dp-referral-benefit > div { flex: 1; min-width: 0; }
+.dp-referral-benefit > img { width: 96px; height: 96px; flex-shrink: 0; filter: drop-shadow(0 3px 5px rgba(132,84,12,.16)); }
+.dp-referral-benefit h3 { font-size: 14px; line-height: 1.45; font-weight: 600; }
+.dp-referral-benefit p { margin-top: 4px; font-size: 14px; line-height: 1.45; color: hsl(var(--muted-foreground)); text-wrap: pretty; }
+.dp-referral-benefit button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 4px; font-size: 14px; font-weight: 600; color: hsl(var(--foreground)); text-align: left; }
+.dp-referral-benefit button > svg { width: 16px; height: 16px; flex-shrink: 0; }
+.dp-referral-benefit button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.dp-referral-benefit button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; border-radius: 4px; }
+@media (min-width: 1024px) {
+  .dp-referral-pair { grid-template-columns: minmax(0,1fr) 44px minmax(0,1fr); gap: 20px; }
+  .dp-referral-handshake { flex-direction: column; }
+  .dp-referral-handshake::before, .dp-referral-handshake::after { width: 1px; height: auto; }
+}
+@media (max-width: 639px) {
+  .dp-sheet { padding: 21px 17px; border-radius: 14px; }
+  .dp-referral-header { grid-template-columns: minmax(0,1fr) 96px; gap: 12px; align-items: start; }
+  .dp-referral-header > div { display: contents; }
+  .dp-referral-header .dp-eyebrow { grid-column: 1 / -1; }
+  .dp-referral-header h2 { grid-column: 1; font-size: 22px; line-height: 1.2; margin-top: 0; }
+  .dp-referral-header p:last-child { grid-column: 1 / -1; grid-row: 3; margin-top: 0; }
+  .dp-referral-seal { grid-column: 2; grid-row: 2; width: 96px; }
+}
+@container (max-width: 340px) { .dp-referral-benefit { flex-direction: column; text-align: left; gap: 10px; } }
+
+/* Grafite escuro: campos, ações e portais usam a mesma paleta da proposta. */
+.dp-export-modal.dark { background: var(--proposal-paper); }
+.dominex-proposal.dark .dp-module[aria-pressed="true"] { background: var(--proposal-selected); border-color: var(--proposal-action); }
+.dominex-proposal.dark .dp-add-unit:hover { background: var(--proposal-action) !important; border-color: var(--proposal-action) !important; }
+.dominex-proposal.dark .dp-value-comparison button,
+.dark .dp-theme-action { background: var(--proposal-action); color: #fff; }
+.dark .dp-theme-action:hover { background: var(--proposal-action-hover); }
+
+/* A faixa fica fora da folha; este escopo não altera banners de outras rotas. */
+/* Relógio em Grafite; faixa e descontos preservam o vermelho com texto branco. */
+.dark .proposal-flip-card { background: #08090A; }
+.dark .proposal-flip-half { background: #1B1E21; color: #EFF6F4; }
+.dark .proposal-flip-bottom { background: #111315; }
+
+/* No escuro, seções integram o fundo grafite; controles mantêm suas superfícies. */
+.dominex-proposal.dark .dp-summary,
+.dominex-proposal.dark .dp-reviews,
+.dominex-proposal.dark .dp-sheet,
+.dominex-proposal.dark .dp-unit,
+.dominex-proposal.dark .dp-unit[data-open="true"],
+.dominex-proposal.dark .dp-org-grid > article,
+.dominex-proposal.dark .dp-catalog,
+.dominex-proposal.dark .dp-value {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.dominex-proposal.dark .dp-unit-header,
+.dominex-proposal.dark .dp-unit[data-open="true"] > .dp-unit-header,
+.dominex-proposal.dark .dp-org-title {
+  background: transparent;
+  box-shadow: none;
+}
+.dominex-proposal.dark .dp-browser-tabs {
+  background: transparent;
+  border-top-color: transparent;
+  border-inline-color: transparent;
+  box-shadow: none;
+}
+.dominex-proposal.dark .dp-review-highlight {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 32' preserveAspectRatio='none'%3E%3Cpath fill='%23087F62' d='M2 3 400 1 398 29 0 31Z'/%3E%3C/svg%3E");
+}

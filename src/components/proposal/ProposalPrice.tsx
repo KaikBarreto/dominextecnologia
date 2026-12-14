@@ -1,3 +1,4 @@
+import { ProposalPriceComparison } from "./ProposalPriceComparison";
 import type { ProposalTotals } from "@/lib/publicProposal";
 import {
   proposalPeriodLabels,
@@ -21,9 +22,12 @@ export function ProposalPrice({
 }) {
   const quote = quoteProposalPeriod(totals, period);
   const labels = proposalPeriodLabels(period);
+  const full = Math.round(totals.monthlyFull * labels.months * 100) / 100;
+  const savings = Math.round((full - quote.total) * 100) / 100;
+  const discountPercent = full > 0 ? savings / full * 100 : 0;
   return (
-    <div className="dp-price" aria-live="polite">
-      <div className="dp-price-heading">
+    <div data-proposal-stagger className="dp-price" aria-live="polite">
+      <div data-proposal-stagger className="dp-price-heading">
         <div className="dp-periods" role="group" aria-label="Período do plano">
           {(["annual", "biennial"] as const).map((value) => (
             <button
@@ -36,41 +40,19 @@ export function ProposalPrice({
             </button>
           ))}
         </div>
-        {quote.discount > 0 && (
+        {savings > 0 && (
           <span className="dp-discount">
-            {quote.discountPercent.toLocaleString("pt-BR", {
+            {discountPercent.toLocaleString("pt-BR", {
               maximumFractionDigits: 2,
             })}
             % de desconto
           </span>
         )}
       </div>
-      <div className="dp-price-comparison" data-discount={quote.discount > 0}>
-        {quote.discount > 0 && (
-          <div className="dp-reference">
-            <span>Valor-base</span>
-            <p>
-              <s>{money(quote.full)}</s>
-              <small>{labels.suffix}</small>
-            </p>
-          </div>
-        )}
-        <div className="dp-offer">
-          <span>{quote.discount > 0 ? "Com desconto" : "Valor-base"}</span>
-          <p>
-            <strong>{money(quote.total)}</strong>
-            <small>{labels.suffix}</small>
-          </p>
-          {quote.savings > 0 && (
-            <p className="dp-savings">
-              e economiza <strong>{money(quote.savings)}</strong>{" "}
-              <span>{labels.savings}</span>
-            </p>
-          )}
-        </div>
-      </div>
+      <ProposalPriceComparison full={full} total={quote.total} savings={savings}
+        suffix={labels.suffix} savingsPeriod={labels.savings} />
       {(pixVisible || monthlyVisible) && (
-        <div className="dp-payment-alternatives">
+        <div data-proposal-stagger className="dp-payment-alternatives">
           {pixVisible && (
             <div>
               <span>Parcelamento no Pix</span>

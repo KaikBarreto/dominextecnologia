@@ -1,0 +1,63 @@
+/* Content remains readable before JavaScript and after each animation. */
+.proposal-motion > [role="tabpanel"][data-state="active"] {
+  animation: proposal-panel-enter 280ms ease-out backwards;
+}
+
+.proposal-motion [data-proposal-entered="pending"] {
+  opacity: 0;
+}
+
+.proposal-motion [data-proposal-entered="true"] {
+  animation: proposal-item-enter 700ms cubic-bezier(.16, 1, .3, 1) var(--proposal-reveal-delay, 0ms) backwards;
+}
+
+.proposal-motion .offer-ebook-cover {
+  animation: proposal-book-float 5.6s ease-in-out infinite;
+  animation-play-state: paused;
+}
+
+.proposal-motion .offer-ebook-stage::after {
+  animation: proposal-book-shadow 5.6s ease-in-out infinite;
+  animation-play-state: paused;
+}
+
+.proposal-motion [data-proposal-visible="true"] > .offer-ebook-cover,
+.proposal-motion .offer-ebook-stage[data-proposal-visible="true"]::after {
+  animation-play-state: running;
+}
+
+.proposal-motion[data-proposal-paused="true"] .offer-ebook-cover,
+.proposal-motion[data-proposal-paused="true"] .offer-ebook-stage::after {
+  animation-play-state: paused;
+}
+
+@keyframes proposal-panel-enter {
+  from { opacity: .4; }
+  to { opacity: 1; }
+}
+
+@keyframes proposal-item-enter {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes proposal-book-float {
+  0%, 100% { transform: translateY(0) rotate(-9deg) rotateY(-14deg); }
+  50% { transform: translateY(-8px) rotate(-6deg) rotateY(-14deg); }
+}
+
+@keyframes proposal-book-shadow {
+  0%, 100% { transform: scaleX(1); opacity: .65; }
+  50% { transform: scaleX(.82); opacity: .35; }
+}
+
+@media (prefers-reduced-motion: reduce), print {
+  .proposal-motion [data-proposal-entered] { opacity: 1 !important; }
+  .proposal-motion *,
+  .proposal-motion *::before,
+  .proposal-motion *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

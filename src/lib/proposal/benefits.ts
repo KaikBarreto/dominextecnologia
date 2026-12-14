@@ -1,12 +1,16 @@
 export const PROPOSAL_SUPPORT_HOURS = "Segunda a sexta-feira: de 08h a 15h.";
 
 /** Textos comerciais usados pela página e pela proposta em PDF. */
+const REVALOR_EBOOK_TITLE = "Reforma Tributária";
+
 export const REVALOR_BENEFIT = {
+  ebookTitle: REVALOR_EBOOK_TITLE,
   referencePrice: 1500,
+  ebookReferencePrice: 397,
   title:
-    "Consultoria com um contador especialista da Revalor®",
+    "Consultoria contábil + e-book da Revalor®",
   description:
-    "Tire suas dúvidas sobre emissão de notas fiscais, reforma tributária e rotina fiscal com um contador especialista.",
+    `Tire suas dúvidas com um contador especialista e receba o e-book “${REVALOR_EBOOK_TITLE}”.`,
 } as const;
 export const PROPOSAL_GUARANTEE = {
   title:
@@ -21,12 +25,12 @@ export const PROPOSAL_BENEFITS = [
   },
   {
     icon: "whatsapp",
-    title: "Grupo de suporte exclusivo no WhatsApp",
+    title: "Grupo Exclusivo de Suporte no WhatsApp",
     description: PROPOSAL_SUPPORT_HOURS,
   },
   {
     icon: "devices",
-    title: "Acesso em qualquer dispositivo: computador, celular e tablet",
+    title: "Acesse pelo computador, celular ou tablet",
   },
 ] as const;
 export const PROPOSAL_MORE_BENEFITS = [
@@ -43,17 +47,17 @@ export const PROPOSAL_MORE_BENEFITS = [
   },
   {
     icon: "cloud",
-    title: "Infraestrutura em nuvem com atualizações e melhorias constantes",
+    title: "Sistema em nuvem, sempre atualizado",
   },
   { icon: "payment", title: "Pagamento seguro via Asaas com nota fiscal" },
   {
     icon: "privacy",
     title:
-      "Dados protegidos e criptografados, com privacidade assegurada pela LGPD (Lei Geral de Proteção de Dados)",
+      "Dados criptografados e protegidos pela LGPD",
   },
   {
     icon: "ease",
-    title: "Sistema fácil de usar e amigável para leigos em tecnologia",
+    title: "Fácil de usar, mesmo sem experiência",
   },
 ] as const;
 
@@ -62,6 +66,6 @@ export const PROPOSAL_ONBOARDING_BENEFIT = {
   referencePriceMin: 15000,
   referencePriceMax: 30000,
   title: "Implantação (orientação inicial e suporte exclusivo)",
-  description: "Comece no seu ritmo com os tutoriais gravados e conte com o grupo exclusivo da sua empresa no WhatsApp, com acesso direto e prioritário ao nosso time para tirar dúvidas sempre que precisar.",
+  description: "Tutoriais e grupo da sua empresa no WhatsApp, com acesso prioritário ao nosso time.",
   supportHours: PROPOSAL_SUPPORT_HOURS,
 } as const;

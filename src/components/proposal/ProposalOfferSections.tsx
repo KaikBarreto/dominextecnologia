@@ -1,6 +1,7 @@
-import { ArrowRight, Check, ChevronDown, Gift, GraduationCap, MessageCircle, MonitorSmartphone, Cloud, ShieldCheck, Handshake, LockKeyhole, MousePointer2, Building2, Receipt, Sparkles, type LucideIcon } from "lucide-react";
+import { ArrowRight, BookOpen, Check, ChevronDown, Gift, GraduationCap, MessageCircle, MonitorSmartphone, Cloud, ShieldCheck, Handshake, LockKeyhole, MousePointer2, Building2, Plus, Receipt, Sparkles, type LucideIcon } from "lucide-react";
 import { useId } from "react";
 import { WhatsAppIcon } from "./WhatsAppIcon";
+import ruanAguiar from "@/assets/proposta-ruan-aguiar.webp";
 import revalorLight from "@/assets/proposta-revalor-light.png";
 import revalorDark from "@/assets/proposta-revalor-dark.png";
 import "./offer.css";
@@ -22,17 +23,17 @@ export function ProposalPackageContents({ company, items, benefits, users, unitC
   company: string; items: OfferPackageItem[]; benefits: OfferBenefit[]; users: number; unitCount: number; loading?: boolean; onGift: () => void; aiIcon?: string; giftReferencePrice: number; pricesHidden?: boolean; onboardingBenefit: { referencePriceMin: number; referencePriceMax: number; title: string; description: string; supportHours: string; };
 }) {
   return <section className="offer-surface offer-package" aria-label="Pacote completo da proposta">
-    <header className="offer-heading"><p className="offer-kicker">{company.trim() ? `Preparado para ${company.trim()}` : "Preparado para a sua empresa"}</p><h2>Seu pacote completo.</h2><p>O sistema, o apoio e a tranquilidade para começar. Tudo o que acompanha a sua configuração, em um só lugar.</p></header>
-    <div className="offer-section-title"><h3>O que sua operação vai ter</h3><span>{unitCount} {unitCount === 1 ? "unidade" : "unidades"} · {users} {users === 1 ? "usuário" : "usuários"}</span></div>
-    <div className="offer-package-list" aria-busy={loading || undefined}>
+    <header data-proposal-stagger className="offer-heading"><p className="offer-kicker">{company.trim() ? `Preparado para ${company.trim()}` : "Preparado para a sua empresa"}</p><h2>Seu pacote completo</h2></header>
+    <div className="offer-section-title"><h3>Módulos do seu plano</h3><span>{unitCount} {unitCount === 1 ? "unidade" : "unidades"} · {users} {users === 1 ? "usuário" : "usuários"}</span></div>
+    <div data-proposal-stagger className="offer-package-list" aria-busy={loading || undefined}>
       {loading ? <p className="offer-loading" role="status">Preparando os módulos do seu pacote…</p> : items.map(item => { const Icon = item.icon ?? Building2; return <button key={item.id} type="button" className="offer-package-item" onClick={item.onDetails} aria-label={`Conhecer ${item.title}`} aria-haspopup="dialog">
-        <Icon className="offer-item-icon" aria-hidden /><span className="offer-item-copy"><strong>{item.title}</strong><span>{item.description}</span>{!!item.details?.length && <span className="offer-item-highlights">{item.details.join(" · ")}</span>}{unitCount > 1 && <small>{item.units.join(" · ")}</small>}</span><span className="offer-included"><Check aria-hidden /><span>Incluído</span></span><ArrowRight className="offer-item-arrow" aria-hidden />
+        <Icon className="offer-item-icon" aria-hidden /><span className="offer-item-copy"><strong>{item.title}</strong><span>{item.description}</span>{unitCount > 1 && <small>{item.units.join(" · ")}</small>}</span><span className="offer-included"><Check aria-hidden /><span>Incluído</span></span><ArrowRight className="offer-item-arrow" aria-hidden />
       </button>; })}
     </div>
-    <div className="offer-section-title offer-benefits-title"><h3>E você também conta com</h3><span>Incluído na contratação</span></div>
-    <ul className="offer-benefit-grid">{benefits.filter(benefit => benefit.icon !== "support").map(benefit => {const Icon = icons[benefit.icon]; return <li key={benefit.icon}>{benefit.icon === "ai" && aiIcon ? <img src={aiIcon} width={20} height={20} alt="Cato" /> : benefit.icon === "support" ? <WhatsAppIcon aria-hidden className="offer-whatsapp" /> : <Icon aria-hidden />}<div><span>{benefit.title}</span>{benefit.description && <small>{benefit.description}</small>}</div></li>;})}</ul>
-    <section className="offer-included-service" aria-label="Auxílio para começar e suporte exclusivo incluídos"><Handshake aria-hidden /><div><h3>{onboardingBenefit.title}</h3><p>{onboardingBenefit.description}</p><small>{onboardingBenefit.supportHours}</small></div><div className="offer-service-price">{!pricesHidden && <s aria-label="Referência de valor do serviço">de {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 0 }).format(onboardingBenefit.referencePriceMin)} a {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 0 }).format(onboardingBenefit.referencePriceMax)}</s>}<strong>Incluído sem custo</strong></div></section>
-    <button className="offer-gift-link" type="button" onClick={onGift}><span className="offer-gift-icon"><Gift aria-hidden /></span><span><strong>Uma consultoria com a Revalor® de presente.</strong><ProposalGiftPrice referencePrice={giftReferencePrice} hideReference={pricesHidden} /><span>Conheça o benefício e os temas que você pode levar ao contador.</span></span><ArrowRight aria-hidden /></button>
+    <div className="offer-section-title offer-benefits-title"><h3>Benefícios incluídos</h3></div>
+    <ul data-proposal-stagger className="offer-benefit-grid">{benefits.filter(benefit => benefit.icon !== "support").map(benefit => {const Icon = icons[benefit.icon]; return <li key={benefit.icon}>{benefit.icon === "ai" && aiIcon ? <img src={aiIcon} width={20} height={20} alt="Cato" /> : benefit.icon === "support" ? <WhatsAppIcon aria-hidden className="offer-whatsapp" /> : <Icon aria-hidden />}<div><span>{benefit.title}</span>{benefit.description && <small>{benefit.description}</small>}</div></li>;})}</ul>
+    <section data-proposal-stagger className="offer-included-service" aria-label="Auxílio para começar e suporte exclusivo incluídos"><Handshake aria-hidden /><div><h3>Orientação inicial e suporte exclusivo</h3><p>Tutoriais e grupo da sua empresa no WhatsApp, com acesso prioritário ao nosso time.</p><small>{onboardingBenefit.supportHours}</small></div><div className="offer-service-price">{!pricesHidden && <s aria-label="Referência de valor do serviço">de {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 0 }).format(onboardingBenefit.referencePriceMin)} a {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 0 }).format(onboardingBenefit.referencePriceMax)}</s>}<strong>Incluído sem custo</strong></div></section>
+    <button data-proposal-reveal className="offer-gift-link" type="button" onClick={onGift}><span className="offer-gift-icon"><Gift aria-hidden /></span><span><strong>Consultoria + e-book Revalor®</strong><ProposalGiftPrice referencePrice={giftReferencePrice} hideReference={pricesHidden} /></span><ArrowRight aria-hidden /></button>
   </section>;
 }
 
@@ -49,23 +50,87 @@ export function ProposalGiftPrice({ referencePrice, hideReference = false }: { r
   return <span className="offer-gift-price">{!hideReference && <s aria-label={`Valor da consultoria: ${value}`}>{value}</s>}<b>100% grátis</b></span>;
 }
 
-export function ProposalConsultancy({ brand, sector, title, description, referencePrice, onBack }: {
-  brand: string; sector: string; title: string; description: string; referencePrice: number; onBack: () => void;
+export function ProposalConsultancy({ brand, sector, referencePrice, ebookReferencePrice, ebookTitle, onBack }: {
+  brand: string; sector: string; referencePrice: number; ebookReferencePrice: number; ebookTitle: string; onBack: () => void;
 }) {
-  const referenceValue = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(referencePrice);
+  const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+  const referenceValue = currency.format(referencePrice);
+  const ebookValue = currency.format(ebookReferencePrice);
+  const totalValue = currency.format(referencePrice + ebookReferencePrice);
   return <section className="offer-surface offer-consultancy" aria-label="Consultoria gratuita com a Revalor">
-    <div className="offer-consultancy-top"><span className="offer-gift-badge"><Gift aria-hidden />BRINDE INCLUÍDO</span><span className="offer-partnership">{brand} + Revalor®</span></div>
-    <div className="offer-consultancy-hero"><div className="offer-consultancy-copy"><p className="offer-kicker">Mais clareza para decidir</p><h2>Seu sistema organizado.<br /><span>Suas dúvidas fiscais, esclarecidas.</span></h2><p className="offer-consultancy-promise">{title}</p><p>{description}</p><div className="offer-consultancy-price" aria-label={`Consultoria de ${referenceValue} incluída gratuitamente`}><div><span>Valor da consultoria</span><s>{referenceValue}</s></div><ArrowRight aria-hidden /><div><span>Na sua contratação</span><strong>100% grátis</strong></div></div><p className="offer-consultancy-sector">Uma conversa especializada para a realidade {sector}.</p></div>
-      <div className="offer-voucher-scene" aria-label="Consultoria Revalor incluída sem custo adicional"><div className="offer-voucher"><div className="offer-voucher-brand"><img className="offer-logo-light" src={revalorLight} alt="Revalor® Inteligência Contábil" width={190} height={49} /><img className="offer-logo-dark" src={revalorDark} alt="Revalor® Inteligência Contábil" width={190} height={49} /></div><span className="offer-voucher-label">SUA CORTESIA</span><strong>Uma conversa.<br />Mais segurança<br />para o seu negócio.</strong><div className="offer-voucher-perforation" /><div className="offer-voucher-footer"><span>Consultoria com<br />contador especialista</span><span className="offer-voucher-free">100%<b>GRÁTIS</b></span></div></div><span className="offer-voucher-caption">Um benefício a mais na sua contratação.</span></div>
+    <header data-proposal-stagger className="offer-consultancy-top">
+      <div className="offer-consultancy-partner">
+        <div className="offer-consultancy-logo" role="img" aria-label="Revalor — Inteligência Contábil">
+          <img className="offer-consultancy-logo-light" src={revalorLight} alt="" width={816} height={212} />
+          <img className="offer-consultancy-logo-dark" src={revalorDark} alt="" width={816} height={212} />
+        </div>
+        <p className="offer-partnership">Em parceria com {brand}</p>
+      </div>
+      <span className="offer-gift-badge"><Gift aria-hidden />BRINDE INCLUÍDO</span>
+    </header>
+    <div className="offer-consultancy-hero">
+      <div data-proposal-stagger className="offer-consultancy-copy">
+        <h2 data-proposal-reveal>Consultoria + <span className="whitespace-nowrap">e-book</span> grátis.</h2>
+        <p data-proposal-reveal>Tire suas dúvidas com um contador da Revalor® especializado na realidade {sector}.</p>
+        <div data-proposal-stagger className="offer-consultancy-price" role="group" aria-label={`Consultoria de ${referenceValue} mais e-book de ${ebookValue}: total de ${totalValue}, incluído gratuitamente na contratação`}>
+          <div><span>Valor da consultoria</span><s>{referenceValue}</s></div>
+          <Plus className="offer-consultancy-price-plus" aria-hidden />
+          <div><span>Valor do e-book</span><s>{ebookValue}</s></div>
+          <ArrowRight className="offer-consultancy-price-arrow" aria-hidden />
+          <div className="offer-consultancy-price-total"><span>Total de {totalValue}</span><strong>100% grátis</strong></div>
+        </div>
+        <div data-proposal-stagger className="offer-consultancy-ebook">
+          <div data-proposal-stagger className="offer-ebook-copy">
+            <span><BookOpen aria-hidden />E-book incluído</span>
+            <h3>{ebookTitle}</h3>
+          </div>
+          <div data-proposal-ambient className="offer-ebook-stage" aria-hidden="true">
+            <div className="offer-ebook-cover">
+              <img src={revalorLight} alt="" width={816} height={212} />
+              <span className="offer-ebook-cover-label">E-BOOK</span>
+              <strong>{ebookTitle}</strong>
+              <svg className="offer-ebook-cover-art" viewBox="0 0 160 72" fill="none" focusable="false">
+                <path d="M0 70 70 0h32L32 70Z" fill="#08764a" />
+                <path d="M50 70 120 0h32L82 70Z" fill="#0aa86c" />
+                <path d="m100 70 60-60v32l-28 28Z" fill="#08764a" />
+              </svg>
+              <small>IBS · CBS · REFORMA TRIBUTÁRIA</small>
+            </div>
+          </div>
+        </div>
+        <div data-proposal-stagger className="offer-consultancy-subjects">
+          <h3>O que você pode esclarecer</h3>
+          <ul data-proposal-stagger className="offer-consultancy-topics">
+            <li><Check aria-hidden /><span>Emissão de notas fiscais</span></li>
+            <li><Check aria-hidden /><span>Reforma tributária</span></li>
+            <li><Check aria-hidden /><span>Rotina fiscal</span></li>
+          </ul>
+        </div>
+      </div>
+      <figure data-proposal-stagger className="offer-specialist">
+        <img className="offer-specialist-photo" src={ruanAguiar} alt="Ruan Aguiar, contador e sócio da Revalor" width={720} height={720} />
+        <figcaption data-proposal-stagger>
+          <p className="offer-specialist-label">Especialista da Revalor designado pra você</p>
+          <h3>Ruan Aguiar</h3>
+          <p className="offer-specialist-role">Contador · Sócio da Revalor</p>
+          <div className="offer-specialist-education">
+            <GraduationCap aria-hidden />
+            <p>Pós-graduação em IBS/CBS e Reforma Tributária<small>Em andamento</small></p>
+          </div>
+        </figcaption>
+      </figure>
     </div>
-    <div className="offer-consultancy-bottom"><div><h3>O que você pode esclarecer</h3><ol className="offer-consultancy-topics"><li><span>01</span><div><h4>Emissão de notas fiscais</h4><p>Leve suas dúvidas sobre documentos e a rotina de emissão da sua empresa.</p></div></li><li><span>02</span><div><h4>Reforma tributária</h4><p>Converse sobre as mudanças e o que precisa de atenção no seu negócio.</p></div></li><li><span>03</span><div><h4>Rotina fiscal</h4><p>Entenda os próximos passos com a orientação de um contador especialista.</p></div></li></ol></div><aside className="offer-consultancy-access"><p className="offer-kicker">Como aproveitar</p><h3>Inclua suas dúvidas.<br />A consultoria já está incluída.</h3><p>Ao contratar, peça ao seu consultor comercial as orientações para utilizar a consultoria com a Revalor®.</p><button type="button" className="offer-primary" onClick={onBack}>Voltar ao meu plano<ArrowRight aria-hidden /></button></aside></div>
+    <aside data-proposal-stagger className="offer-consultancy-access">
+      <div data-proposal-stagger><h3>Como usar</h3><p>Após contratar, peça a consultoria e o e-book ao seu consultor comercial.</p></div>
+      <button type="button" className="offer-primary" onClick={onBack}>Voltar ao meu plano<ArrowRight aria-hidden /></button>
+    </aside>
   </section>;
 }
 
 export interface OfferFaqItem { question: string; answer: string; }
 export function ProposalFaq({ items, guaranteeTitle, guaranteeDescription, seal, onBack }: { items: OfferFaqItem[]; guaranteeTitle: string; guaranteeDescription: string; seal: string; onBack: () => void; }) {
   const group = useId();
-  return <section className="offer-surface offer-faq" aria-label="Dúvidas frequentes sobre a proposta"><header className="offer-heading"><p className="offer-kicker">Antes de decidir</p><h2>O próximo passo, sem dúvidas.</h2><p>Respostas diretas para você escolher com tranquilidade.</p></header><div className="offer-faq-layout"><div className="offer-faq-list">{items.map((item,index) => <details key={item.question} name={group} className="offer-faq-item"><summary><span className="offer-faq-number">{String(index+1).padStart(2,"0")}</span><h3>{item.question}</h3><ChevronDown aria-hidden /></summary><p>{item.answer}</p></details>)}</div><aside className="offer-faq-assurance"><img src={seal} alt="Garantia de 14 dias" width={96} height={96} /><h3>{guaranteeTitle}</h3><p>{guaranteeDescription}</p><button type="button" className="offer-primary" onClick={onBack}>Rever meu plano<ArrowRight aria-hidden /></button></aside></div></section>;
+  return <section className="offer-surface offer-faq" aria-label="Dúvidas frequentes sobre a proposta"><header data-proposal-stagger className="offer-heading"><h2>Dúvidas frequentes</h2></header><div className="offer-faq-layout"><div data-proposal-stagger className="offer-faq-list">{items.map((item,index) => <details key={item.question} name={group} className="offer-faq-item"><summary><span className="offer-faq-number">{String(index+1).padStart(2,"0")}</span><h3>{item.question}</h3><ChevronDown aria-hidden /></summary><p>{item.answer}</p></details>)}</div><aside data-proposal-stagger className="offer-faq-assurance"><img src={seal} alt="Garantia de 14 dias" width={96} height={96} /><h3>{guaranteeTitle}</h3><p>{guaranteeDescription}</p><button type="button" className="offer-primary" onClick={onBack}>Rever meu plano<ArrowRight aria-hidden /></button></aside></div></section>;
 }
 
 export interface ModuleWorkflowStep { title: string; detail: string; }
