@@ -31,9 +31,9 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
-    version: '1.46.0',
+    version: '1.45.13',
     date: '15 de dezembro de 2026',
-    type: 'minor',
+    type: 'patch',
     changes: [
       {
         title: 'Preparação para a Reforma Tributária de 2027',
