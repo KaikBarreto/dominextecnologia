@@ -1,0 +1,55 @@
+const pt = {
+  title: 'Avaliação comercial', intro: 'Mostre como você aplicaria o Dominex na rotina de um cliente.',
+  rules: 'Uma alternativa por questão. Você pode voltar e revisar antes de entregar. O resultado e as explicações aparecem somente no final.',
+  privacy: 'Seu nome, e-mail e respostas serão usados pela coordenação Dominex para avaliar seu conhecimento. A identificação é autodeclarada. Não informe dados de clientes.',
+  name: 'Nome completo', email: 'E-mail de trabalho', consent: 'Estou ciente de como meus dados serão usados nesta avaliação.',
+  start: 'Começar avaliação', starting: 'Preparando avaliação...', loading: 'Carregando avaliação...',
+  unavailable: 'Avaliação indisponível', unavailableHelp: 'Confira o link recebido ou fale com a coordenação.',
+  paused: 'Esta avaliação está pausada', pausedHelp: 'Suas respostas nesta aba foram preservadas. Tente novamente quando a coordenação reabrir o recebimento.',
+  retry: 'Tentar novamente', error: 'Não foi possível carregar. Confira sua conexão e tente novamente.',
+  startError: 'Não foi possível começar. Confira os dados e sua conexão. Se o problema continuar, fale com a coordenação.',
+  submitError: 'A entrega não foi confirmada. Suas respostas foram mantidas. Confira a conexão e tente enviar novamente.',
+  storageError: 'O navegador não permitiu guardar a tentativa nesta aba. Mantenha esta página aberta até entregar.',
+  question: 'Questão', required: 'Escolha uma alternativa para continuar.', send: 'Entregar avaliação',
+  reviewNotice: 'Confira suas escolhas. Depois de entregar, esta tentativa não poderá ser alterada.',
+  result: 'Resultado da avaliação', delivered: 'Entrega registrada', correct: 'Correta', incorrect: 'Incorreta',
+  yourAnswer: 'Sua resposta', rightAnswer: 'Resposta correta', why: 'Por que esta é a resposta correta?', source: 'Para revisar',
+  score: 'Aproveitamento', hits: 'Acertos', of: 'de', version: 'Versão', answers: 'Respostas comentadas',
+  adminHelp: 'Compartilhe a prova com novos vendedores e consulte cada entrega abaixo.',
+  copy: 'Copiar link da avaliação', copied: 'Link copiado!', copyError: 'Não foi possível copiar. Selecione e copie o link abaixo.',
+  active: 'Recebendo respostas', inactive: 'Recebimento pausado', pause: 'Pausar recebimento', resume: 'Reabrir recebimento',
+  toggleError: 'Não foi possível alterar o recebimento. Tente novamente.',
+  empty: 'Nenhuma avaliação entregue', emptyHelp: 'As respostas aparecerão aqui depois que os vendedores concluírem a prova.',
+  noCatalog: 'A avaliação ainda não está disponível', noCatalogHelp: 'O catálogo precisa ser ativado no ambiente antes de compartilhar o link.',
+  participant: 'Participante', submitted: 'Entregue em', view: 'Ver respostas', more: 'Carregar mais',
+  preview: 'Conferir questões e gabarito', previous: 'Voltar para as entregas', count: 'entregas carregadas',
+};
+type Copy = Record<keyof typeof pt, string>;
+const en: Copy = {
+  title:'Sales assessment', intro:'Show how you would apply Dominex in a customer’s daily work.',
+  rules:'One answer per question. Review before submitting. Scores and explanations appear only at the end.',
+  privacy:'Dominex coordinators use your name, email and answers to assess your knowledge. Identity is self-reported. Do not enter customer data.',
+  name:'Full name', email:'Work email', consent:'I understand how my data will be used in this assessment.',
+  start:'Start assessment', starting:'Preparing assessment...', loading:'Loading assessment...', unavailable:'Assessment unavailable', unavailableHelp:'Check your link or contact your coordinator.',
+  paused:'This assessment is paused', pausedHelp:'Answers in this tab have been kept. Try again when your coordinator reopens submissions.', retry:'Try again', error:'Unable to load. Check your connection and try again.',
+  startError:'Unable to start. Check your details and connection. Contact your coordinator if the problem persists.', submitError:'Submission was not confirmed. Your answers have been kept. Check your connection and submit again.',
+  storageError:'Your browser could not save this attempt in this tab. Keep this page open until you submit.', question:'Question', required:'Choose an answer to continue.', send:'Submit assessment', reviewNotice:'Review your choices. This attempt cannot be changed after submission.',
+  result:'Assessment result', delivered:'Submission recorded', correct:'Correct', incorrect:'Incorrect', yourAnswer:'Your answer', rightAnswer:'Correct answer', why:'Why is this answer correct?', source:'Review material', score:'Score', hits:'Correct answers', of:'of', version:'Version', answers:'Answers and explanations',
+  adminHelp:'Share the assessment with new salespeople and review each submission below.', copy:'Copy assessment link', copied:'Link copied!', copyError:'Unable to copy. Select and copy the link below.', active:'Accepting answers', inactive:'Submissions paused', pause:'Pause submissions', resume:'Reopen submissions', toggleError:'Unable to change submissions. Try again.',
+  empty:'No completed assessments', emptyHelp:'Answers appear here after salespeople finish the assessment.', noCatalog:'The assessment is not available yet', noCatalogHelp:'The catalogue must be activated in this environment before sharing the link.', participant:'Participant', submitted:'Submitted on', view:'View answers', more:'Load more', preview:'Review questions and answer key', previous:'Back to submissions', count:'submissions loaded',
+};
+const es: Copy = {
+  title:'Evaluación comercial', intro:'Demuestra cómo aplicarías Dominex en la rutina de un cliente.', rules:'Una respuesta por pregunta. Puedes revisar antes de entregar. El resultado y las explicaciones aparecen solo al final.', privacy:'La coordinación Dominex usa tu nombre, correo y respuestas para evaluar tu conocimiento. La identidad es autodeclarada. No incluyas datos de clientes.',
+  name:'Nombre completo', email:'Correo de trabajo', consent:'Entiendo cómo se usarán mis datos en esta evaluación.', start:'Comenzar evaluación', starting:'Preparando evaluación...', loading:'Cargando evaluación...', unavailable:'Evaluación no disponible', unavailableHelp:'Comprueba el enlace o consulta a la coordinación.', paused:'Esta evaluación está pausada', pausedHelp:'Se conservaron las respuestas de esta pestaña. Inténtalo cuando se reabra la recepción.', retry:'Reintentar', error:'No se pudo cargar. Comprueba tu conexión e inténtalo de nuevo.', startError:'No se pudo comenzar. Comprueba tus datos y conexión. Si persiste, consulta a la coordinación.', submitError:'No se confirmó la entrega. Se conservaron tus respuestas. Comprueba la conexión y vuelve a enviar.', storageError:'El navegador no pudo guardar el intento en esta pestaña. Mantén la página abierta hasta entregar.',
+  question:'Pregunta', required:'Elige una respuesta para continuar.', send:'Entregar evaluación', reviewNotice:'Revisa tus respuestas. No podrás modificar este intento tras entregarlo.', result:'Resultado de la evaluación', delivered:'Entrega registrada', correct:'Correcta', incorrect:'Incorrecta', yourAnswer:'Tu respuesta', rightAnswer:'Respuesta correcta', why:'¿Por qué es correcta esta respuesta?', source:'Material de repaso', score:'Porcentaje de aciertos', hits:'Aciertos', of:'de', version:'Versión', answers:'Respuestas comentadas',
+  adminHelp:'Comparte la prueba con nuevos vendedores y consulta cada entrega.', copy:'Copiar enlace de evaluación', copied:'¡Enlace copiado!', copyError:'No se pudo copiar. Selecciona y copia el enlace de abajo.', active:'Recibiendo respuestas', inactive:'Recepción pausada', pause:'Pausar recepción', resume:'Reabrir recepción', toggleError:'No se pudo cambiar la recepción. Inténtalo de nuevo.', empty:'Ninguna evaluación entregada', emptyHelp:'Las respuestas aparecerán cuando los vendedores terminen la prueba.', noCatalog:'La evaluación aún no está disponible', noCatalogHelp:'El catálogo debe activarse en este entorno antes de compartir el enlace.', participant:'Participante', submitted:'Entregada el', view:'Ver respuestas', more:'Cargar más', preview:'Consultar preguntas y respuestas correctas', previous:'Volver a las entregas', count:'entregas cargadas',
+};
+const fr: Copy = {
+  title:'Évaluation commerciale', intro:'Montrez comment appliquer Dominex au quotidien d’un client.', rules:'Une réponse par question. Vous pouvez relire avant de remettre. Le résultat et les explications apparaissent uniquement à la fin.', privacy:'La coordination Dominex utilise votre nom, votre e-mail et vos réponses pour évaluer vos connaissances. L’identité est déclarative. Ne saisissez pas de données clients.',
+  name:'Nom complet', email:'E-mail professionnel', consent:'Je comprends comment mes données seront utilisées pour cette évaluation.', start:'Commencer', starting:'Préparation...', loading:'Chargement...', unavailable:'Évaluation indisponible', unavailableHelp:'Vérifiez le lien ou contactez la coordination.', paused:'Cette évaluation est en pause', pausedHelp:'Les réponses de cet onglet sont conservées. Réessayez après la réouverture.', retry:'Réessayer', error:'Chargement impossible. Vérifiez la connexion et réessayez.', startError:'Démarrage impossible. Vérifiez vos informations et votre connexion. Si cela persiste, contactez la coordination.', submitError:'La remise n’a pas été confirmée. Vos réponses sont conservées. Vérifiez la connexion puis renvoyez.', storageError:'Le navigateur ne peut pas sauvegarder cet essai dans cet onglet. Gardez cette page ouverte jusqu’à la remise.',
+  question:'Question', required:'Choisissez une réponse pour continuer.', send:'Remettre l’évaluation', reviewNotice:'Relisez vos choix. Cet essai ne pourra plus être modifié après la remise.', result:'Résultat de l’évaluation', delivered:'Remise enregistrée', correct:'Correcte', incorrect:'Incorrecte', yourAnswer:'Votre réponse', rightAnswer:'Bonne réponse', why:'Pourquoi cette réponse est-elle correcte ?', source:'Pour réviser', score:'Taux de réussite', hits:'Bonnes réponses', of:'sur', version:'Version', answers:'Réponses commentées',
+  adminHelp:'Partagez l’évaluation avec les nouveaux vendeurs et consultez les remises ci-dessous.', copy:'Copier le lien', copied:'Lien copié !', copyError:'Copie impossible. Sélectionnez et copiez le lien ci-dessous.', active:'Réponses ouvertes', inactive:'Réponses en pause', pause:'Suspendre les réponses', resume:'Rouvrir les réponses', toggleError:'Modification impossible. Réessayez.', empty:'Aucune évaluation remise', emptyHelp:'Les réponses apparaîtront lorsque les vendeurs termineront.', noCatalog:'L’évaluation n’est pas encore disponible', noCatalogHelp:'Le catalogue doit être activé dans cet environnement avant de partager le lien.', participant:'Participant', submitted:'Remise le', view:'Voir les réponses', more:'Charger plus', preview:'Consulter les questions et le corrigé', previous:'Retour aux remises', count:'remises chargées',
+};
+export function salesKnowledgeText(language = 'pt') {
+  return ({ pt, en, es, fr } as Record<string, Copy>)[language.slice(0, 2)] ?? pt;
+}

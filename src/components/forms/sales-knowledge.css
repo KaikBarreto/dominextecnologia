@@ -1,0 +1,10 @@
+/* Alternativas contextualizadas são frases longas: uma coluna preserva a leitura. */
+.sales-knowledge .form-choice-grid { grid-template-columns: minmax(0, 1fr); }
+.sales-knowledge .form-choice-option { min-height: 64px; padding: 16px; }
+.sales-knowledge .public-form-banner-inner { padding-top: 20px; padding-bottom: 24px; }
+@media (max-width: 767px) {
+  .sales-knowledge .public-form-banner h1 { font-size: 23px; }
+  .sales-knowledge .public-form-description { display: none; }
+  .sales-knowledge .public-form-banner-meta { margin-top: 12px; }
+  .sales-knowledge .public-form-workspace { padding-bottom: 150px; }
+}

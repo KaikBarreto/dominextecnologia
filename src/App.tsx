@@ -228,6 +228,7 @@ const CustomerPortal = React.lazy(() => import("./pages/CustomerPortal"));
 const DiscAssessmentPublic = React.lazy(() => import("./pages/DiscAssessmentPublic"));
 // Formulário público de captação de cliente — link compartilhável, sem auth.
 const PublicLeadCapture = React.lazy(() => import("./pages/PublicLeadCapture"));
+const SalesKnowledgePublic = React.lazy(() => import("./pages/SalesKnowledgePublic"));
 // Portal PMOC público (Onda B — v1.9.1). Lazy: rota pública sem auth,
 // só carrega quando o cliente final escaneia o QR Code.
 const PmocPublicPortal = React.lazy(() => import("./pages/public/PmocPublicPortal"));
@@ -823,6 +824,7 @@ const AppRoutes = () => (
     {/* Formulário público de captação de cliente — link amigável /cadastro/<slug-code> */}
     <Route path="/cadastro/:code" element={<PublicLeadCapture />} />
     <Route path="/formularios/:code" element={<PublicLeadCapture />} />
+    <Route path="/avaliacao-comercial/:code" element={<SalesKnowledgePublic />} />
     {/* Ponto eletrônico por link público — anônimo, fora do AppLayout. O
        funcionário bate o ponto deslogado; tudo passa pela edge time-clock-portal. */}
     <Route path="/ponto/:slug" element={<PontoPublico />} />

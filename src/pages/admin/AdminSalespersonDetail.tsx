@@ -59,6 +59,9 @@ import { SalespersonAdvancesList } from "@/components/admin/salesperson/Salesper
 import { SalespersonPaymentControl } from "@/components/admin/salesperson/SalespersonPaymentControl";
 import { RegistrarVendaDialog } from "@/components/admin/salesperson/RegistrarVendaDialog";
 import { SalespersonActivityTab } from "@/components/admin/salesperson/SalespersonActivityTab";
+import { SalesKnowledgeAdmin } from "@/components/admin/salesperson/SalesKnowledgeAdmin";
+import { useAppLocaleContext } from "@/contexts/AppLocaleContext";
+import { salesKnowledgeText } from "@/lib/salesKnowledgeText";
 
 const TEAM_AREA_LABELS: Record<string, string> = {
   sales: "Comercial",
@@ -86,6 +89,8 @@ function LoadingWorkspace() {
 }
 
 export default function AdminSalespersonDetail() {
+  const { locale } = useAppLocaleContext();
+  const assessmentText = salesKnowledgeText(locale);
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
@@ -97,6 +102,8 @@ export default function AdminSalespersonDetail() {
     isLoading: permissionsLoading,
   } = useAdminPermissions();
   const canManage = hasMasterAccess || hasFunctionAccess('admin_vendedores_gerenciar');
+  const canAssess = canManage && hasFunctionAccess('admin_vendedores_ver_todos') && !isSalespersonOnly;
+  const [teamTab, setTeamTab] = useState('overview');
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState("details");
   const [formOpen, setFormOpen] = useState(false);
@@ -314,6 +321,12 @@ export default function AdminSalespersonDetail() {
                   onRangeChange={setRange}
                 />
               </div>
+              <Tabs value={canAssess ? teamTab : 'overview'} onValueChange={setTeamTab} className="space-y-5">
+              {canAssess && <MobilePillTabs variant="underline" level="screen" tabs={[
+                { value: 'overview', label: 'Visão geral' },
+                { value: 'assessment', label: assessmentText.title },
+              ]} activeTab={teamTab} onTabChange={setTeamTab} />}
+              <TabsContent value="overview" className="mt-0 space-y-5">
               <SalespersonDashboardStats
                 salespeople={people}
                 sales={filteredTeamSales}
@@ -328,6 +341,9 @@ export default function AdminSalespersonDetail() {
                 onDelete={setDeleteId}
                 canManage={canManage}
               />
+              </TabsContent>
+              {canAssess && <TabsContent value="assessment" className="mt-0"><SalesKnowledgeAdmin enabled={canAssess && teamTab === 'assessment'} /></TabsContent>}
+              </Tabs>
             </main>
           )
           : personLoading

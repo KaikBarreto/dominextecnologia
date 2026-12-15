@@ -8,8 +8,8 @@ import type { FormSection } from "@/lib/formPresentation";
 import { publicFormFillingText } from "./publicFormFillingText";
 
 export interface PublicFormReviewItem { id: string; label: string; value: string; }
-export function PublicFormFillingLayout({ title, description, brandName, brandLogo, language, total, answered, reviewing, onBack, onSubmit, busy, uploading, submitLabel, message, reviewItems, confirmation, children, steps, stepIndex = 0, onStepChange, onEdit, requiredTotal, requiredAnswered, preview = false }: {
-  title: string; description?: string | null; brandName?: string; brandLogo?: string | null; language?: string;
+export function PublicFormFillingLayout({ title, description, brandName, brandLogo, language, total, answered, reviewing, onBack, onSubmit, busy, uploading, submitLabel, message, reviewItems, confirmation, children, steps, stepIndex = 0, onStepChange, onEdit, requiredTotal, requiredAnswered, sectionTitle, preview = false }: {
+  title: string; description?: string | null; brandName?: string; brandLogo?: string | null; language?: string; sectionTitle?: string;
   steps?: FormSection[]; stepIndex?: number; onStepChange?: (index: number) => void; onEdit?: (id: string) => void; requiredTotal?: number; requiredAnswered?: number; preview?: boolean;
   total: number; answered: number; reviewing: boolean; onBack: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void; busy: boolean; uploading: boolean;
@@ -56,7 +56,7 @@ export function PublicFormFillingLayout({ title, description, brandName, brandLo
         <p className="public-form-delivery">{t.delivery}</p>
       </aside>
       <main className="public-form-main">
-        <div className="public-form-section-heading"><h2 ref={heading} tabIndex={-1}>{reviewing ? t.reviewTitle : (activeStep?.id === activeStep?.questionIds[0] ? t.fillTitle : activeStep?.title) || t.fillTitle}</h2><p>{!reviewing && staged && <span className="public-form-step-caption">{x.step} {stepIndex + 1}/{steps!.length} · </span>}{reviewing ? t.reviewDescription : t.required}</p></div>
+        <div className="public-form-section-heading"><h2 ref={heading} tabIndex={-1}>{reviewing ? t.reviewTitle : sectionTitle || (activeStep?.id === activeStep?.questionIds[0] ? t.fillTitle : activeStep?.title) || t.fillTitle}</h2><p>{!reviewing && staged && <span className="public-form-step-caption">{x.step} {stepIndex + 1}/{steps!.length} · </span>}{reviewing ? t.reviewDescription : t.required}</p></div>
         <form ref={formRef} onSubmit={onSubmit} noValidate aria-busy={busy}>
           <div hidden={reviewing} className="public-form-fields">{children}</div>
           {reviewing && <section aria-label={t.reviewTitle} className="public-form-review"><dl>{reviewItems.map(item => <div key={item.id}><dt><span>{item.label}</span>{onEdit && <Button type="button" variant="ghost" size="sm" onClick={() => onEdit(item.id)} disabled={busy || uploading} aria-label={`${x.edit}: ${item.label}`}><Pencil size={14}/><span>{x.edit}</span></Button>}</dt><dd>{item.value || t.notAnswered}</dd></div>)}</dl>{confirmation && <div className="public-form-confirmation">{confirmation}</div>}</section>}
