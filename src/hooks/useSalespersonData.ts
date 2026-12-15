@@ -20,6 +20,14 @@ export interface Salesperson {
   daily_goal_meetings_scheduled: number;
   is_active: boolean;
   no_commission: boolean;
+  /**
+   * Taxa de comissao sobre plano MENSAL, em FRACAO (0.50 = 50%). Default do
+   * banco: 0.50. So o master (`is_super_admin`) altera — ha trigger
+   * `trg_salespeople_commission_rate_master_only` barrando os demais.
+   */
+  commission_rate_monthly: number;
+  /** Taxa de comissao sobre plano ANUAL, em FRACAO (0.20 = 20%). Mesma regra. */
+  commission_rate_yearly: number;
   referral_code: string | null;
   notes: string | null;
   photo_url: string | null;
@@ -102,27 +110,46 @@ export interface CommissionBreakdown {
 /**
  * Quebra de comissão (regra travada pelo CEO).
  *
- * - mensal: total = amount * 1.0
- *     - COM SDR  → closer 0.8 / sdr 0.2
- *     - SEM SDR  → closer 1.0 / sdr 0
- * - anual:  total = amount * 0.2
- *     - COM SDR  → closer 0.16 / sdr 0.04
- *     - SEM SDR  → closer 0.20 / sdr 0
+ * A TAXA TOTAL vem da ficha do CLOSER (`salespeople.commission_rate_monthly` /
+ * `commission_rate_yearly`), configuravel so pelo master. Quando a taxa nao foi
+ * carregada, cai no default do banco: 0.50 mensal / 0.20 anual.
+ *
+ * - total = amount * taxa do ciclo
+ *     - COM SDR  → closer 80% do total / sdr os 20% restantes
+ *     - SEM SDR  → closer 100% do total / sdr 0
+ *
+ * Espelho de `register_manual_company_payment`,
+ * `record_subscription_first_sale_attribution` e da edge `asaas-webhook`:
+ * mudar a regra aqui exige mudar nos quatro pontos juntos.
  *
  * @param amount       valor da venda (o "primeiro mensal" / valor informado).
  * @param billingCycle 'monthly' | 'annual'.
  * @param hasSdr       se a venda tem SDR associado (true/false ou um sdrId).
+ * @param rates        taxas do closer em fracao; omitido = default do banco.
  */
+export const DEFAULT_COMMISSION_RATE_MONTHLY = 0.5;
+export const DEFAULT_COMMISSION_RATE_YEARLY = 0.2;
+
+/** Taxas de comissao de um vendedor, em fracao (0.5 = 50%). */
+export interface CommissionRates {
+  monthly: number;
+  yearly: number;
+}
+
 export function calculateCommission(
   amount: number,
   billingCycle: 'monthly' | 'annual',
   hasSdr: boolean | string | null | undefined = false,
+  rates?: Partial<CommissionRates> | null,
 ): CommissionBreakdown {
   const value = Number(amount) || 0;
   if (value <= 0) return { total: 0, closerCommission: 0, sdrCommission: 0 };
 
   const withSdr = typeof hasSdr === 'string' ? !!hasSdr.trim() : !!hasSdr;
-  const totalRate = billingCycle === 'annual' ? 0.2 : 1.0;
+  const totalRate =
+    billingCycle === 'annual'
+      ? rates?.yearly ?? DEFAULT_COMMISSION_RATE_YEARLY
+      : rates?.monthly ?? DEFAULT_COMMISSION_RATE_MONTHLY;
   const total = value * totalRate;
 
   if (withSdr) {
@@ -329,6 +356,32 @@ export function useDeleteSalesperson() {
   });
 }
 
+/**
+ * Taxas de comissao do vendedor, via RPC `get_salesperson_commission_rates`.
+ *
+ * Por que RPC e nao a view `salespeople_basic`: comissao e dado sensivel e foi
+ * deliberadamente deixada fora daquela view (ver o COMMENT dela). A RPC e
+ * `security definer` e so responde pra quem e `is_admin_user()`.
+ */
+export function useSalespersonCommissionRates(salespersonId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['salesperson_commission_rates', salespersonId],
+    enabled: !!salespersonId,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async (): Promise<CommissionRates> => {
+      const { data, error } = await supabase.rpc('get_salesperson_commission_rates', {
+        p_salesperson_id: salespersonId as string,
+      });
+      if (error) throw error;
+      const row: any = Array.isArray(data) ? data[0] : data;
+      return {
+        monthly: Number(row?.commission_rate_monthly ?? DEFAULT_COMMISSION_RATE_MONTHLY),
+        yearly: Number(row?.commission_rate_yearly ?? DEFAULT_COMMISSION_RATE_YEARLY),
+      };
+    },
+  });
+}
+
 export function useCreateSale() {
   const qc = useQueryClient();
   return useMutation({
@@ -337,9 +390,26 @@ export function useCreateSale() {
       const cycle = (payload.billing_cycle as 'monthly' | 'annual') || 'monthly';
       const sdrId = payload.sdr_id || null;
 
+      // A taxa vem da ficha do CLOSER (configuravel so pelo master). Buscamos
+      // aqui, no unico ponto de insert, pra nao depender do caller ter passado
+      // a taxa certa. Se a leitura falhar, ABORTA: gravar com a taxa default
+      // pagaria errado quem tem taxa propria (ex.: representante com 100%).
+      const { data: ratesData, error: ratesError } = await supabase.rpc(
+        'get_salesperson_commission_rates',
+        { p_salesperson_id: payload.salesperson_id },
+      );
+      if (ratesError) {
+        throw new Error('Não foi possível carregar a taxa de comissão do vendedor. Tente de novo.');
+      }
+      const ratesRow: any = Array.isArray(ratesData) ? ratesData[0] : ratesData;
+      const rates: CommissionRates = {
+        monthly: Number(ratesRow?.commission_rate_monthly ?? DEFAULT_COMMISSION_RATE_MONTHLY),
+        yearly: Number(ratesRow?.commission_rate_yearly ?? DEFAULT_COMMISSION_RATE_YEARLY),
+      };
+
       // A quebra de comissão é a fonte da verdade. Se o caller já mandou as
       // parcelas (ex: ajuste manual), respeita; senão calcula pela regra.
-      const breakdown = calculateCommission(Number(payload.amount || 0), cycle, sdrId);
+      const breakdown = calculateCommission(Number(payload.amount || 0), cycle, sdrId, rates);
       const total = payload.commission_amount ?? breakdown.total;
       const closer = payload.closer_commission ?? breakdown.closerCommission;
       const sdr = payload.sdr_commission ?? breakdown.sdrCommission;

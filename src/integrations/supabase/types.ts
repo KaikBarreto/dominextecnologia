@@ -13086,6 +13086,9 @@ export type Database = {
       }
       salespeople: {
         Row: {
+          can_receive_sales: boolean
+          commission_rate_monthly: number
+          commission_rate_yearly: number
           created_at: string
           daily_goal_contacts: number
           daily_goal_meetings_scheduled: number
@@ -13098,6 +13101,7 @@ export type Database = {
           name: string
           no_commission: boolean
           notes: string | null
+          person_type: string
           phone: string | null
           photo_url: string | null
           referral_code: string | null
@@ -13107,6 +13111,9 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          can_receive_sales?: boolean
+          commission_rate_monthly?: number
+          commission_rate_yearly?: number
           created_at?: string
           daily_goal_contacts?: number
           daily_goal_meetings_scheduled?: number
@@ -13119,6 +13126,7 @@ export type Database = {
           name: string
           no_commission?: boolean
           notes?: string | null
+          person_type?: string
           phone?: string | null
           photo_url?: string | null
           referral_code?: string | null
@@ -13128,6 +13136,9 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          can_receive_sales?: boolean
+          commission_rate_monthly?: number
+          commission_rate_yearly?: number
           created_at?: string
           daily_goal_contacts?: number
           daily_goal_meetings_scheduled?: number
@@ -13140,6 +13151,7 @@ export type Database = {
           name?: string
           no_commission?: boolean
           notes?: string | null
+          person_type?: string
           phone?: string | null
           photo_url?: string | null
           referral_code?: string | null
@@ -19441,6 +19453,13 @@ export type Database = {
         }
       }
       get_rating_with_os_by_token: { Args: { p_token: string }; Returns: Json }
+      get_salesperson_commission_rates: {
+        Args: { p_salesperson_id: string }
+        Returns: {
+          commission_rate_monthly: number
+          commission_rate_yearly: number
+        }[]
+      }
       get_schedule_calendar_indicators: {
         Args: {
           p_customer_id?: string

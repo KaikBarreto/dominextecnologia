@@ -42,6 +42,7 @@ import {
   useSalespeopleBasic,
   useCreateSale,
   calculateCommission,
+  useSalespersonCommissionRates,
 } from '@/hooks/useSalespersonData';
 import { useAdminPermissions } from '@/hooks/useAdminPermissions';
 import { toast } from 'sonner';
@@ -110,15 +111,25 @@ export function RegistrarVendaDialog({ open, onOpenChange, prefill, onSuccess }:
   );
 
   const hasSdr = sdrId !== NONE && !!sdrId;
+  // Taxa da ficha do closer selecionado (mensal/anual), configurada pelo master.
+  const { data: closerRates, isLoading: loadingRates } = useSalespersonCommissionRates(closerId);
   const breakdown = useMemo(
-    () => calculateCommission(amount, billingCycle, hasSdr),
-    [amount, billingCycle, hasSdr],
+    () => calculateCommission(amount, billingCycle, hasSdr, closerRates),
+    [amount, billingCycle, hasSdr, closerRates],
   );
+  /** Taxa do ciclo atual em %, pro rótulo do preview ("50%", "12,5%"). */
+  const currentRateLabel = useMemo(() => {
+    const rate = billingCycle === 'annual' ? closerRates?.yearly : closerRates?.monthly;
+    if (rate == null) return null;
+    return `${String(Number((rate * 100).toFixed(2))).replace('.', ',')}%`;
+  }, [billingCycle, closerRates]);
 
   const closerName = salespeople.find((s) => s.id === closerId)?.name || 'Closer';
   const sdrName = salespeople.find((s) => s.id === sdrId)?.name || 'SDR';
 
-  const canSubmit = !!closerId && amount > 0 && !createSale.isPending;
+  // Trava enquanto a taxa do closer não chegou: registrar antes gravaria a
+  // comissão pela taxa default em vez da taxa real daquele vendedor.
+  const canSubmit = !!closerId && amount > 0 && !createSale.isPending && !loadingRates;
 
   // Máscara de dinheiro (centavos), igual ContaFormDialog/ChargeDialog: digita
   // só dígitos, os 2 últimos são os centavos. NUNCA `<input type="number">`
@@ -269,7 +280,7 @@ export function RegistrarVendaDialog({ open, onOpenChange, prefill, onSuccess }:
         <div className="rounded-lg border bg-muted/30 p-4 space-y-2 text-sm">
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">
-              Comissão total ({billingCycle === 'annual' ? '20%' : '100%'})
+              Comissão total{currentRateLabel ? ` (${currentRateLabel})` : ''}
             </span>
             <span className="font-bold">{fmt(breakdown.total)}</span>
           </div>

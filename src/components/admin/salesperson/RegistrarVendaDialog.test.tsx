@@ -31,6 +31,9 @@ vi.mock('@/hooks/useSalespersonData', async () => {
     ...actual,
     useSalespeopleBasic: () => ({ data: [{ id: 'closer-1', name: 'Fulano', role: 'closer', photo_url: null }], isLoading: false }),
     useCreateSale: () => ({ mutateAsync: createSaleMutateAsync, isPending: false }),
+    // Taxa de comissao do closer: no app vem de uma RPC via react-query, que
+    // aqui nao tem QueryClientProvider. Mock com a taxa padrao (50% / 20%).
+    useSalespersonCommissionRates: () => ({ data: { monthly: 0.5, yearly: 0.2 }, isLoading: false }),
   };
 });
 vi.mock('@/hooks/useAdminPermissions', () => ({

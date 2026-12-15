@@ -41,6 +41,21 @@ function extractStoragePath(publicUrl: string | null | undefined): string | null
   return decodeURIComponent(publicUrl.slice(idx + marker.length));
 }
 
+/** Fracao do banco (0.50) -> porcentagem de tela ("50"). */
+function rateToPercent(rate: number | null | undefined, fallback: number): string {
+  const value = rate != null ? Number(rate) : fallback;
+  if (!Number.isFinite(value)) return String(fallback * 100);
+  // Tira o zero a direita: 0.5 -> "50", 0.125 -> "12,5".
+  return String(Number((value * 100).toFixed(2))).replace('.', ',');
+}
+
+/** Porcentagem de tela ("12,5") -> fracao do banco (0.125), limitada a 0..1. */
+function percentToRate(percent: string, fallback: number): number {
+  const parsed = Number(String(percent).replace(',', '.'));
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(1, Math.max(0, Number((parsed / 100).toFixed(4))));
+}
+
 export function SalespersonFormDialog({ open, onOpenChange, editingSalesperson }: Props) {
   const saveMutation = useSaveSalesperson();
   const queryClient = useQueryClient();
@@ -57,6 +72,9 @@ export function SalespersonFormDialog({ open, onOpenChange, editingSalesperson }
     phone: '',
     salary: '' as string,
     monthly_goal: '30',
+    // Taxas em PORCENTAGEM na tela (50 = 50%); o banco guarda fracao (0.50).
+    commission_rate_monthly: '50',
+    commission_rate_yearly: '20',
     daily_goal_contacts: String(DEFAULT_DAILY_GOAL_CONTACTS),
     daily_goal_meetings_scheduled: String(DEFAULT_DAILY_GOAL_MEETINGS_SCHEDULED),
     is_active: true,
@@ -94,6 +112,8 @@ export function SalespersonFormDialog({ open, onOpenChange, editingSalesperson }
         phone: editingSalesperson.phone || '',
         salary: editingSalesperson.salary != null ? String(editingSalesperson.salary) : '',
         monthly_goal: String(editingSalesperson.monthly_goal ?? 30),
+        commission_rate_monthly: rateToPercent(editingSalesperson.commission_rate_monthly, 0.5),
+        commission_rate_yearly: rateToPercent(editingSalesperson.commission_rate_yearly, 0.2),
         daily_goal_contacts: String(editingSalesperson.daily_goal_contacts ?? DEFAULT_DAILY_GOAL_CONTACTS),
         daily_goal_meetings_scheduled: String(
           editingSalesperson.daily_goal_meetings_scheduled ?? DEFAULT_DAILY_GOAL_MEETINGS_SCHEDULED,
@@ -109,6 +129,7 @@ export function SalespersonFormDialog({ open, onOpenChange, editingSalesperson }
     } else {
       setFormData({
         name: '', email: '', phone: '', salary: '', monthly_goal: '30',
+        commission_rate_monthly: '50', commission_rate_yearly: '20',
         daily_goal_contacts: String(DEFAULT_DAILY_GOAL_CONTACTS),
         daily_goal_meetings_scheduled: String(DEFAULT_DAILY_GOAL_MEETINGS_SCHEDULED),
         is_active: true, no_commission: false, in_rotation: true, notes: '', user_id: 'none', role: 'closer',
@@ -262,6 +283,15 @@ export function SalespersonFormDialog({ open, onOpenChange, editingSalesperson }
         phone: formData.phone.trim() || null,
         salary: formData.salary ? Number(formData.salary) : 0,
         monthly_goal: parseInt(formData.monthly_goal, 10) || 0,
+        // Taxa de comissao so entra no payload pro master. Para os demais, as
+        // chaves ficam de fora do UPDATE, entao o trigger
+        // `trg_salespeople_commission_rate_master_only` nem dispara.
+        ...(hasMasterAccess
+          ? {
+              commission_rate_monthly: percentToRate(formData.commission_rate_monthly, 0.5),
+              commission_rate_yearly: percentToRate(formData.commission_rate_yearly, 0.2),
+            }
+          : {}),
         daily_goal_contacts: parseInt(formData.daily_goal_contacts, 10) || 0,
         daily_goal_meetings_scheduled: parseInt(formData.daily_goal_meetings_scheduled, 10) || 0,
         is_active: formData.is_active,
@@ -407,6 +437,45 @@ export function SalespersonFormDialog({ open, onOpenChange, editingSalesperson }
                     id="sp-daily-goal-meetings"
                     value={formData.daily_goal_meetings_scheduled}
                     onValueChange={(v) => setFormData({ ...formData, daily_goal_meetings_scheduled: v })}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Taxa de comissao — so pro master. A RLS de UPDATE em `salespeople`
+              ainda aceita `admin_vendedores_gerenciar`, por isso existe um
+              trigger no banco barrando quem nao e super_admin de mudar estas
+              duas colunas. Esconder aqui evita oferecer uma acao que o banco
+              nega. */}
+          {hasMasterAccess && (
+            <div className="sm:col-span-2 space-y-3 rounded-lg border p-3">
+              <div>
+                <Label className="text-sm font-medium">Comissão sobre a venda</Label>
+                <p className="text-[11px] text-muted-foreground">
+                  Percentual que vira comissão total da venda. Com SDR, o closer fica com 80%
+                  desse total e o SDR com os 20% restantes.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="sp-commission-monthly">Plano mensal (%)</Label>
+                  <NumericInput
+                    id="sp-commission-monthly"
+                    decimal
+                    maxDecimals={2}
+                    value={formData.commission_rate_monthly}
+                    onValueChange={(v) => setFormData({ ...formData, commission_rate_monthly: v })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="sp-commission-yearly">Plano anual (%)</Label>
+                  <NumericInput
+                    id="sp-commission-yearly"
+                    decimal
+                    maxDecimals={2}
+                    value={formData.commission_rate_yearly}
+                    onValueChange={(v) => setFormData({ ...formData, commission_rate_yearly: v })}
                   />
                 </div>
               </div>

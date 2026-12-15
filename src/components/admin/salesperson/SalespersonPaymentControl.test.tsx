@@ -48,6 +48,8 @@ const salesperson: Salesperson = {
   daily_goal_meetings_scheduled: 5,
   is_active: true,
   no_commission: false,
+  commission_rate_monthly: 0.5,
+  commission_rate_yearly: 0.2,
   referral_code: null,
   notes: null,
   photo_url: null,

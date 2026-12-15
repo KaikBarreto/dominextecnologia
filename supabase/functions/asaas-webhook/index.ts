@@ -1321,13 +1321,23 @@ async function processConfirmedPayment(
         { company_id: companyId, payment_id: opts.asaasPaymentId, salesperson_id: company.salesperson_id },
       );
     } else if (!existingSale) {
-      // REGRA DE COMISSÃO SDR/CLOSER — régua NOVA (CEO 2026-07-16), espelha
+      // REGRA DE COMISSÃO SDR/CLOSER — régua VIGENTE (CEO 2026-12-15), espelha
       // calculateCommission de src/hooks/useSalespersonData.ts (fonte da verdade
-      // no painel master) e a RPC register_manual_company_payment.
-      //   - mensal: total = base * 1.00 (100% do que o cliente pagou; ANTES 0.5)
-      //   - anual:  total = base * 0.20 (inalterado)
-      //   - COM SDR → closer 80% / sdr 20% (ANTES 50/50)
-      //   - SEM SDR → 100% closer
+      // no painel master) e as RPCs register_manual_company_payment e
+      // record_subscription_first_sale_attribution. Os três pontos TÊM que bater:
+      // se divergirem, venda manual e venda via Asaas pagam diferente.
+      //   - A TAXA TOTAL NÃO É MAIS CONSTANTE: vem da FICHA DO CLOSER
+      //     (public.salespeople.commission_rate_monthly / commission_rate_yearly,
+      //     guardadas como FRAÇÃO — 0.50 = 50%). O ciclo da cobrança escolhe a
+      //     coluna: mensal → _monthly, anual → _yearly (sem /12).
+      //     Só o master (super_admin) consegue alterar essas duas colunas —
+      //     trigger trg_salespeople_commission_rate_master_only.
+      //   - Fallback 0.50 mensal / 0.20 anual (a régua anterior) quando a ficha
+      //     não é resolvível ou o SELECT falha: pagar o valor conhecido é melhor
+      //     que pagar 0 por causa de uma leitura que não respondeu. Taxa 0
+      //     EXPLÍCITA na ficha é respeitada (vendedor sem comissão).
+      //   - COM SDR → closer 80% / sdr 20% (split INALTERADO)
+      //   - SEM SDR → 100% closer (o closer leva a taxa inteira)
       // Base de comissão = subscription_value mensal (mesmo "valor da venda" que o
       // closer informa no diálogo Registrar Venda). NÃO multiplicamos por 12 no anual
       // — o diálogo usa o valor informado direto, então mantemos paridade.
@@ -1336,7 +1346,32 @@ async function processConfirmedPayment(
       // painel master). Se a empresa tem sdr_id → comissão dividida 80/20; senão,
       // 100% closer. O closer é SEMPRE company.salesperson_id.
       const isYearly = company.billing_cycle === "yearly";
-      const totalRate = isYearly ? 0.20 : 1.00;
+
+      const { data: closerRates, error: closerRatesErr } = await supabase
+        .from("salespeople")
+        .select("commission_rate_monthly, commission_rate_yearly")
+        .eq("id", company.salesperson_id)
+        .maybeSingle();
+      if (closerRatesErr) {
+        console.error(
+          `[salesperson] taxa de comissão do closer ${company.salesperson_id} não pôde ser lida:`,
+          closerRatesErr.message,
+        );
+      }
+      const configuredRate = isYearly
+        ? closerRates?.commission_rate_yearly
+        : closerRates?.commission_rate_monthly;
+      const fallbackRate = isYearly ? 0.20 : 0.50;
+      const parsedRate = Number(configuredRate);
+      const totalRate =
+        configuredRate === null || configuredRate === undefined || !Number.isFinite(parsedRate)
+          ? fallbackRate
+          : parsedRate;
+      if (totalRate === fallbackRate && (configuredRate === null || configuredRate === undefined)) {
+        console.warn(
+          `[salesperson] closer ${company.salesperson_id} sem taxa cadastrada; usando fallback ${fallbackRate}.`,
+        );
+      }
       const commissionBase = Number(company.subscription_value || paymentAmount);
       const total = Math.round(commissionBase * totalRate * 100) / 100;
 
@@ -1397,7 +1432,8 @@ async function processConfirmedPayment(
       );
       if (comissaoOk) {
         console.log(
-          `[salesperson] venda registrada p/ ${company.name}: comissão total R$ ${total} ` +
+          `[salesperson] venda registrada p/ ${company.name}: taxa ${totalRate} (${isYearly ? "anual" : "mensal"}), ` +
+            `comissão total R$ ${total} ` +
             (sdrId
               ? `(80/20 → closer R$ ${closerCommission} / sdr R$ ${sdrCommission})`
               : `(100% closer R$ ${closerCommission})`),
