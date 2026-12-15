@@ -1,9 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { fromMock } = vi.hoisted(() => ({ fromMock: vi.fn() }));
+const { fromMock, adminPermissionsMock } = vi.hoisted(() => ({
+  fromMock: vi.fn(),
+  adminPermissionsMock: vi.fn(),
+}));
 
 vi.mock('@/integrations/supabase/client', () => ({
-  supabase: { from: fromMock },
+  supabase: {
+    from: (table: string) => table === 'admin_permissions' ? adminPermissionsMock() : fromMock(table),
+  },
 }));
 
 vi.mock('@/lib/sessionUtils', () => ({
@@ -46,6 +51,8 @@ function query(result: QueryResult) {
 describe('postLogin', () => {
   beforeEach(() => {
     fromMock.mockReset();
+    adminPermissionsMock.mockReset();
+    adminPermissionsMock.mockImplementation(() => query({ data: [], error: null }));
     localStorage.clear();
   });
 
@@ -83,6 +90,54 @@ describe('postLogin', () => {
 
     await expect(resolvePostLoginRedirect('interno-sem-role')).resolves.toBe('/dashboard');
     await expect(hasSystemAccess('interno-sem-role')).resolves.toBe(true);
+  });
+
+  it.each([
+    ['admin_empresas', '/admin/empresas'],
+    ['admin_vendedores', '/admin/vendedores'],
+    ['admin_crm', '/admin/crm'],
+  ])('libera vendedor sem empresa e sem papel global somente na tela autorizada: %s', async (permission, destination) => {
+    fromMock.mockImplementation((table: string) => {
+      if (table === 'user_roles') return query({ data: [], error: null });
+      if (table === 'profiles') return query({ data: { company_id: null, is_active: true }, error: null });
+      if (table === 'user_permissions') return query({ data: null, error: null });
+      throw new Error(`Tabela inesperada: ${table}`);
+    });
+    adminPermissionsMock.mockImplementation(() => query({ data: [{ permission }], error: null }));
+
+    await expect(hasSystemAccess('vendedor-sem-tenant')).resolves.toBe(true);
+    await expect(resolvePostLoginRedirect('vendedor-sem-tenant')).resolves.toBe(destination);
+    expect(fromMock).not.toHaveBeenCalledWith('companies');
+  });
+
+  it.each([
+    ['perfil inativo', false, [{ permission: 'admin_vendedores' }]],
+    ['sem permissão', true, []],
+    ['somente ação sem tela autorizada', true, [{ permission: 'admin_empresas_criar' }]],
+  ])('mantém o acesso negado para conta sem empresa com %s', async (_label, isActive, adminPermissions) => {
+    fromMock.mockImplementation((table: string) => {
+      if (table === 'user_roles') return query({ data: [], error: null });
+      if (table === 'profiles') return query({ data: { company_id: null, is_active: isActive }, error: null });
+      if (table === 'user_permissions') return query({ data: null, error: null });
+      throw new Error(`Tabela inesperada: ${table}`);
+    });
+    adminPermissionsMock.mockImplementation(() => query({ data: adminPermissions, error: null }));
+
+    await expect(hasSystemAccess('sem-acesso-comercial')).resolves.toBe(false);
+    await expect(resolvePostLoginRedirect('sem-acesso-comercial')).rejects.toThrow('no active system access');
+  });
+
+  it('falha fechado se a consulta de permissões do painel estiver indisponível', async () => {
+    fromMock.mockImplementation((table: string) => {
+      if (table === 'user_roles') return query({ data: [], error: null });
+      if (table === 'profiles') return query({ data: { company_id: null, is_active: true }, error: null });
+      if (table === 'user_permissions') return query({ data: null, error: null });
+      throw new Error(`Tabela inesperada: ${table}`);
+    });
+    adminPermissionsMock.mockImplementation(() => query({ data: null, error: new Error('permissões indisponíveis') }));
+
+    await expect(hasSystemAccess('permissoes-desconhecidas')).resolves.toBe(false);
+    await expect(resolvePostLoginRedirect('permissoes-desconhecidas')).rejects.toThrow('permissões indisponíveis');
   });
 
   it('falha fechado quando o usuário não possui papel nem permissões explícitas', async () => {

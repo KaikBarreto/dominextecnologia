@@ -404,7 +404,7 @@ export default function Auth() {
       setAuthError(
         error instanceof PostLoginTimeoutError
           ? t.errorLoginTimeout
-          : t.errorUnexpected,
+          : mapGotrueError(error, t.gotrueErrors),
       );
     } finally {
       setIsLoading(false);
@@ -506,10 +506,10 @@ export default function Auth() {
               {authError && (
                 <Alert
                   variant="destructive"
-                  className="border-destructive bg-destructive text-destructive-foreground [&>svg]:text-destructive-foreground"
+                  className="flex items-start gap-3 border-red-700 bg-red-700 p-4 text-white [&>svg]:static [&>svg]:mt-0.5 [&>svg]:shrink-0"
                 >
                   <CircleAlert className="h-4 w-4" aria-hidden="true" />
-                  <AlertDescription className="space-y-3">
+                  <AlertDescription className="min-w-0 space-y-3 p-0 text-inherit">
                     <p>{authError}</p>
                     {recoverySuggested && (
                       <Button
@@ -537,12 +537,12 @@ export default function Auth() {
                   <FormField control={form.control} name="email" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-xs font-medium text-slate-600 dark:text-white/65">{t.emailLabel}</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-white/45" />
+                      <div className="relative">
+                        <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-white/45" />
+                        <FormControl>
                           <Input {...field} type="email" placeholder={t.emailPlaceholder} autoComplete="email" autoCapitalize="none" autoFocus disabled={isLoading} className="h-12 rounded-md border-slate-200 bg-white pl-10 text-[#151819] placeholder:text-slate-400 focus-visible:border-[#00C597] focus-visible:ring-[#00C597]/15 dark:border-white/15 dark:bg-white/[0.05] dark:text-white dark:placeholder:text-white/38" />
-                        </div>
-                      </FormControl>
+                        </FormControl>
+                      </div>
                       <FormMessage />
                     </FormItem>
                   )} />
@@ -550,15 +550,15 @@ export default function Auth() {
                   <FormField control={form.control} name="password" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-xs font-medium text-slate-600 dark:text-white/65">{t.passwordLabel}</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-white/45" />
+                      <div className="relative">
+                        <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-white/45" />
+                        <FormControl>
                           <Input {...field} type={showPassword ? 'text' : 'password'} placeholder={t.passwordPlaceholder} autoComplete="current-password" disabled={isLoading} className="h-12 rounded-md border-slate-200 bg-white pl-10 pr-11 text-[#151819] placeholder:text-slate-400 focus-visible:border-[#00C597] focus-visible:ring-[#00C597]/15 dark:border-white/15 dark:bg-white/[0.05] dark:text-white dark:placeholder:text-white/38" />
-                          <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center text-slate-400 transition-colors hover:text-[#008f70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#00C597] dark:text-white/45 dark:hover:text-white" disabled={isLoading} aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}>
-                            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                          </button>
-                        </div>
-                      </FormControl>
+                        </FormControl>
+                        <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center text-slate-400 transition-colors hover:text-[#008f70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#00C597] dark:text-white/45 dark:hover:text-white" disabled={isLoading} aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}>
+                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      </div>
                       <FormMessage />
                     </FormItem>
                   )} />

@@ -117,13 +117,14 @@ export async function registerSession(userId: string): Promise<string | null> {
 
 type LoginAccessSnapshot = {
   roles: string[];
+  adminPermissions: string[];
   companyId: string | null;
   profileIsActive: boolean;
   hasActivePermissionRecord: boolean;
 };
 
 async function loadLoginAccessSnapshot(userId: string): Promise<LoginAccessSnapshot> {
-  const [rolesResult, profileResult, permissionsResult] = await Promise.all([
+  const [rolesResult, profileResult, permissionsResult, adminPermissionsResult] = await Promise.all([
     withPostLoginTimeout(
       supabase.from("user_roles").select("role").eq("user_id", userId),
       "load-login-roles",
@@ -144,27 +145,56 @@ async function loadLoginAccessSnapshot(userId: string): Promise<LoginAccessSnaps
         .maybeSingle(),
       "load-login-permissions",
     ),
+    withPostLoginTimeout(
+      supabase.from("admin_permissions").select("permission").eq("user_id", userId),
+      "load-login-admin-permissions",
+    ),
   ]);
 
   if (rolesResult.error) throw rolesResult.error;
   if (profileResult.error) throw profileResult.error;
   if (permissionsResult.error) throw permissionsResult.error;
+  if (adminPermissionsResult.error) throw adminPermissionsResult.error;
 
   return {
     roles: (rolesResult.data ?? []).map((row) => row.role),
+    adminPermissions: (adminPermissionsResult.data ?? []).map((row) => row.permission),
     companyId: profileResult.data?.company_id ?? null,
     profileIsActive: profileResult.data?.is_active === true,
     hasActivePermissionRecord: permissionsResult.data?.is_active === true,
   };
 }
 
+// Mesma ordem do destino padrão do painel em App.tsx. A permissão confirma
+// somente a tela de entrada; as rotas e a RLS continuam validando cada ação.
+const ADMIN_LOGIN_DESTINATIONS = [
+  ["admin_empresas", "/admin/empresas"],
+  ["admin_dashboard", "/admin/dashboard"],
+  ["admin_crm", "/admin/crm"],
+  ["admin_vendedores", "/admin/vendedores"],
+  ["admin_afiliados", "/admin/afiliados"],
+  ["admin_financeiro", "/admin/financeiro"],
+  ["admin_configuracoes", "/admin/configuracoes"],
+] as const;
+
+function adminLoginDestination(snapshot: LoginAccessSnapshot): string | null {
+  return ADMIN_LOGIN_DESTINATIONS.find(([permission]) =>
+    snapshot.adminPermissions.includes(permission),
+  )?.[1] ?? null;
+}
+
 function snapshotHasSystemAccess(snapshot: LoginAccessSnapshot): boolean {
   if (snapshot.roles.includes("super_admin")) return true;
+  if (!snapshot.profileIsActive) return false;
+
+  // Equipe do painel comercial não pertence a tenant nem precisa de papel
+  // global. Suas permissões explícitas são a fonte canônica desse acesso.
+  if (adminLoginDestination(snapshot)) return true;
 
   // Todo acesso de tenant exige vínculo ativo com uma empresa. Um usuário
   // interno pode não ter papel global: nesse modelo, a linha ativa em
   // user_permissions é a fonte canônica e sua lista define as telas liberadas.
-  if (!snapshot.profileIsActive || !snapshot.companyId) return false;
+  if (!snapshot.companyId) return false;
 
   return snapshot.roles.length > 0 || snapshot.hasActivePermissionRecord;
 }
@@ -190,6 +220,7 @@ export async function hasSystemAccess(userId: string): Promise<boolean> {
  * Resolve o destino pós-login para um usuário com acesso. Mesma árvore de
  * decisão do `completeLogin` do `Auth.tsx`:
  *   - super_admin → /admin/empresas
+ *   - equipe com permissões do painel → primeira tela autorizada
  *   - empresa pending_payment SEM payment_lock_bypass → /checkout
  *   - papel inclui 'tecnico' → /agenda
  *   - demais → /dashboard
@@ -206,6 +237,9 @@ export async function resolvePostLoginRedirect(userId: string): Promise<string> 
   if (userRoles.includes("super_admin")) {
     return "/admin/empresas";
   }
+
+  const adminDestination = adminLoginDestination(access);
+  if (adminDestination) return adminDestination;
 
   if (access.companyId) {
     const { data: companyData, error: companyError } = await withPostLoginTimeout(

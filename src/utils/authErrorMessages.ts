@@ -48,15 +48,20 @@ function rawErrorText(error: unknown): string {
 export function mapGotrueError(error: unknown, dict: GotrueErrorDict): string {
   const raw = rawErrorText(error);
   const m = raw.toLowerCase();
-  if (!m) return dict.generic;
+  const details = error && typeof error === 'object'
+    ? error as { code?: unknown; status?: unknown; name?: unknown }
+    : null;
+  const code = typeof details?.code === 'string' ? details.code.toLowerCase() : '';
 
-  if (m.includes('invalid login credentials') || m.includes('invalid credentials')) {
+  if (code === 'invalid_credentials' || m.includes('invalid login credentials') || m.includes('invalid credentials')) {
     return dict.invalidCredentials;
   }
-  if (m.includes('email not confirmed') || m.includes('not confirmed')) {
+  if (code === 'email_not_confirmed' || m.includes('email not confirmed') || m.includes('not confirmed')) {
     return dict.emailNotConfirmed;
   }
   if (
+    details?.status === 429 ||
+    ['over_request_rate_limit', 'over_email_send_rate_limit', 'over_sms_send_rate_limit'].includes(code) ||
     m.includes('for security purposes') ||
     m.includes('rate limit') ||
     m.includes('too many requests') ||
@@ -66,7 +71,10 @@ export function mapGotrueError(error: unknown, dict: GotrueErrorDict): string {
     return dict.rateLimited;
   }
   if (
+    (details?.name === 'AuthRetryableFetchError' && details.status === 0) ||
     m.includes('failed to fetch') ||
+    m.includes('fetch failed') ||
+    m.includes('network error') ||
     m.includes('networkerror') ||
     m.includes('network request failed') ||
     m.includes('load failed')
