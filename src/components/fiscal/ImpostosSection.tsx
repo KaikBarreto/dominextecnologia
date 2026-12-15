@@ -48,6 +48,7 @@ export interface RegimeHint {
 }
 
 interface ImpostosSectionProps {
+  children?: React.ReactNode;
   t: NfseMessages;
   form: ImpostosFormFields;
   onChange: (patch: Partial<ImpostosFormFields>) => void;
@@ -62,6 +63,7 @@ interface ImpostosSectionProps {
 
 /** Seção "Tributação" da tela de Configurações fiscais: regime, apuração do Simples e inscrições. */
 export function ImpostosSection({
+  children,
   t,
   form,
   onChange,
@@ -236,6 +238,8 @@ export function ImpostosSection({
           )}
         </div>
       </div>
+
+      {children}
 
       {/* Barra de ação fixa no rodapé — mesmo tratamento da seção Empresa. */}
       <div className="sticky bottom-[calc(96px+env(safe-area-inset-bottom))] lg:bottom-3 z-20 mt-6 flex flex-wrap items-center gap-2 border-t bg-background/95 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80">

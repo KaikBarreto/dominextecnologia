@@ -9,11 +9,12 @@ const expectedPaths = [
   '/notas-fiscais/nfse',
   '/notas-fiscais/estoque-fiscal',
   '/notas-fiscais/cenarios',
+  '/notas-fiscais/apuracao-assistida',
   '/notas-fiscais/configuracoes',
 ];
 
 describe('supermenu Fiscal', () => {
-  it('expõe as seis áreas fiscais na ordem operacional, sem duplicar relatório e estoque', () => {
+  it('expõe as áreas fiscais na ordem operacional, sem duplicar relatório e estoque', () => {
     expect(fiscalNavigationItem.title).toBe('Fiscal');
     expect(fiscalNavigationItem.screenKey).toBe('screen:fiscal_notes');
     expect(fiscalNavigationItem.moduleKey).toBe('nfe');

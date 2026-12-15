@@ -152,3 +152,91 @@ Deno.test("emitente de outra empresa é 404 sem número de DPS nem motor", async
     globalThis.fetch = originalFetch;
   }
 });
+
+// ── Reforma Tributária: PIS e Cofins extintos em 01/01/2027 ────────────────────
+// Serviço de competência 2027 em diante não tem retenção de PIS/Cofins. A nota é
+// recusada ANTES de reservar número ou chamar o motor; CSLL, IRRF e INSS continuam.
+async function emJaneiroDe2027<T>(fn: () => Promise<T>): Promise<T> {
+  const agoraOriginal = Date.now;
+  Date.now = () => Date.parse("2027-01-15T15:00:00.000Z");
+  try {
+    return await fn();
+  } finally {
+    Date.now = agoraOriginal;
+  }
+}
+
+Deno.test("serviço de 2027 com retenção de PIS ou Cofins é recusado antes do motor", async () => {
+  setup();
+  try {
+    for (const valores of [{ valorPis: 5 }, { valorCofins: 3 }]) {
+      motorBody = null;
+      dpsArgs = null;
+      const r = await emJaneiroDe2027(() =>
+        run({ dataCompetencia: "2027-01-10", valores: { valorServico: 100, percentualTribSn: 6, ...valores } })
+      );
+      assertEquals(r.status, 422);
+      assertEquals((await r.json()).error, "pis_cofins_extintos");
+      assertEquals(motorBody, null);
+      assertEquals(dpsArgs, null);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+Deno.test("serviço de 2027 só com CSLL, IRRF e INSS segue para o motor", async () => {
+  setup();
+  try {
+    const r = await emJaneiroDe2027(() =>
+      run({ dataCompetencia: "2027-01-10", valores: { valorServico: 100, percentualTribSn: 6, valorCsll: 1, valorIrrf: 1.5, valorInss: 11 } })
+    );
+    assertEquals(r.status, 202);
+    assert(motorBody !== null);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+Deno.test("serviço de competência 2026 mantém a retenção de PIS e Cofins, mesmo emitido em 2027", async () => {
+  setup();
+  try {
+    const r = await emJaneiroDe2027(() =>
+      run({ dataCompetencia: "2026-12-20", valores: { valorServico: 100, percentualTribSn: 6, valorPis: 5, valorCofins: 3 } })
+    );
+    assertEquals(r.status, 202);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+Deno.test('classificação completa inclui IBS/CBS sem depender do antigo botão', async () => {
+  setup();
+  try {
+    const r = await run({ ibsCbs: { ativo: false, codigoIndicadorOperacao: '010101', cst: '000', classificacaoTributaria: '000001' } });
+    assertEquals(r.status, 202);
+    assert(motorBody);
+    assertEquals((motorBody as any).ibsCbs.cst, '000');
+    assertEquals((motorBody as any).ibsCbs.classificacaoTributaria, '000001');
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+Deno.test('classificação pela metade falha antes de reservar DPS ou chamar motor', async () => {
+  setup();
+  try {
+    const r = await run({ ibsCbs: { codigoIndicadorOperacao: '010101', cst: '', classificacaoTributaria: '' } });
+    assertEquals(r.status, 422);
+    assertEquals((await r.json()).error, 'invalid_ibscbs');
+    assertEquals(dpsArgs, null);
+    assertEquals(motorBody, null);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+Deno.test('trio vazio não gera IBS/CBS mesmo com o antigo botão ligado', async () => {
+  setup();
+  try {
+    const r = await run({ ibsCbs: { ativo: true, codigoIndicadorOperacao: '', cst: '', classificacaoTributaria: '' } });
+    assertEquals(r.status, 202);
+    assertEquals((motorBody as any).ibsCbs, undefined);
+  } finally { globalThis.fetch = originalFetch; }
+});

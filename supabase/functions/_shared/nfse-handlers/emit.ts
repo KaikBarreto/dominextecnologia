@@ -86,6 +86,8 @@ import type {
   NfseValores,
 } from "../nfse-provider.ts";
 import { NFSE_STATUS } from "../nfse-status.ts";
+import { nfseIbsCbsCompleto, nfseIbsCbsPelaMetade } from "../nfse-ibscbs-classificacao.ts";
+import { pisCofinsExtintosNaData } from "../ibscbs-aliquotas.ts";
 import {
   clean,
   cleanCTribMun,
@@ -953,6 +955,30 @@ export async function emitirNfseAutorizada(
       return jsonResponse(erroDataCompetencia, 422);
     }
 
+    // REFORMA TRIBUTÁRIA: PIS e Cofins são extintos em 01/01/2027 (LC 214/2025, arts.
+    // 542 e 544), e a retenção na fonte passa a ser só de CSLL (art. 509). Serviço de
+    // competência 2027 em diante não tem PIS/Cofins a reter: recusamos AQUI, antes de
+    // reservar número de DPS ou chamar o motor, com a orientação, em vez de descartar
+    // em silêncio um valor que muda o líquido da nota. Mesma regra do EcoSistema; a
+    // data vem da tabela única de vigências (`_shared/ibscbs-aliquotas.ts`).
+    {
+      const pisRetido = parseNonNegative(body?.valores?.valorPis ?? draft?.valor_pis);
+      const cofinsRetido = parseNonNegative(body?.valores?.valorCofins ?? draft?.valor_cofins);
+      if (
+        pisCofinsExtintosNaData(dataCompetencia) &&
+        ((pisRetido != null && pisRetido > 0) || (cofinsRetido != null && cofinsRetido > 0))
+      ) {
+        return jsonResponse(
+          {
+            error: "pis_cofins_extintos",
+            message:
+              "PIS e Cofins foram extintos em 01/01/2027 e não há mais retenção dessas contribuições em serviço prestado a partir dessa data. Zere a retenção de PIS e de COFINS desta nota e emita de novo. A retenção de CSLL, IRRF e INSS continua valendo.",
+          },
+          422,
+        );
+      }
+    }
+
     // ---- Config fiscal (EMITENTE): uma única leitura define ambiente,
     // cobertura, certificado, numeração DPS e contexto do motor. O ambiente
     // precisa existir antes da idempotência para homologação nunca bloquear
@@ -1336,36 +1362,18 @@ export async function emitirNfseAutorizada(
 
     // IBS/CBS da NFS-e: precedência nota → rascunho → default da empresa.
     // O Portal Nacional calcula os valores; enviamos somente a classificação.
-    const ibsCbsAtivo = typeof body?.ibsCbs?.ativo === "boolean"
-      ? body.ibsCbs.ativo
-      : (draft?.ibscbs_ativo ?? fiscal.nfse_ibscbs_ativo) === true;
-    const ibsCbs = ibsCbsAtivo
-      ? {
-        codigoIndicadorOperacao: clean(firstNonEmpty(
-          body?.ibsCbs?.codigoIndicadorOperacao,
-          draft?.ibscbs_cindop,
-          fiscal.nfse_ibscbs_cindop,
-        )),
-        cst: clean(firstNonEmpty(body?.ibsCbs?.cst, draft?.ibscbs_cst, fiscal.nfse_ibscbs_cst)),
-        classificacaoTributaria: clean(firstNonEmpty(
-          body?.ibsCbs?.classificacaoTributaria,
-          draft?.ibscbs_cclasstrib,
-          fiscal.nfse_ibscbs_cclasstrib,
-        )),
-        consumidorFinal: clean(firstNonEmpty(
-          body?.ibsCbs?.consumidorFinal,
-          draft?.ibscbs_indfinal,
-          fiscal.nfse_ibscbs_indfinal,
-          "0",
-        )),
-        destinatarioDiferente: clean(firstNonEmpty(
-          body?.ibsCbs?.destinatarioDiferente,
-          draft?.ibscbs_inddest,
-          fiscal.nfse_ibscbs_inddest,
-          "0",
-        )),
-      }
-      : null;
+    const source = body?.ibsCbs ? body.ibsCbs : draft && [draft.ibscbs_cindop, draft.ibscbs_cst, draft.ibscbs_cclasstrib].some(Boolean)
+      ? { codigoIndicadorOperacao: draft.ibscbs_cindop, cst: draft.ibscbs_cst, classificacaoTributaria: draft.ibscbs_cclasstrib, consumidorFinal: draft.ibscbs_indfinal, destinatarioDiferente: draft.ibscbs_inddest }
+      : { codigoIndicadorOperacao: fiscal.nfse_ibscbs_cindop, cst: fiscal.nfse_ibscbs_cst, classificacaoTributaria: fiscal.nfse_ibscbs_cclasstrib, consumidorFinal: fiscal.nfse_ibscbs_indfinal, destinatarioDiferente: fiscal.nfse_ibscbs_inddest };
+    const classificacao = {
+      codigoIndicadorOperacao: clean(source.codigoIndicadorOperacao),
+      cst: clean(source.cst),
+      classificacaoTributaria: clean(source.classificacaoTributaria),
+      consumidorFinal: clean(source.consumidorFinal || "0"),
+      destinatarioDiferente: clean(source.destinatarioDiferente || "0"),
+    };
+    if (nfseIbsCbsPelaMetade(classificacao)) return jsonResponse({ error: "invalid_ibscbs", message: "Complete os três códigos IBS/CBS orientados pelo contador ou deixe os três em branco." }, 422);
+    const ibsCbs = nfseIbsCbsCompleto(classificacao) ? classificacao : null;
     if (ibsCbs && (
       !/^\d{6}$/.test(ibsCbs.codigoIndicadorOperacao)
       || !/^\d{3}$/.test(ibsCbs.cst)

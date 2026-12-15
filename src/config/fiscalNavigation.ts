@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import {
+  Calculator,
   Boxes,
   FileText,
   Receipt,
@@ -41,6 +42,7 @@ export const fiscalNavigationItem: FiscalNavigationItem = {
     { title: 'NFS-e / Serviços', icon: Wrench, path: '/notas-fiscais/nfse', screenKey: 'screen:fiscal_notes', moduleKey: 'nfe' },
     { title: 'Relatório/Estoque Fiscal', icon: Boxes, path: '/notas-fiscais/estoque-fiscal', screenKey: 'screen:fiscal_notes', moduleKey: 'nfe' },
     { title: 'Cenários e Tributação', icon: Tags, path: '/notas-fiscais/cenarios', screenKey: 'screen:fiscal_notes', moduleKey: 'nfe' },
+    { title: 'Apuração assistida IBS/CBS', icon: Calculator, path: '/notas-fiscais/apuracao-assistida', screenKey: 'screen:fiscal_notes', moduleKey: 'nfe' },
     { title: 'Configurações Fiscais', icon: Settings2, path: '/notas-fiscais/configuracoes', screenKey: 'screen:fiscal_notes', moduleKey: 'nfe' },
   ],
 };

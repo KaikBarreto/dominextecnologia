@@ -164,3 +164,5 @@ export interface NfseInitialDraft {
   valores?: Partial<NfseValoresState>;
   ibsCbs?: Partial<NfseIbsCbsState>;
 }
+
+export { nfseIbsCbsCompleto, nfseIbsCbsPelaMetade } from '../../../../supabase/functions/_shared/nfse-ibscbs-classificacao';

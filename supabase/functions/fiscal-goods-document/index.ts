@@ -1,3 +1,4 @@
+import { inboundAdjustmentSource } from '../_shared/goods-inbound-adjustment.ts';
 import { goodsReadinessIssues } from '../_shared/fiscal-goods-readiness.ts';
 import { goodsNumberCollision, goodsOutcome, goodsRejectionMessage, goodsTransmissionNeverArrived, sourceFinancialsMatch } from "../_shared/fiscal-goods-policy.ts";
 import {
@@ -39,7 +40,20 @@ import {
   loadFiscalConfigForDocument,
   parseFiscalConfigId,
 } from "../_shared/fiscal-config.ts";
+import {
+  caminhoIbsCbsDaMercadoria,
+  cstPisCofinsNaVigencia,
+  ibsCbsDoItemDaMercadoria,
+  problemaDoCstIbsCbsDoItem,
+  simplesComOpcaoNaMercadoria,
+  totaisIbsCbsDaMercadoria,
+  TP_REGIME_IBSCBS_SIMPLES_REGIME_REGULAR,
+  type TotaisIbsCbsDoItem,
+} from "../_shared/goods-ibscbs.ts";
 
+import { GoodsAdjustmentError, adjustmentInvoice, adjustmentRule, bindGoodsAdjustment, prefillGoodsAdjustment, validateGoodsAdjustment, type GoodsAdjustment } from '../_shared/goods-adjustments.ts';
+import { aplicarNotaCreditoDebitoNoPayload } from '../_shared/nfe-nota-credito-debito.ts';
+import { dataDeVigenciaDaNota } from '../_shared/ibscbs-aliquotas.ts';
 type JsonObject = Record<string, unknown>;
 const object = (value: unknown): JsonObject =>
   value && typeof value === "object" && !Array.isArray(value)
@@ -116,6 +130,7 @@ class GoodsDocumentError extends Error {
 
 interface NormalizedDraft {
   id: string | null;
+  adjustment?: GoodsAdjustment;
   model: 55 | 65;
   direction: "entrada" | "saida";
   stockId: string | null;
@@ -192,6 +207,7 @@ export function normalizeDraft(raw: unknown): NormalizedDraft {
         id: uuid(item.id) ?? crypto.randomUUID(),
         sourceItemId: uuid(item.sourceItemId),
         inventoryId: uuid(item.inventoryId),
+        ...(draft.adjustment ? {referenceItem:Number(item.referenceItem)} : {}),
         description: text(item.description, 120) || `Item ${index + 1}`,
         quantity,
         unitPrice,
@@ -227,6 +243,7 @@ export function normalizeDraft(raw: unknown): NormalizedDraft {
       deferred: entry.deferred === true,
     }));
   return {
+    ...(draft.adjustment ? {adjustment: { purpose:Number(object(draft.adjustment).purpose) as 5|6,type:text(object(draft.adjustment).type,2),sourceId:uuid(object(draft.adjustment).sourceId) || "", origin:object(draft.adjustment).origin==='received'?'received' as const:'issued' as const,onlyIbsCbs:object(draft.adjustment).onlyIbsCbs===true,referenceKey:digits(object(draft.adjustment).referenceKey)} } : {}),
     id: uuid(draft.id),
     model,
     direction,
@@ -316,7 +333,7 @@ function validation(
     const supportedIcms = simple
       ? ["102", "103", "300", "400"]
       : ["00", "40", "41", "50", "90"];
-    if (!supportedIcms.includes(icmsCode)) {
+    if (!adjustmentRule(draft)?.somenteIbsCbs && !supportedIcms.includes(icmsCode)) {
       errors.push(
         `${prefix}: ${simple ? "CSOSN" : "CST"} ${icmsCode || "vazio"} ainda exige configuração tributária adicional.`,
       );
@@ -421,6 +438,26 @@ export function buildMotorDocument(
   let totalPis = 0;
   let totalCofins = 0;
   let totalIpi = 0;
+  // REFORMA TRIBUTÁRIA: quem leva o grupo de IBS/CBS e o CST de PIS/Cofins dependem do
+  // regime e da DATA DE EMISSÃO (regras em `_shared/goods-ibscbs.ts`). Para nota datada
+  // de 2026 nada muda, e o documento sai byte a byte como antes: a recuperação de
+  // rascunhos antigos reconstrói este objeto e compara o hash.
+  const issueDate = text(issueDateOverride) || new Date().toISOString();
+  const regraAjuste = adjustmentRule(draft);
+  const vigenciaDaNota = dataDeVigenciaDaNota({dataEmissao:issueDate,finalidade:draft.adjustment?.purpose,tipoNotaCredito:draft.adjustment?.purpose===5?draft.adjustment.type:null,tipoNotaDebito:draft.adjustment?.purpose===6?draft.adjustment.type:null,chavesReferenciadas:draft.adjustment?.referenceKey?[draft.adjustment.referenceKey]:[]});
+  const contextoIbsCbs = {
+    regime: text(fiscal.regime_tributario),
+    direction: draft.adjustment ? "saida" : draft.direction,
+    adjustment: !!draft.adjustment,
+    issueDate:vigenciaDaNota,
+    fiscal,
+  };
+  const caminhoIbsCbs = caminhoIbsCbsDaMercadoria(contextoIbsCbs);
+  const totaisIbsCbsDosItens: TotaisIbsCbsDoItem[] = [];
+  let temGrupoDoSimples = false;
+  const errosAjuste = validateGoodsAdjustment(draft,company);
+  if(errosAjuste.length) throw new GoodsAdjustmentError(errosAjuste.join(" "));
+  if(draft.adjustment && caminhoIbsCbs === "simples_das") throw new GoodsAdjustmentError("Ajustes com o grupo próprio do Simples ainda dependem de validação fiscal. Consulte o contador.");
   const items = draft.items.map((item, index) => {
     const grossValue = money(number(item.quantity) * number(item.unitPrice));
     const netValue = money(grossValue - number(item.discount));
@@ -430,27 +467,36 @@ export function buildMotorDocument(
       draft.direction === "entrada"
         ? text(interstate ? item.cfopEntryInterstate : item.cfopEntryInternal)
         : text(interstate ? item.cfopExitInterstate : item.cfopExitInternal);
-    const icms = tax(
+    const icms: JsonObject = regraAjuste?.somenteIbsCbs ? {} : tax(
       digits(item.icmsCode),
       number(item.icmsRate),
       number(item.icmsReductionRate),
       netValue,
       "icms",
     );
-    const pis = tax(
-      digits(item.pisCst),
+    const pis: JsonObject = regraAjuste?.somenteIbsCbs ? {} : tax(
+      cstPisCofinsNaVigencia(digits(item.pisCst), contextoIbsCbs),
       number(item.pisRate),
       0,
       netValue,
       "pis",
     );
-    const cofins = tax(
-      digits(item.cofinsCst),
+    const cofins: JsonObject = regraAjuste?.somenteIbsCbs ? {} : tax(
+      cstPisCofinsNaVigencia(digits(item.cofinsCst), contextoIbsCbs),
       number(item.cofinsRate),
       0,
       netValue,
       "cofins",
     );
+    if (caminhoIbsCbs !== "sem_grupo") {
+      const problema = problemaDoCstIbsCbsDoItem(item.ibsCbsCst, `Item ${index + 1}`);
+      if (problema) throw new Error(problema);
+    }
+    const ibsCbs = ibsCbsDoItemDaMercadoria(contextoIbsCbs, caminhoIbsCbs, netValue);
+    if (ibsCbs) {
+      totaisIbsCbsDosItens.push(ibsCbs.totais);
+      if ("simplesNacional" in ibsCbs.ibscbs) temGrupoDoSimples = true;
+    }
     totalIcms += number(icms.valor);
     baseIcms += number(object(icms.baseCalculo).valor);
     totalPis += number(pis.valor);
@@ -484,11 +530,14 @@ export function buildMotorDocument(
       },
       valor: grossValue,
       valorDesconto: number(item.discount) || undefined,
+      ...(ibsCbs?.codigoAtividadeSimples ? { codigoAtividadeSimples: ibsCbs.codigoAtividadeSimples } : {}),
+      ...(regraAjuste?.tipo.referencia === "item" ? {dfeReferenciado:{chaveAcesso:draft.adjustment!.referenceKey,numero:Number(item.referenceItem)}} : {}),
       tributos: {
         icms: { ...icms, origem: digits(item.origin) },
         pis,
         cofins,
         ...(ipi ? { ipi } : {}),
+        ...(ibsCbs ? { ibscbs: ibsCbs.ibscbs } : {}),
       },
     };
   });
@@ -511,8 +560,7 @@ export function buildMotorDocument(
         }} : {}),
       }
     : undefined;
-  const issueDate = text(issueDateOverride) || new Date().toISOString();
-  return {
+  const document = {
     invoice: {
       environment: text(fiscal.fiscal_ambiente) || "homologacao",
       issue_date: issueDate,
@@ -544,6 +592,10 @@ export function buildMotorDocument(
       natureza: draft.nature,
       saida: draft.direction === "saida",
       finalidade: 1,
+      // Simples que optou por pagar IBS/CBS por fora do DAS (NT 2026.005, tpRegimeIBSCBS).
+      ...(caminhoIbsCbs === "integral" && simplesComOpcaoNaMercadoria(contextoIbsCbs)
+        ? { tipoRegimeIbsCbs: TP_REGIME_IBSCBS_SIMPLES_REGIME_REGULAR }
+        : {}),
       emitente: {
         cpfCnpj: digits(company.document),
         inscricaoEstadual: digits(fiscal.inscricao_estadual),
@@ -560,6 +612,9 @@ export function buildMotorDocument(
         valorIpi: money(totalIpi),
         valorNfe: money(totalProducts - totalDiscount + totalIpi),
         valorAproximadoTributos: 0,
+        ...(totaisIbsCbsDosItens.length
+          ? totaisIbsCbsDaMercadoria(totaisIbsCbsDosItens, temGrupoDoSimples)
+          : {}),
       },
       pagamentos: draft.payments.map((entry) => ({
         aVista: entry.deferred !== true,
@@ -581,6 +636,13 @@ export function buildMotorDocument(
       informacoesAdicionais: draft.notes || undefined,
     },
   };
+  if(regraAjuste) {
+    if(regraAjuste.tipo.referencia === 'cabecalho') (document.payload as JsonObject).notaReferenciada={nfe:[{chave:draft.adjustment!.referenceKey}]};
+    const erros=aplicarNotaCreditoDebitoNoPayload(document.payload,regraAjuste);
+    if(erros.length)throw new GoodsAdjustmentError(erros.join(' '));
+    document.payload.pagamentos=[{aVista:true,meio:'90',valor:0}];
+  }
+  return document;
 }
 
 type GoodsAuth = Awaited<ReturnType<typeof authorizeFiscalGoodsIssuer>> & { ok: true };
@@ -730,6 +792,9 @@ async function officialArtifacts(auth: Awaited<ReturnType<typeof authorizeFiscal
     const saved = await auth.supabase.storage.from('fiscal-artifacts').upload(path, new Blob([xml], {type:'application/xml'}), {upsert:true,contentType:'application/xml'});
     if (saved.error) throw new Error('Não foi possível guardar o XML fiscal confirmado. Consulte esta nota novamente.');
     patch.processed_xml_path = path;
+    const facts=await auth.supabase.rpc('fiscal_goods_rtc_xml',{p_xml:xml});
+    if(facts.error)throw new Error('Não foi possível registrar os totais oficiais. Consulte esta nota novamente.');
+    patch.ibscbs_facts=facts.data;
   }
   if (typeof pdf === 'string' && pdf) {
     // A aparência fica no nome: `danfe.pdf` (padrão) ou `danfe.clara.pdf`. NFC-e não tem opção.
@@ -741,6 +806,22 @@ async function officialArtifacts(auth: Awaited<ReturnType<typeof authorizeFiscal
   const proof = object(official.prova);
   if (/^[0-9]{15}$/.test(text(proof.protocol))) patch.protocol = text(proof.protocol);
   return patch;
+}
+
+async function receivedAdjustmentSource(auth:GoodsAuth,a:GoodsAdjustment):Promise<JsonObject> {
+  const {data,error}=await auth.supabase.from('inbound_nfe').select('*').eq('id',a.sourceId).eq('company_id',auth.companyId).maybeSingle();
+  if(error || !data)throw new GoodsDocumentError('adjustment_source_missing','Nota original não encontrada nesta empresa.',404);
+  const fiscal=await loadGoodsFiscal(auth,uuid(data.fiscal_config_id),true);
+  const issuer=await loadGoodsIssuer(auth,fiscal);
+  return inboundAdjustmentSource({...data,fiscal_config_id:fiscal?.id},digits(issuer.document));
+}
+
+async function adjustmentSource(auth: GoodsAuth, a:GoodsAdjustment):Promise<JsonObject> {
+  if(!uuid(a.sourceId)) throw new GoodsDocumentError('invalid_adjustment','Escolha a nota original do ajuste.');
+  if(a.origin==='received') return await receivedAdjustmentSource(auth,a);
+  const {data,error}=await auth.supabase.from('nfe_documents').select('*').eq('id',a.sourceId).eq('company_id',auth.companyId).maybeSingle();
+  if(error || !data)throw new GoodsDocumentError('adjustment_source_missing','Nota original não encontrada nesta empresa.',404);
+  return object(data);
 }
 
 async function saveDraft(
@@ -797,6 +878,7 @@ async function saveDraft(
     uuid(current.fiscal_config_id) !== text(fiscal?.id)) {
     throw new GoodsDocumentError('issuer_locked', 'Esta nota já tem numeração reservada para outro emitente. Cancele-a e crie uma nova nota para emitir por outro CNPJ.', 409);
   }
+  if(draft.adjustment) { const source=await adjustmentSource(auth,draft.adjustment); if(text(source.fiscal_config_id)!==text(fiscal?.id)) throw new GoodsDocumentError("issuer_mismatch","O ajuste precisa usar o emitente da nota original."); }
   if (text(fiscal?.id)) common.fiscal_config_id = text(fiscal?.id);
   if (draft.model === 65) {
     // UF e série DO EMITENTE serão resolvidas no servidor antes da preparação.
@@ -1543,6 +1625,14 @@ Deno.serve(async (req) => {
         },
       );
     }
+    if(action === 'create_adjustment') {
+      const a=object(body.adjustment) as unknown as GoodsAdjustment;
+      const source=await adjustmentSource(auth,a);
+      const prefill=prefillGoodsAdjustment(source,a);
+      // Pré-preenchimento não grava nem reserva número. A validação completa roda ao salvar/emitir.
+      if (!(a.purpose === 5 && ["03","04","06"].includes(a.type) && a.origin === "issued" || a.purpose === 6 && (a.type === "04" && a.origin === "issued" || a.type === "09" && a.origin === "received"))) throw new GoodsAdjustmentError("Escolha um tipo de ajuste disponível.");
+      return jsonResponse({draft:prefill},200);
+    }
     if (action === 'readiness') {
       const model = Number(body.model);
       if (model !== 55 && model !== 65) throw new GoodsDocumentError('invalid_draft','Escolha NF-e ou NFC-e para conferir a configuração.',400);
@@ -1565,6 +1655,7 @@ Deno.serve(async (req) => {
         { error: "invalid_action", message: "Ação fiscal inválida." },
         400,
       );
+    if(draft.adjustment) { const source=await adjustmentSource(auth,draft.adjustment); draft=bindGoodsAdjustment(draft,source) as unknown as NormalizedDraft; }
     await assertSourceBelongsToCompany(auth, draft);
     await assertFiscalStock(auth, draft);
     await assertFiscalCatalogsBelongToCompany(auth, draft);
@@ -1592,6 +1683,7 @@ Deno.serve(async (req) => {
     };
     const readiness = [...issuerIdentityIssues(issuerFiscal, company), ...goodsReadinessIssues(draft.model, company, effectiveFiscal, config, Deno.env.get('FISCAL_NFCE_PRODUCAO_HABILITADA') === '1')];
     if (readiness.length) return jsonResponse({error:readiness[0].code,message:readiness[0].message},422);
+    buildMotorDocument(effectiveDraft,company,effectiveFiscal,1,1); // Validação integral antes de reservar numeração.
     const environment = selectedEnvironment === 'producao' ? 1 : 2;
     const errors = validation(
       effectiveDraft,
@@ -1723,7 +1815,7 @@ Deno.serve(async (req) => {
   } catch (error) {
     const fiscal =
       error instanceof NfeMotorError || error instanceof NfceMotorError;
-    const code = fiscal ? (error as NfeMotorError).code : error instanceof GoodsDocumentError ? error.code : 'internal_error';
+    const code = error instanceof GoodsAdjustmentError ? 'validation_failed' : fiscal ? (error as NfeMotorError).code : error instanceof GoodsDocumentError ? error.code : 'internal_error';
     const message = transmissionStarted || code === 'resultado_incerto'
       ? 'A confirmação não voltou. Consulte esta mesma nota antes de tentar novamente.'
       : fiscal && safeFiscalMessage(error as NfeMotorError)
@@ -1768,8 +1860,8 @@ Deno.serve(async (req) => {
       }),
     });
     return jsonResponse(
-      { error: code, message: error instanceof GoodsDocumentError ? error.message : message },
-      error instanceof GoodsDocumentError ? error.status : fiscal ? (error as NfeMotorError).status : 500,
+      { error: code, message: error instanceof GoodsDocumentError || error instanceof GoodsAdjustmentError ? error.message : message },
+      error instanceof GoodsDocumentError ? error.status : error instanceof GoodsAdjustmentError ? 422 : fiscal ? (error as NfeMotorError).status : 500,
     );
   }
 });

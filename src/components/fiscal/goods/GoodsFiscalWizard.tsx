@@ -1,3 +1,6 @@
+import { GoodsAdjustmentItems } from './GoodsAdjustmentItems';
+import { LabeledSwitch } from '@/components/ui/labeled-switch';
+import { adjustmentLabel } from '../../../../supabase/functions/_shared/goods-adjustments';
 import { HorizontalTabBar } from '@/components/ui/HorizontalTabBar';
 import { goodsPaymentLabel } from '@/lib/fiscal/pdvNfce';
 import {
@@ -140,7 +143,8 @@ const normalizeFinalConsumer = (draft: GoodsFiscalDraft): GoodsFiscalDraft => ({
   finalConsumer: resolveGoodsFinalConsumer(draft),
 });
 
-const requiredFiscal = (item: GoodsFiscalItem, direction: GoodsDirection) => {
+const requiredFiscal = (item: GoodsFiscalItem, direction: GoodsDirection, onlyIbsCbs = false) => {
+  if (onlyIbsCbs) return [[item.ncm,"NCM"],[direction === "entrada" ? item.cfopEntryInternal || item.cfopEntryInterstate : item.cfopExitInternal || item.cfopExitInterstate,"CFOP"],[item.taxUnit || item.unit,"unidade tributável"]].filter(([v])=>!v).map(([,label])=>label as string);
   const required: Array<[unknown, string]> = [
     [item.ncm, "NCM"],
     [item.origin, "origem"],
@@ -262,11 +266,11 @@ function GoodsFiscalWizardContent({ model, direction, open, onOpenChange, onSave
   const fiscalIssues = useMemo(
     () =>
       draft.items.flatMap((item, index) =>
-        requiredFiscal(item, draft.direction).map(
+        requiredFiscal(item, draft.direction, draft.adjustment?.onlyIbsCbs).map(
           (field) => `Item ${index + 1}: ${field}`,
         ),
       ),
-    [draft.items, draft.direction],
+    [draft.items, draft.direction, draft.adjustment?.onlyIbsCbs],
   );
   const availableSeries = useMemo(
     () => catalogs.series.filter((entry) => entry.active && (entry.direction === draft.direction || entry.direction === 'ambos')),
@@ -1267,7 +1271,8 @@ function GoodsFiscalWizardContent({ model, direction, open, onOpenChange, onSave
                 {draft.items.length} item{draft.items.length === 1 ? "" : "s"}
               </span>
             </div>
-            <div className={cn("grid items-start gap-6", !isMobile && "xl:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]")}>
+            {draft.adjustment ? <GoodsAdjustmentItems draft={draft} onChange={(items)=>patch({items})} inventory={inventory}/> : (
+<div className={cn("grid items-start gap-6", !isMobile && "xl:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]")}>
               <div className="min-w-0 border-y border-border/60 py-3">
                 <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
                   <PackagePlus className="h-3.5 w-3.5" />
@@ -1297,7 +1302,7 @@ function GoodsFiscalWizardContent({ model, direction, open, onOpenChange, onSave
                   </div>
                 ) : (
                   draft.items.map((item, index) => {
-                    const missing = requiredFiscal(item, draft.direction);
+                    const missing = requiredFiscal(item, draft.direction, draft.adjustment?.onlyIbsCbs);
                     return (
                       <article key={item.id} className="rounded-2xl border p-4">
                         <div className="flex gap-3">
@@ -1386,7 +1391,7 @@ function GoodsFiscalWizardContent({ model, direction, open, onOpenChange, onSave
                   </div>
                 )}
               </div>
-            </div>
+            </div>)}
           </section>
         )}
 
@@ -1410,6 +1415,7 @@ function GoodsFiscalWizardContent({ model, direction, open, onOpenChange, onSave
               </p>
             </header>
             <div className="grid gap-5 lg:grid-cols-2">
+              {draft.adjustment && <div className="space-y-3 rounded-lg border p-4 lg:col-span-2"><p className="font-semibold">{adjustmentLabel(draft.adjustment.purpose,draft.adjustment.type)}</p><p className="break-all text-xs text-muted-foreground">NF-e de origem: {draft.adjustment.referenceKey}</p><p className="text-sm text-muted-foreground">Pagamento fiscal: sem pagamento. Redução de valores e multa/juros não movimentam estoque fiscal; recusa registra retorno. Nenhum ajuste automático no financeiro.</p>{draft.adjustment.type!=='04'||draft.adjustment.purpose!==6 ? <LabeledSwitch aria-label="Tributos do ajuste" value={draft.adjustment.onlyIbsCbs?'novos':'todos'} off={{value:'todos',label:'Incluir ICMS'}} on={{value:'novos',label:'Só IBS e CBS'}} onChange={(v)=>patch({adjustment:{...draft.adjustment!,onlyIbsCbs:v==='novos'}})}/> : null}</div>}
               {step === "impostos" && <div className="space-y-2 lg:col-span-2">
                 <Label>Natureza da operação</Label>
                 <Input
@@ -1461,7 +1467,7 @@ function GoodsFiscalWizardContent({ model, direction, open, onOpenChange, onSave
                   </div>
                 )}
               </div>}
-              {step === "faturamento" && !importedSource && <div className="space-y-2">
+              {step === "faturamento" && !importedSource && !draft.adjustment && <div className="space-y-2">
                 <Label>Meio de pagamento</Label>
                 <Select
                   value={draft.payments[0]?.method ?? "90"}
@@ -1481,7 +1487,7 @@ function GoodsFiscalWizardContent({ model, direction, open, onOpenChange, onSave
                   </SelectContent>
                 </Select>
               </div>}
-              {step === "faturamento" && !importedSource && <div className="space-y-2">
+              {step === "faturamento" && !importedSource && !draft.adjustment && <div className="space-y-2">
                 <Label>Valor recebido</Label>
                 <Input
                   inputMode="decimal"
@@ -1501,7 +1507,7 @@ function GoodsFiscalWizardContent({ model, direction, open, onOpenChange, onSave
                   }
                 />
               </div>}
-              {step === "faturamento" && !importedSource && <div className="space-y-2">
+              {step === "faturamento" && !importedSource && !draft.adjustment && <div className="space-y-2">
                 <Label>Troco</Label>
                 <Input
                   inputMode="decimal"

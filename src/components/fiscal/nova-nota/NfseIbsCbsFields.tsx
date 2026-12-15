@@ -1,5 +1,5 @@
-import { Check, Landmark } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useAppLocaleContext } from '@/contexts/AppLocaleContext';
+import { reformaTributaria } from '@/lib/i18n/messages/app/reformaTributaria';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -15,6 +15,7 @@ interface Props {
 const digits = (value: string, length: number) => value.replace(/\D/g, '').slice(0, length);
 
 export function NfseIbsCbsFields({ value, onChange, compact }: Props) {
+  const { locale } = useAppLocaleContext();
   return (
     <section className={cn('space-y-5', !compact && 'pt-1')} aria-labelledby="nfse-ibscbs-title">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -27,24 +28,10 @@ export function NfseIbsCbsFields({ value, onChange, compact }: Props) {
             pelo Emissor Nacional e retornam na NFS-e e na DANFSe.
           </p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          aria-pressed={value.ativo}
-          onClick={() => onChange({ ativo: !value.ativo })}
-          className={cn(
-            'h-11 shrink-0 gap-2 rounded-lg px-4 font-semibold',
-            value.ativo
-              ? 'border-foreground bg-foreground text-background hover:bg-foreground/90 hover:text-background'
-              : 'bg-background text-foreground',
-          )}
-        >
-          {value.ativo ? <Check className="h-4 w-4" /> : <Landmark className="h-4 w-4" />}
-          {value.ativo ? 'IBS/CBS ativo' : 'Ativar IBS/CBS'}
-        </Button>
+
       </div>
 
-      {value.ativo && (
+      {(
         <div className="space-y-4 border-t border-border pt-5">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="space-y-1.5">
@@ -88,7 +75,7 @@ export function NfseIbsCbsFields({ value, onChange, compact }: Props) {
             </div>
           </div>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Use os códigos orientados pelo contador conforme as tabelas oficiais da Reforma Tributária.
+            {reformaTributaria[locale].trioHelp}
           </p>
         </div>
       )}

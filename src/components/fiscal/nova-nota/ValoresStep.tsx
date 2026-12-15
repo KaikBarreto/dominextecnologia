@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { pisCofinsExtintosNaData } from '../../../../supabase/functions/_shared/ibscbs-aliquotas';
+import { reformaTributaria } from '@/lib/i18n/messages/app/reformaTributaria';
 import { AlertTriangle } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
@@ -16,6 +19,7 @@ import { formatMoney } from '@/lib/format';
 import type { NfseValoresState, TpRetIssqn, NfseTaxResult } from './types';
 
 interface ValoresStepProps {
+  dataCompetencia?: string;
   valores: NfseValoresState;
   onChange: (patch: Partial<NfseValoresState>) => void;
   taxes: NfseTaxResult;
@@ -37,9 +41,12 @@ function fromDisplayBR(s: string): number {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-export function ValoresStep({ valores, onChange, taxes, errors, isSimples = false }: ValoresStepProps) {
+export function ValoresStep({ valores, onChange, taxes, errors, isSimples = false, dataCompetencia }: ValoresStepProps) {
   const { locale, currency } = useAppLocaleContext();
   const s = MESSAGES[locale].app.nfse.stepper;
+  const reforma = reformaTributaria[locale];
+  const extintos = !!dataCompetencia && pisCofinsExtintosNaData(dataCompetencia);
+  const temRetencaoAntiga = valores.valorPis > 0 || valores.valorCofins > 0;
 
   // ---- Buffer de texto do campo hero (valorServico) ----
   // Evita reformatar enquanto o usuário digita.
@@ -247,8 +254,9 @@ export function ValoresStep({ valores, onChange, taxes, errors, isSimples = fals
         <p className="text-[11px] text-muted-foreground -mt-1">
           {s.valores.retencoes.hint}
         </p>
+        {extintos && <div className="space-y-2 text-sm text-muted-foreground"><p>{reforma.extinct}</p>{temRetencaoAntiga && <><p className="text-destructive">{reforma.review}</p><Button type="button" variant="outline" onClick={() => { setPisText(''); setCofinsText(''); onChange({ valorPis: 0, valorCofins: 0 }); }}>{reforma.clear}</Button></>}</div>}
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-          <div className="space-y-1.5">
+          {(!extintos || temRetencaoAntiga) && <><div className="space-y-1.5">
             <Label htmlFor="nfse-pis" className="text-xs text-muted-foreground">
               {s.valores.retencoes.pis}
             </Label>
@@ -282,7 +290,7 @@ export function ValoresStep({ valores, onChange, taxes, errors, isSimples = fals
               className="h-9"
             />
           </div>
-          <div className="space-y-1.5">
+          </>}<div className="space-y-1.5">
             <Label htmlFor="nfse-csll" className="text-xs text-muted-foreground">
               {s.valores.retencoes.csll}
             </Label>

@@ -1,3 +1,4 @@
+import { GoodsAdjustmentDialog } from '@/components/fiscal/goods/GoodsAdjustmentDialog';
 import { useFiscalConfigs } from '@/hooks/useFiscalConfigs';
 import { EmitenteSelect } from '@/components/fiscal/emitente/EmitenteSelect';
 import { useMemo, useRef, useState } from 'react';
@@ -59,6 +60,7 @@ export function NotasRecebidasTab() {
   const t = MESSAGES[locale].app.nfse.recebidas;
   const { toast } = useToast();
 
+  const [adjustSource,setAdjustSource]=useState<string|null>(null);
   const [subtab, setSubtab] = useState<Subtab>('nfe');
   const [search, setSearch] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -335,6 +337,7 @@ export function NotasRecebidasTab() {
               <InboundNfeCard
                 key={nota.id}
                 nota={nota}
+                onAdjustment={(n)=>setAdjustSource(n.id)}
                 onManifestar={setManifestarNota}
                 onLancarDespesa={openLancarNfe}
                 onVerLancamento={(n) => verLancamento(n.financial_transaction_id)}
@@ -458,6 +461,7 @@ export function NotasRecebidasTab() {
 
       {renderBody()}
 
+      {adjustSource && <GoodsAdjustmentDialog key={adjustSource} sourceId={adjustSource} origin="received" onClose={()=>setAdjustSource(null)}/> }
       <ManifestarDialog
         open={!!manifestarNota}
         onOpenChange={(v) => !v && setManifestarNota(null)}

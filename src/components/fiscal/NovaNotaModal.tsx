@@ -31,6 +31,9 @@ import { MESSAGES } from '@/lib/i18n/messages';
 import { formatMoney } from '@/lib/format';
 import { nfseFiscalToday } from '@/lib/fiscal/nfseDates';
 import { invokeNfse, nfseOrientationDescription } from '@/utils/nfseEdge';
+import { nfseIbsCbsCompleto, nfseIbsCbsPelaMetade } from './nova-nota/types';
+import { pisCofinsExtintosNaData } from '../../../supabase/functions/_shared/ibscbs-aliquotas';
+import { reformaTributaria } from '@/lib/i18n/messages/app/reformaTributaria';
 import { calculateNfseTaxes } from '@/utils/nfseTaxes';
 import { NfseQuotaBlockModal, type NfseQuotaBlockInfo } from '@/components/fiscal/NfseQuotaBlockModal';
 
@@ -335,7 +338,7 @@ export function NovaNotaModal({
   const patchValores = (patch: Partial<NfseValoresState>) =>
     setValores((prev) => ({ ...prev, ...patch }));
   const patchIbsCbs = (patch: Partial<NfseIbsCbsState>) =>
-    setIbsCbs((prev) => ({ ...prev, ...patch }));
+    setIbsCbs((prev) => { const next = { ...prev, ...patch }; return { ...next, ativo: nfseIbsCbsCompleto(next) }; });
 
   // ---- Cálculo em tempo real (função pura, fonte única) ----
   const taxes = useMemo(
@@ -423,7 +426,7 @@ export function NovaNotaModal({
     if (cTribMun && cTribMun.length !== 3) {
       e.push(s.servico.codigos.codigoTributacaoMunicipal.invalid);
     }
-    if (ibsCbs.ativo) {
+    if (nfseIbsCbsPelaMetade(ibsCbs)) {
       if (!/^\d{6}$/.test(ibsCbs.codigoIndicadorOperacao)) e.push('Informe o cIndOp IBS/CBS com 6 dígitos.');
       if (!/^\d{3}$/.test(ibsCbs.cst)) e.push('Informe o CST IBS/CBS com 3 dígitos.');
       if (!/^\d{6}$/.test(ibsCbs.classificacaoTributaria)) e.push('Informe o cClassTrib IBS/CBS com 6 dígitos.');
@@ -439,8 +442,9 @@ export function NovaNotaModal({
     if (isSimples && !(valores.percentualTribSn > 0)) {
       e.push(s.valores.percTribSn.required);
     }
+    if (pisCofinsExtintosNaData(dataCompetencia) && (valores.valorPis > 0 || valores.valorCofins > 0)) e.push(reformaTributaria[locale].review);
     return e;
-  }, [valores, s, isSimples]);
+  }, [valores, s, isSimples, dataCompetencia, locale]);
 
   // Produção exige cobertura municipal confirmada. Homologação envia a DPS de
   // teste para o Portal dar a resposta definitiva, sempre sem efeito fiscal.
@@ -606,8 +610,8 @@ export function NovaNotaModal({
       aliquotaIssqn: valores.aliquotaIssqn || undefined,
       tribIssqn: servico.tribIssqn || undefined,
       tpRetIssqn: valores.tpRetIssqn || undefined,
-      valorPis: valores.valorPis || undefined,
-      valorCofins: valores.valorCofins || undefined,
+      valorPis: valores.valorPis,
+      valorCofins: valores.valorCofins,
       valorCsll: valores.valorCsll || undefined,
       valorInss: valores.valorInss || undefined,
       valorIrrf: valores.valorIrrf || undefined,
@@ -617,7 +621,7 @@ export function NovaNotaModal({
       percentualTribSn: valores.percentualTribSn || undefined,
     },
     ibsCbs: {
-      ativo: ibsCbs.ativo,
+      ativo: nfseIbsCbsCompleto(ibsCbs),
       codigoIndicadorOperacao: ibsCbs.codigoIndicadorOperacao,
       cst: ibsCbs.cst,
       classificacaoTributaria: ibsCbs.classificacaoTributaria,
@@ -955,6 +959,7 @@ export function NovaNotaModal({
           valores={valores}
           onChange={patchValores}
           taxes={taxes}
+          dataCompetencia={dataCompetencia}
           errors={valoresErrors}
           isSimples={isSimples}
         />

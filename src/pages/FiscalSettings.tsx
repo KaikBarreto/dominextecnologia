@@ -37,6 +37,10 @@ import { ImpostosSection, type IeHint, type RegimeHint } from '@/components/fisc
 import { ServicosSection } from '@/components/fiscal/ServicosSection';
 import { automaticCoverageCheckKey } from '@/lib/fiscal/automaticCoverage';
 import { GoodsSettingsSection } from '@/components/fiscal/GoodsSettingsSection';
+import { SimplesReformaFields, type SimplesReformaForm } from '@/components/fiscal/SimplesReformaFields';
+import { resolverOpcaoRegimeRegularDoSimples, resolverPercentuaisDoSimples, resolverAtividadeDoSimples } from '@/lib/fiscal/simplesRegimeRegularConfig';
+import { gravacaoDaResposta } from '@/lib/fiscal/simplesPerguntaOpcao';
+import { nfseIbsCbsCompleto, nfseIbsCbsPelaMetade } from '@/components/fiscal/nova-nota/types';
 import { FiscalNumberingSection } from '@/components/fiscal/FiscalNumberingSection';
 import { resolveAppSlug } from '@/lib/i18n/appRouteSlugs';
 import { NfseIbsCbsFields } from '@/components/fiscal/nova-nota/NfseIbsCbsFields';
@@ -90,7 +94,7 @@ interface FiscalSettingsProps {
 }
 
 /** Form local — strings cruas pra inputs controlados (evita o "0" preso). */
-interface FiscalForm {
+interface FiscalForm extends SimplesReformaForm {
   regime_tributario: string;
   inscricao_municipal: string;
   inscricao_estadual: string;
@@ -126,6 +130,12 @@ const EMPTY_FORM: FiscalForm = {
   fiscal_ambiente: 'producao',
   reg_ap_trib_sn: '1',
   percentual_trib_sn: '',
+  ibscbs_regime_regular_inicio: '',
+  ibscbs_regime_regular_renuncia: '',
+  cativ_sn: '',
+  simples_cbs_percentual: '',
+  simples_ibs_percentual: '',
+
   nfse_ibscbs_ativo: false,
   nfse_ibscbs_cindop: '',
   nfse_ibscbs_cst: '',
@@ -383,6 +393,11 @@ function FiscalSettingsEditor({
         reg_ap_trib_sn: normalizeRegApTribSN(settings.reg_ap_trib_sn),
         percentual_trib_sn:
           settings.percentual_trib_sn != null ? String(settings.percentual_trib_sn).replace('.', ',') : '',
+        ibscbs_regime_regular_inicio: settings.ibscbs_regime_regular_inicio || '',
+        ibscbs_regime_regular_renuncia: settings.ibscbs_regime_regular_renuncia || '',
+        cativ_sn: settings.cativ_sn || '',
+        simples_cbs_percentual: settings.simples_cbs_percentual == null ? '' : String(settings.simples_cbs_percentual).replace('.', ','),
+        simples_ibs_percentual: settings.simples_ibs_percentual == null ? '' : String(settings.simples_ibs_percentual).replace('.', ','),
         nfse_ibscbs_ativo: settings.nfse_ibscbs_ativo,
         nfse_ibscbs_cindop: settings.nfse_ibscbs_cindop || '',
         nfse_ibscbs_cst: settings.nfse_ibscbs_cst || '',
@@ -546,17 +561,30 @@ function FiscalSettingsEditor({
 
   // Salva tributação / ambiente (company_fiscal_settings via useFiscalSettings).
   const handleSave = async () => {
-    if (form.nfse_ibscbs_ativo && (
-      !/^\d{6}$/.test(form.nfse_ibscbs_cindop)
-      || !/^\d{3}$/.test(form.nfse_ibscbs_cst)
-      || !/^\d{6}$/.test(form.nfse_ibscbs_cclasstrib)
-    )) {
+    const classificacao = { codigoIndicadorOperacao: form.nfse_ibscbs_cindop, cst: form.nfse_ibscbs_cst, classificacaoTributaria: form.nfse_ibscbs_cclasstrib };
+    if (nfseIbsCbsPelaMetade(classificacao)) {
       toast.error('Complete a classificação IBS/CBS: cIndOp (6 dígitos), CST (3) e cClassTrib (6).');
       setTaxTab('ibscbs');
       setSection('impostos');
       return;
     }
+    const opcao = resolverOpcaoRegimeRegularDoSimples({ simples: isSimples, inicio: form.ibscbs_regime_regular_inicio, renuncia: form.ibscbs_regime_regular_renuncia, atividade: form.cativ_sn });
+    const percentuais = resolverPercentuaisDoSimples({ simples: isSimples, excessoDeSublimite: false, comOpcaoPeloRegimeRegular: !!form.ibscbs_regime_regular_inicio, cbs: form.simples_cbs_percentual, ibs: form.simples_ibs_percentual });
+    if (!opcao.valido || !percentuais.valido) {
+      toast.error('erro' in opcao ? opcao.erro : 'erro' in percentuais ? percentuais.erro : 'Confira os dados do Simples.');
+      setTaxTab('empresa'); setSection('impostos'); return;
+    }
+    const mudancaOpcao = (settings.ibscbs_regime_regular_inicio || '') !== (opcao.inicio || '');
+    const resposta = mudancaOpcao && isSimples
+      ? gravacaoDaResposta(opcao.inicio ? 'sim' : 'nao', new Date(), opcao.inicio, opcao.atividade)
+      : {};
     const payload: Partial<FiscalSettingsEditable> = {
+      ...resposta,
+      ibscbs_regime_regular_inicio: opcao.inicio,
+      ibscbs_regime_regular_renuncia: opcao.renuncia,
+      cativ_sn: resolverAtividadeDoSimples({ simples: isSimples, usaNaNota: !!opcao.inicio || percentuais.cbs !== null, atividade: form.cativ_sn }),
+      simples_cbs_percentual: percentuais.cbs,
+      simples_ibs_percentual: percentuais.ibs,
       regime_tributario: form.regime_tributario || null,
       inscricao_municipal: form.inscricao_municipal.trim() || null,
       inscricao_estadual: form.inscricao_estadual.trim() || null,
@@ -564,10 +592,10 @@ function FiscalSettingsEditor({
       fiscal_ambiente: form.fiscal_ambiente,
       reg_ap_trib_sn: isSimples ? form.reg_ap_trib_sn : '1',
       percentual_trib_sn: percentualTribSnFromDisplay(form.percentual_trib_sn),
-      nfse_ibscbs_ativo: form.nfse_ibscbs_ativo,
-      nfse_ibscbs_cindop: form.nfse_ibscbs_ativo ? form.nfse_ibscbs_cindop : null,
-      nfse_ibscbs_cst: form.nfse_ibscbs_ativo ? form.nfse_ibscbs_cst : null,
-      nfse_ibscbs_cclasstrib: form.nfse_ibscbs_ativo ? form.nfse_ibscbs_cclasstrib : null,
+      nfse_ibscbs_ativo: nfseIbsCbsCompleto(classificacao),
+      nfse_ibscbs_cindop: nfseIbsCbsCompleto(classificacao) ? form.nfse_ibscbs_cindop : null,
+      nfse_ibscbs_cst: nfseIbsCbsCompleto(classificacao) ? form.nfse_ibscbs_cst : null,
+      nfse_ibscbs_cclasstrib: nfseIbsCbsCompleto(classificacao) ? form.nfse_ibscbs_cclasstrib : null,
       nfse_ibscbs_indfinal: form.nfse_ibscbs_indfinal,
       nfse_ibscbs_inddest: form.nfse_ibscbs_inddest,
     };
@@ -1110,7 +1138,9 @@ function FiscalSettingsEditor({
                       onUseSintegraIe={handleUseSintegraIe}
                       regimeHint={regimeHint}
                       onUseSuggestedRegime={handleUseSuggestedRegime}
-                    />
+                    >
+                      {isSimples && <SimplesReformaFields form={form} onChange={setField} />}
+                    </ImpostosSection>
                   ) : (
                     <div className="mx-auto w-full max-w-4xl space-y-8 py-2">
                       <NfseIbsCbsFields
@@ -1122,7 +1152,7 @@ function FiscalSettingsEditor({
                           consumidorFinal: form.nfse_ibscbs_indfinal,
                           destinatarioDiferente: form.nfse_ibscbs_inddest,
                         }}
-                        onChange={(patch) => setForm((prev) => ({
+                        onChange={(patch) => { onDirtyChange(true); setForm((prev) => ({
                           ...prev,
                           ...(patch.ativo !== undefined ? { nfse_ibscbs_ativo: patch.ativo } : {}),
                           ...(patch.codigoIndicadorOperacao !== undefined ? { nfse_ibscbs_cindop: patch.codigoIndicadorOperacao } : {}),
@@ -1130,7 +1160,7 @@ function FiscalSettingsEditor({
                           ...(patch.classificacaoTributaria !== undefined ? { nfse_ibscbs_cclasstrib: patch.classificacaoTributaria } : {}),
                           ...(patch.consumidorFinal !== undefined ? { nfse_ibscbs_indfinal: patch.consumidorFinal } : {}),
                           ...(patch.destinatarioDiferente !== undefined ? { nfse_ibscbs_inddest: patch.destinatarioDiferente } : {}),
-                        }))}
+                        })); }}
                       />
                       <div className="flex justify-end border-t border-border pt-5">
                         <Button type="button" onClick={handleSave} disabled={isSaving} className="min-w-40">

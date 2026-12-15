@@ -62,6 +62,7 @@ const SEGMENTS: Record<string, SegmentTranslations> = {
   // com o resto do registro, que usa segmentos curtos.
   pdv: { en: 'pos', es: 'pos', fr: 'pos' },
   financeiro: { en: 'finance', es: 'finanzas', fr: 'finances' },
+  'apuracao-assistida': { en: 'assisted-assessment', es: 'liquidacion-asistida', fr: 'decompte-assiste' },
   'notas-fiscais': { en: 'invoices', es: 'facturas', fr: 'factures' },
   pmoc: { en: 'maintenance-plans', es: 'planes-mantenimiento', fr: 'plans-maintenance' },
   contratos: { en: 'contracts', es: 'contratos', fr: 'contrats' },
@@ -174,6 +175,7 @@ const ROUTES: AppRouteDef[] = [
   { key: 'fiscalNfse', base: '/notas-fiscais/nfse' },
   { key: 'fiscalInventory', base: '/notas-fiscais/estoque-fiscal' },
   { key: 'fiscalReports', base: '/notas-fiscais/relatorios' },
+  { key: 'fiscalAssessment', base: '/notas-fiscais/apuracao-assistida' },
   { key: 'fiscalScenarios', base: '/notas-fiscais/cenarios' },
   { key: 'fiscalSettings', base: '/notas-fiscais/configuracoes' },
   { key: 'pmoc', base: '/pmoc' },

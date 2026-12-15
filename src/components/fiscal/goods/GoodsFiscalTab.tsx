@@ -1,3 +1,5 @@
+import { goodsReformaMessages } from '@/lib/i18n/messages/app/goodsReforma';
+import { GoodsAdjustmentDialog } from './GoodsAdjustmentDialog';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -222,6 +224,7 @@ function GoodsFiscalTabContext({ model }: { model: GoodsModel }) {
     };
   }, []);
 
+  const [adjustSource,setAdjustSource]=useState<string|null>(null);
   const documents = useGoodsFiscalDocuments(model);
   const action = useGoodsFiscalDocumentAction();
   useGoodsFiscalAutoReconciliation(model, documents.data);
@@ -388,6 +391,7 @@ function GoodsFiscalTabContext({ model }: { model: GoodsModel }) {
             {recovery.label}
           </DropdownMenuItem>
         )}
+        {model===55 && canCancel && row.direction==='saida' && !row.payload.adjustment && <DropdownMenuItem className={itemClass} onClick={()=>setAdjustSource(row.id)}><ReceiptText className="h-4 w-4"/>Gerar nota de crédito ou débito</DropdownMenuItem>}
         {canConsult && (
           <DropdownMenuItem onClick={() => void runAction(row, 'consult')} disabled={disabled} className={itemClass}>
             <RefreshCw className="h-4 w-4" />
@@ -876,6 +880,7 @@ function GoodsFiscalTabContext({ model }: { model: GoodsModel }) {
           setOpen(true);
         }}
       />
+      {adjustSource && <GoodsAdjustmentDialog key={adjustSource} sourceId={adjustSource} onClose={()=>setAdjustSource(null)}/> }
       <GoodsFiscalWizard
         model={model}
         direction={direction}

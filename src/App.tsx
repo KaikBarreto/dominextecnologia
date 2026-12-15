@@ -1,3 +1,5 @@
+import GoodsAssessment from '@/pages/GoodsAssessment';
+import EstruturaFiscal from '@/pages/EstruturaFiscal';
 import { ProposalAccessGate } from "@/components/proposal/ProposalAccessGate";
 import React from "react";
 import { Toaster } from "@/components/ui/toaster";
@@ -860,6 +862,8 @@ const AppRoutes = () => (
     {/* Checkout - full screen, no layout */}
     <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
 
+    <Route path="/ESTRUTURAFISCAL" element={<ProtectedRoute><PermissionRoute screenKey="screen:fiscal_notes"><ModuleRoute moduleKey="nfe"><EstruturaFiscal /></ModuleRoute></PermissionRoute></ProtectedRoute>} />
+
     {/* Protected Routes */}
     <Route
       element={
@@ -946,6 +950,7 @@ const AppRoutes = () => (
       {localizedTemplatesFor('fiscalNotes').map((tpl) => (
         <Route key={`fiscal-redirect:${tpl}`} path={tpl} element={<Navigate to="/notas-fiscais/nfe" replace />} />
       ))}
+      {localizedAppRoutes('fiscalAssessment', <PermissionRoute screenKey="screen:fiscal_notes"><ModuleRoute moduleKey="nfe"><GoodsAssessment /></ModuleRoute></PermissionRoute>)}
       {localizedAppRoutes('fiscalNfe', <PermissionRoute screenKey="screen:fiscal_notes"><ModuleRoute moduleKey="nfe"><NotasFiscais /></ModuleRoute></PermissionRoute>)}
       {localizedAppRoutes('fiscalNfce', <PermissionRoute screenKey="screen:fiscal_notes"><ModuleRoute moduleKey="nfe"><NotasFiscais /></ModuleRoute></PermissionRoute>)}
       {localizedAppRoutes('fiscalNfse', <PermissionRoute screenKey="screen:fiscal_notes"><ModuleRoute moduleKey="nfe"><NotasFiscais /></ModuleRoute></PermissionRoute>)}

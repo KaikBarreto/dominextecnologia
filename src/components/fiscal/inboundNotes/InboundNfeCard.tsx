@@ -1,3 +1,4 @@
+import { goodsReformaMessages } from '@/lib/i18n/messages/app/goodsReforma';
 import { Download, Eye, FileDown, FileText, MoreVertical, PackagePlus, ShoppingCart, Stamp, Receipt, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,6 +15,7 @@ import type { InboundNfe } from '@/hooks/useInboundNotes';
 import { ManifestacaoBadge, ResumoBadge, LancadaBadge } from './inboundBadges';
 
 interface InboundNfeCardProps {
+  onAdjustment?: (nota:InboundNfe)=>void;
   nota: InboundNfe;
   onManifestar: (nota: InboundNfe) => void;
   onLancarDespesa: (nota: InboundNfe) => void;
@@ -26,7 +28,7 @@ interface InboundNfeCardProps {
 }
 
 /** Linha de uma NF-e recebida (produto). Mobile-first: card em qualquer largura. */
-export function InboundNfeCard({ nota, onManifestar, onLancarDespesa, onVerLancamento, onViewFiscal, onDownloadXml, onGenerateDanfe, onImportStock, onGeneratePurchase }: InboundNfeCardProps) {
+export function InboundNfeCard({ onAdjustment, nota, onManifestar, onLancarDespesa, onVerLancamento, onViewFiscal, onDownloadXml, onGenerateDanfe, onImportStock, onGeneratePurchase }: InboundNfeCardProps) {
   const { locale, currency, timezone } = useAppLocaleContext();
   const t = MESSAGES[locale].app.nfse.recebidas;
 
@@ -128,6 +130,7 @@ export function InboundNfeCard({ nota, onManifestar, onLancarDespesa, onVerLanca
               </DropdownMenuItem>
             )
           )}
+          {onAdjustment && nota.situacao_sefaz==='autorizada' && !nota.resumo && <DropdownMenuItem onClick={()=>onAdjustment(nota)}><PackagePlus className="mr-2 h-4 w-4"/>{(goodsReformaMessages[locale]||goodsReformaMessages['pt-br']).buyerReturn}</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

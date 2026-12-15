@@ -108,6 +108,13 @@ export interface FiscalSettings {
    * por nota). Coluna `percentual_trib_sn numeric(7,4)` em `company_fiscal_settings`.
    */
   percentual_trib_sn: number | null;
+  ibscbs_regime_regular_inicio: string | null;
+  ibscbs_regime_regular_renuncia: string | null;
+  ibscbs_regime_regular_resposta: string | null;
+  ibscbs_regime_regular_respondido_em: string | null;
+  cativ_sn: string | null;
+  simples_cbs_percentual: number | null;
+  simples_ibs_percentual: number | null;
   nfse_ibscbs_ativo: boolean;
   nfse_ibscbs_cindop: string | null;
   nfse_ibscbs_cst: string | null;
@@ -139,6 +146,13 @@ export type FiscalSettingsEditable = Pick<
   | 'fiscal_ambiente'
   | 'reg_ap_trib_sn'
   | 'percentual_trib_sn'
+  | 'ibscbs_regime_regular_inicio'
+  | 'ibscbs_regime_regular_renuncia'
+  | 'ibscbs_regime_regular_resposta'
+  | 'ibscbs_regime_regular_respondido_em'
+  | 'cativ_sn'
+  | 'simples_cbs_percentual'
+  | 'simples_ibs_percentual'
   | 'nfse_ibscbs_ativo'
   | 'nfse_ibscbs_cindop'
   | 'nfse_ibscbs_cst'
@@ -189,6 +203,13 @@ const EMPTY: FiscalSettings = {
   fiscal_ambiente: 'producao',
   reg_ap_trib_sn: '1',
   percentual_trib_sn: null,
+  ibscbs_regime_regular_inicio: null,
+  ibscbs_regime_regular_renuncia: null,
+  ibscbs_regime_regular_resposta: null,
+  ibscbs_regime_regular_respondido_em: null,
+  cativ_sn: null,
+  simples_cbs_percentual: null,
+  simples_ibs_percentual: null,
   nfse_ibscbs_ativo: false,
   nfse_ibscbs_cindop: null,
   nfse_ibscbs_cst: null,
@@ -203,7 +224,7 @@ const EMPTY: FiscalSettings = {
 };
 
 const SELECT_COLS =
-  'id, is_default, regime_tributario, inscricao_municipal, inscricao_estadual, codigo_servico_default, codigo_nbs_default, item_lc116, iss_aliquota, municipio_ibge, fiscal_ambiente, reg_ap_trib_sn, percentual_trib_sn, nfse_ibscbs_ativo, nfse_ibscbs_cindop, nfse_ibscbs_cst, nfse_ibscbs_cclasstrib, nfse_ibscbs_indfinal, nfse_ibscbs_inddest, serie_dps, ultimo_numero_dps, certificado_ref, certificate_expires_at, pode_emitir';
+  'id, is_default, regime_tributario, inscricao_municipal, inscricao_estadual, codigo_servico_default, codigo_nbs_default, item_lc116, iss_aliquota, municipio_ibge, fiscal_ambiente, reg_ap_trib_sn, percentual_trib_sn, ibscbs_regime_regular_inicio, ibscbs_regime_regular_renuncia, ibscbs_regime_regular_resposta, ibscbs_regime_regular_respondido_em, cativ_sn, simples_cbs_percentual, simples_ibs_percentual, nfse_ibscbs_ativo, nfse_ibscbs_cindop, nfse_ibscbs_cst, nfse_ibscbs_cclasstrib, nfse_ibscbs_indfinal, nfse_ibscbs_inddest, serie_dps, ultimo_numero_dps, certificado_ref, certificate_expires_at, pode_emitir';
 
 /**
  * Configuração fiscal de UM emitente.
@@ -291,7 +312,8 @@ export function useFiscalSettings(fiscalConfigId?: string | null) {
       if (error) throw new Error(getErrorMessage(error, 'Não foi possível salvar as configurações fiscais.'));
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey });
+      queryClient.invalidateQueries({ queryKey: ['fiscal-settings', companyId] });
+      queryClient.invalidateQueries({ queryKey: ['fiscal-configs', companyId] });
     },
   });
 

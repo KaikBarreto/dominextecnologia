@@ -62,6 +62,7 @@ const TITLE_TO_KEY: Record<string, keyof ShellMenu> = {
   'NFC-e': 'fiscalNfce',
   'NFS-e / Serviços': 'fiscalNfse',
   'Relatório/Estoque Fiscal': 'fiscalInventory',
+  'Apuração assistida IBS/CBS': 'fiscalAssessment',
   'Cenários e Tributação': 'fiscalScenarios',
   'Configurações Fiscais': 'fiscalSettings',
   // Itens admin Auctus

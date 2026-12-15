@@ -49,6 +49,7 @@ import { NotasRecebidasTab } from '@/components/fiscal/inboundNotes/NotasRecebid
 import { AutoEmissoesTab } from '@/components/fiscal/AutoEmissoesTab';
 import { GoodsFiscalTab } from '@/components/fiscal/goods/GoodsFiscalTab';
 import { FiscalInventoryWorkspace } from '@/components/fiscal/inventory/FiscalInventoryWorkspace';
+import { SimplesOpcaoPergunta } from '@/components/fiscal/SimplesOpcaoPergunta';
 import { FiscalCertificateExpirationBanner } from '@/components/fiscal/FiscalCertificateExpirationBanner';
 import { FiscalActionsMenu } from '@/components/fiscal/export/FiscalActionsMenu';
 import { FiscalExportDialog } from '@/components/fiscal/export/FiscalExportDialog';
@@ -394,6 +395,7 @@ export default function NotasFiscais() {
         }
       />
 
+      <SimplesOpcaoPergunta />
       <FiscalCertificateExpirationBanner
         companyId={companyId}
         certificateRef={settings.certificado_ref}

@@ -1851,6 +1851,13 @@ export type Database = {
       }
       company_fiscal_settings: {
         Row: {
+          ibscbs_regime_regular_inicio: string | null
+          ibscbs_regime_regular_renuncia: string | null
+          ibscbs_regime_regular_resposta: string | null
+          ibscbs_regime_regular_respondido_em: string | null
+          cativ_sn: string | null
+          simples_cbs_percentual: number | null
+          simples_ibs_percentual: number | null
           certificado_algoritmo: string | null
           certificado_dek_envelopada: string | null
           certificado_nonce: string | null
@@ -1884,6 +1891,13 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          ibscbs_regime_regular_inicio?: string | null
+          ibscbs_regime_regular_renuncia?: string | null
+          ibscbs_regime_regular_resposta?: string | null
+          ibscbs_regime_regular_respondido_em?: string | null
+          cativ_sn?: string | null
+          simples_cbs_percentual?: number | null
+          simples_ibs_percentual?: number | null
           certificado_algoritmo?: string | null
           certificado_dek_envelopada?: string | null
           certificado_nonce?: string | null
@@ -1917,6 +1931,13 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          ibscbs_regime_regular_inicio?: string | null
+          ibscbs_regime_regular_renuncia?: string | null
+          ibscbs_regime_regular_resposta?: string | null
+          ibscbs_regime_regular_respondido_em?: string | null
+          cativ_sn?: string | null
+          simples_cbs_percentual?: number | null
+          simples_ibs_percentual?: number | null
           certificado_algoritmo?: string | null
           certificado_dek_envelopada?: string | null
           certificado_nonce?: string | null

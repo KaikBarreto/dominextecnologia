@@ -72,6 +72,7 @@ function setup() {
   if(name==='profiles')return Promise.resolve(json({company_id:company,is_active:true}));
   if(name==='company_has_module')return Promise.resolve(json(moduleAllowed));
   if(name==='fiscal_user_can_emit_goods')return Promise.resolve(json(issuerAllowed));
+  if(name==='fiscal_goods_rtc_xml') return Promise.resolve(json(null)); // XML fictício não tem totais oficiais; fica pendente.
   if(name==='fiscal_goods_user_can_access_source')return Promise.resolve(json(sourceAllowed));
   if(name==='fiscal_goods_sale_ready')return Promise.resolve(json(true));
   if(name==='can_access_stock')return Promise.resolve(json(true));

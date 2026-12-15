@@ -1,3 +1,4 @@
+import type { GoodsAdjustment } from '../../supabase/functions/_shared/goods-adjustments';
 import { useEffect, useRef } from "react";
 import { GOODS_FISCAL_ROOT, useGoodsFiscalAccess } from "@/hooks/useGoodsFiscalAccess";
 import { goodsFiscalError } from "@/lib/fiscal/goodsErrors";
@@ -38,6 +39,7 @@ export interface GoodsFiscalParty {
 }
 
 export interface GoodsFiscalItem {
+  referenceItem?:number;
   id: string;
   sourceItemId?: string | null;
   inventoryId?: string | null;
@@ -76,6 +78,7 @@ export interface GoodsFiscalPayment {
 }
 
 export interface GoodsFiscalDraft {
+  adjustment?:GoodsAdjustment;
   id?: string | null;
   model: GoodsModel;
   direction: GoodsDirection;
@@ -161,6 +164,7 @@ export function projectGoodsSnapshot(
         const item = asObject(entry);
         return {
           id: crypto.randomUUID(),
+          referenceItem:item.referenceItem==null?undefined:number(item.referenceItem),
           sourceItemId: text(item.sourceItemId) || null,
           inventoryId: text(item.inventoryId) || null,
           description: text(item.description) || `Item ${index + 1}`,
@@ -203,6 +207,7 @@ export function projectGoodsSnapshot(
       })
     : [];
   return {
+    ...(root.adjustment?{adjustment:root.adjustment as GoodsAdjustment}:{}),
     id: null,
     direction: root.direction === "entrada" ? "entrada" : "saida",
     stockId: text(root.stockId) || null,
@@ -377,4 +382,9 @@ export function useGoodsFiscalDocumentAction() {
     void client.invalidateQueries({ queryKey: GOODS_FISCAL_ROOT });
     void client.invalidateQueries({ queryKey: ['fiscal-inventory'] });
   }, retry: false });
+}
+
+export function useCreateGoodsAdjustment() {
+  const guard=useFiscalGuard();
+  return useMutation({mutationFn:async (adjustment:GoodsAdjustment)=>{const assertCurrent=guard();const result=await invokeGoods({action:'create_adjustment',adjustment});assertCurrent();return result.draft as unknown as GoodsFiscalDraft;},retry:false});
 }
