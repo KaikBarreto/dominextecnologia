@@ -1,3 +1,5 @@
+import { FormChoiceField } from "./FormChoiceField";
+import "./partner-forms.css";
 import {FormAttachmentField} from "./FormAttachmentField";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, Camera, Loader2, RefreshCw, X } from 'lucide-react';
@@ -6,9 +8,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { SignaturePad } from '@/components/SignaturePad';
 import { compressSelfie } from '@/utils/imageConvert';
@@ -88,7 +87,7 @@ export function PublicFormQuestionField({
   const hasError = !!error;
 
   const labelNode = (
-    <Label htmlFor={domId} className={cn(hasError && 'text-destructive')}>
+    <Label id={`${domId}-label`} htmlFor={domId} className={cn("form-question-title", hasError && 'text-destructive')}>
       {question.question}
       {question.is_required ? (
         <span className="ml-0.5 text-destructive">*</span>
@@ -102,12 +101,15 @@ export function PublicFormQuestionField({
   // dessaturado de fundo. Quem sinaliza é a borda saturada do campo, o rótulo
   // em vermelho e a mensagem abaixo.
   return (
-    <div className="space-y-1.5 scroll-mt-4" data-question-id={question.id}>
+    <div className="form-question" data-question-id={question.id}>
+      <div className="form-question-heading"><div className="min-w-0 flex-1">
       {labelNode}
       {question.description ? (
-        <p className="text-xs text-muted-foreground">{question.description}</p>
+        <p id={`${domId}-help`} className="form-question-help">{question.description}</p>
       ) : null}
 
+      </div></div>
+      <div className="form-question-control form-question-control-plain">
       <QuestionControl
         uploadToken={uploadToken}
         question={question}
@@ -128,6 +130,7 @@ export function PublicFormQuestionField({
           <span>{error}</span>
         </p>
       ) : null}
+      </div>
     </div>
   );
 }
@@ -220,50 +223,11 @@ function QuestionControl({
     }
 
     case 'select':
-      return (
-        <Select
-          value={typeof value === 'string' ? value : ''}
-          onValueChange={(v) => onChange(v)}
-          disabled={disabled}
-        >
-          <SelectTrigger id={domId} className={errorRing} aria-invalid={hasError}>
-            <SelectValue placeholder={labels.selectPlaceholder} />
-          </SelectTrigger>
-          <SelectContent>
-            {question.options.map((option) => (
-              <SelectItem key={option} value={option}>{option}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      );
-
-    case 'multiselect': {
-      const selected = Array.isArray(value) ? value : [];
-      const toggle = (option: string, checked: boolean) => {
-        const next = checked
-          ? [...selected, option]
-          : selected.filter((item) => item !== option);
-        // Mantém a ordem das alternativas, não a ordem do toque.
-        onChange(question.options.filter((o) => next.includes(o)));
-      };
-      return (
-        <div id={domId} className="space-y-2" role="group">
-          {question.options.map((option) => (
-            <label
-              key={option}
-              className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2"
-            >
-              <Checkbox
-                checked={selected.includes(option)}
-                onCheckedChange={(checked) => toggle(option, checked === true)}
-                disabled={disabled}
-              />
-              <span className="min-w-0 break-words text-sm">{option}</span>
-            </label>
-          ))}
-        </div>
-      );
-    }
+    case 'multiselect':
+      return <FormChoiceField id={domId} options={question.options} multiple={question.question_type === 'multiselect'}
+        value={Array.isArray(value) ? value : typeof value === 'string' ? value : ''}
+        onChange={onChange} disabled={disabled} invalid={hasError} language={lang}
+        labelledBy={`${domId}-label`} describedBy={question.description ? `${domId}-help` : undefined} />;
 
     case 'date':
       return (
