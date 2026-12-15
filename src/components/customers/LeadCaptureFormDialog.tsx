@@ -1,3 +1,16 @@
+import { LeadCaptureNativePreview } from "@/components/forms/LeadCaptureNativeFields";
+import { PUBLIC_LEAD_CAPTURE_TEXT as PUBLIC_FORM_UI } from "@/components/forms/publicLeadCaptureText";
+import { useAuth } from "@/contexts/AuthContext";
+import { useUserCompany } from "@/hooks/useUserCompany";
+import { useFormEditorDraft } from "@/hooks/useFormEditorDraft";
+import { FormDraftBar } from "@/components/forms/FormDraftBar";
+import { FormExperienceConfig } from "@/components/forms/FormExperienceConfig";
+import { FormFillingPreview } from "@/components/forms/FormFillingPreview";
+import { PublicFormQuestionField } from "@/components/forms/PublicFormQuestionField";
+import { ResponsiveModal } from "@/components/ui/ResponsiveModal";
+import { normalizePresentation, presentationForQuestions, maskFormValue, type FormPresentation, type FormFormat } from "@/lib/formPresentation";
+import { formExperienceText } from "@/lib/formExperienceText";
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
 import { REGISTRATION_MODES } from "@/lib/formRegistration";
 import { prepareRegistrationTemplate, type RegistrationTemplateState } from "@/lib/formRegistrationTemplate";
 import { useFormWorkflowText } from "@/hooks/useFormWorkflowText";
@@ -100,6 +113,10 @@ export function LeadCaptureFormDialog({
   const { locale } = useAppLocaleContext();
   const t = MESSAGES[locale].app.customers.leadFormBuilder;
 
+  const { user } = useAuth(); const { companyId } = useUserCompany();
+  const x = formExperienceText(locale);
+  const [presentation,setPresentation]=useState<FormPresentation>(normalizePresentation());
+  const [showPreview,setShowPreview]=useState(false); const [previewAnswers,setPreviewAnswers]=useState<Record<string,any>>({});
   const workflowText = useFormWorkflowText();
   const targeted = !!target || !!form?.customer_id || !!form?.supplier_id;
   const [discard, setDiscard] = useState(false);
@@ -143,6 +160,7 @@ export function LeadCaptureFormDialog({
 
   useEffect(() => {
     if (!open) return;
+    setPresentation(normalizePresentation(form?.presentation));
     setStep(0);
     setMaxStepReached(form ? LAST_STEP : 0);
     setShowStepError(false);
@@ -187,6 +205,10 @@ export function LeadCaptureFormDialog({
     }
   }, [open, form, draftsReady, questionsLoaded, questionsFetching, savedQuestions]);
 
+  const editorValue={title,description,registrationMode,registrationMapping,purpose,showInPortal,isActive,expiresAt,maxSubmissions,requireConsent,consentText,successMessage,fieldConfig,drafts,presentation};
+  const restoreEditor=(v:typeof editorValue)=>{setTitle(v.title);setDescription(v.description);setRegistrationMode(v.registrationMode);setRegistrationMapping(v.registrationMapping);setPurpose(v.purpose);setShowInPortal(v.showInPortal);setIsActive(v.isActive);setExpiresAt(v.expiresAt);setMaxSubmissions(v.maxSubmissions);setRequireConsent(v.requireConsent);setConsentText(v.consentText);setSuccessMessage(v.successMessage);setFieldConfig(v.fieldConfig);setDrafts(v.drafts);setPresentation(normalizePresentation(v.presentation));dirty.current=true;};
+  const draftBackup=useFormEditorDraft(editorValue,restoreEditor,user&&companyId?`form-editor:${companyId}:${user.id}:${form?.id??target?.id??initialMode??"new"}`:null,form?.updated_at??"new",open&&draftsReady);
+  const journeyItems=[...LEAD_CAPTURE_FIELDS.filter(k=>fieldConfig[k]?.enabled).map(id=>({id,label:t.fieldLabels[id],required:purpose!=="generic"&&!!fieldConfig[id]?.required})),...drafts.map(q=>({id:q.id,label:q.question,required:q.is_required}))];
   const prepare = (mode: string, label: string) => {
     const next = prepareRegistrationTemplate({ mode, questions: drafts.map(q => ({ id: q.id, label: q.question, type: q.question_type, required: q.is_required, options: q.options, description: q.description || "" })), mapping: registrationMapping, generated: generated.current, translate: workflowText });
     if (next.questions.length > 100) { toast({ variant: "destructive", title: workflowText("Use até 100 perguntas. Remova perguntas antes de completar o cadastro.") }); return; }
@@ -227,6 +249,7 @@ export function LeadCaptureFormDialog({
 
   /** Mensagem de bloqueio da etapa (ou null quando pode seguir). */
   const stepError = (index: number): string | null => {
+    if (index === 3 && presentation.sections.some(s=>!s.title.trim())) return x.sectionTitleError;
     if (index === 0 && !title.trim()) return t.errTitleRequired;
     if (index === 1 && purpose === 'lead' && !anyFieldEnabled) return t.errNoField;
     if (index === 2) {
@@ -284,6 +307,7 @@ export function LeadCaptureFormDialog({
           title: title.trim(),
           description: description.trim() || null,
           field_config: cleanConfig,
+          presentation:presentationForQuestions({...presentation,formats:Object.fromEntries(Object.entries(presentation.formats).filter(([id])=>drafts.some(q=>q.id===id&&q.question_type==="text")))},journeyItems.map(q=>q.id)),
           is_active: isActive,
           expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
           require_consent: requireConsent,
@@ -298,6 +322,7 @@ export function LeadCaptureFormDialog({
       );
       if (!savedFormId) createdFormIdRef.current = saved.id;
 
+      draftBackup.clear();
       onOpenChange(false);
     } catch {
       // Os toasts de erro já saem nos hooks; o diálogo fica aberto pra tentar de novo.
@@ -497,6 +522,7 @@ export function LeadCaptureFormDialog({
       overlayId="lead-capture-form-modal"
     >
       <div className="flex min-h-full flex-col" onChangeCapture={() => { dirty.current = true; }} onClickCapture={e => { if ((e.target as HTMLElement).closest('[role="switch"],[role="radio"]')) dirty.current = true; }}>
+        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2"><div className="min-w-0 flex-1"><FormDraftBar draft={draftBackup} language={locale}/></div><div className="flex justify-end"><Button type="button" variant="outline" size="sm" onClick={()=>setShowPreview(true)}>{x.preview}</Button></div></div>
         {targeted && <p className="mx-auto max-w-3xl pt-4 text-sm text-muted-foreground">{t.targetNote}</p>}
         {form ? <MobilePillTabs tabs={steps.map(s => ({ value: s.key, label: s.label }))} activeTab={STEP_KEYS[step]} onTabChange={key => { setStep(STEP_KEYS.indexOf(key as typeof STEP_KEYS[number])); setShowStepError(false); }} /> : <FormWizardStepper
           steps={steps}
@@ -646,7 +672,7 @@ export function LeadCaptureFormDialog({
                   <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                 </div>
               ) : (
-                <PublicFormQuestionsEditor questions={drafts} onChange={next => { dirty.current = true; setDrafts(next); }} />
+                <PublicFormQuestionsEditor linkedIds={Object.values(registrationMapping)} questions={drafts} onChange={next => { dirty.current = true; setDrafts(next); setRegistrationMapping(v=>Object.fromEntries(Object.entries(v).filter(([,id])=>next.some(q=>q.id===id)))); }} />
               )}
             </section>
           )}
@@ -654,6 +680,9 @@ export function LeadCaptureFormDialog({
           {step === 3 && (
             <section className="space-y-8">
               {stepHeading(t.tabPublish)}
+              <FormExperienceConfig language={locale} value={presentation} onChange={v=>{setPresentation(v);dirty.current=true;}} questions={journeyItems}/>
+              {drafts.filter(q=>q.question_type==="text").length>0&&<div className="space-y-3"><h3 className="font-semibold">{x.format}</h3>{drafts.filter(q=>q.question_type==="text").map(q=><div key={q.id} className="grid gap-2 sm:grid-cols-[1fr_200px]"><Label className="self-center break-words">{q.question||x.untitled}</Label><Select value={presentation.formats[q.id]||"none"} onValueChange={format=>{setPresentation(v=>({...v,formats:{...v.formats,[q.id]:format as FormFormat}}));dirty.current=true;}}><SelectTrigger aria-label={`${x.format}: ${q.question}`}><SelectValue/></SelectTrigger><SelectContent className="partner-forms-surface">{(["none","phone","cpf","cnpj","cep"] as const).map(f=><SelectItem key={f} value={f}>{x[f]}</SelectItem>)}</SelectContent></Select></div>)}</div>}
+
 
               <div className="space-y-8 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8 lg:space-y-0 xl:gap-10">
                 <div className="space-y-4">
@@ -734,7 +763,8 @@ export function LeadCaptureFormDialog({
         </div>
       </div>
     </FullscreenWizard>
-    <AlertDialog open={discard} onOpenChange={setDiscard}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{t.discardTitle}</AlertDialogTitle><AlertDialogDescription>{t.discardDescription}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{t.keepEditing}</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground" onClick={() => { setDiscard(false); onOpenChange(false); }}>{t.discardConfirm}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+    <ResponsiveModal open={showPreview} onOpenChange={setShowPreview} title={x.preview} className="partner-forms-surface sm:max-w-5xl" drawerClassName="partner-forms-surface"><FormFillingPreview title={title} description={description} presentation={presentation} questions={journeyItems} answers={previewAnswers} language={locale}>{ids=><div className="space-y-5"><LeadCaptureNativePreview config={fieldConfig} labels={t.fieldLabels} ui={PUBLIC_FORM_UI[locale] || PUBLIC_FORM_UI["pt-br"]} answers={previewAnswers} onChange={setPreviewAnswers} visibleIds={ids} generic={purpose==="generic"}/>{drafts.map((q,i)=><div key={q.id} hidden={!!ids&&!ids.includes(q.id)}><PublicFormQuestionField question={{...q,position:i}} value={previewAnswers[q.id]} onChange={value=>setPreviewAnswers(v=>({...v,[q.id]:typeof value==="string"?maskFormValue(value,presentation.formats[q.id]):value}))} format={presentation.formats[q.id]} lang={locale}/></div>)}</div>}</FormFillingPreview></ResponsiveModal>
+    <AlertDialog open={discard} onOpenChange={setDiscard}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{t.discardTitle}</AlertDialogTitle><AlertDialogDescription>{t.discardDescription}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{t.keepEditing}</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground" onClick={() => { draftBackup.clear(); setDiscard(false); onOpenChange(false); }}>{t.discardConfirm}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
     </>
   );
 }

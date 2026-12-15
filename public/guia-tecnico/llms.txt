@@ -6,7 +6,7 @@
 > cada tela faz, o passo a passo, as regras que o sistema aplica, os problemas mais comuns com
 > causa e solução, e as perguntas frequentes.
 
-Atualizado em 13 de dezembro de 2026 · versão do sistema v1.45.10 · 18 seções.
+Atualizado em 15 de dezembro de 2026 · versão do sistema v1.45.12 · 18 seções.
 
 ## Conteúdo em texto puro
 

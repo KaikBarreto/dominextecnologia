@@ -1711,6 +1711,16 @@ Palavras que o cliente usa pra isso: ficha do cliente, cadastro de cliente, base
 
 Na parte financeira da ficha do cliente, abra um lançamento recebido ou seu histórico de pagamentos e use Gerar recibo. Cada pagamento parcial tem seu próprio comprovante. Um lançamento pendente, cancelado ou estornado não comprova recebimento.
 
+### Formulários por etapas, rascunho e conferência
+
+Em Clientes e Fornecedores → Formulários, crie ou edite um formulário. Em Publicação, escolha Página única ou Em etapas. Adicione seções e distribua as perguntas entre elas; cada seção vira uma tela. Sem seções, o modo Em etapas mostra uma pergunta por vez. Os links já compartilhados continuam funcionando.
+
+As perguntas ficam em uma lista compacta. Edite a pergunta escolhida, suas opções e a obrigatoriedade. Campos de texto podem receber formato de telefone, CPF, CNPJ ou CEP em Publicação. O editor mantém um rascunho neste navegador, por usuário e empresa, por até 24 horas. Retomar rascunho recupera a edição; Desfazer volta à alteração anterior. Salvar continua sendo necessário para publicar as alterações.
+
+Use Prévia de preenchimento para testar o formulário no desktop ou celular. Quem recebe o link avança com Continuar e pode Voltar sem perder respostas. O progresso conta as obrigatórias; opcionais não impedem a conclusão. Fotos e arquivos mostram nome, tamanho e miniatura quando possível, com Trocar arquivo.
+
+Antes do envio, a pessoa confere as respostas e usa Editar para corrigir diretamente o campo. Depois de enviar, o resultado e a ação de cadastro ficam na área Respostas. As respostas do preenchimento público são mantidas apenas na página aberta; recarregar ou fechar apaga o que ainda não foi enviado.
+
 ---
 
 # T4 · Serviços, tarefas e checklists

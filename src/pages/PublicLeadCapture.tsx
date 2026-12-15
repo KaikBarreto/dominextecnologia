@@ -1,3 +1,7 @@
+import { PUBLIC_LEAD_CAPTURE_TEXT as UI } from "@/components/forms/publicLeadCaptureText";
+import { LeadCaptureNativeFields } from "@/components/forms/LeadCaptureNativeFields";
+import { formSteps, hasFormAnswer, maskFormValue, normalizePresentation, validateFormFormat, type FormPresentation } from "@/lib/formPresentation";
+import { formExperienceText } from "@/lib/formExperienceText";
 import '@/components/forms/partner-forms.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -34,6 +38,7 @@ type FieldKey =
 interface FieldSetting { enabled?: boolean; required?: boolean }
 
 interface FormPayload {
+  presentation?: FormPresentation;
   title: string;
   description: string | null;
   field_config: Partial<Record<FieldKey, FieldSetting>>;
@@ -76,102 +81,9 @@ function normalizeLang(l?: string | null): Lang {
   return 'pt-br';
 }
 
-const UI = {
-  'pt-br': {
-    submit: 'Enviar cadastro', sending: 'Enviando...',
-    submitGeneric: 'Enviar respostas',
-    successTitle: 'Cadastro enviado com sucesso',
-    successBody: 'Recebemos seus dados. Em breve entraremos em contato.',
-    successTitleGeneric: 'Respostas enviadas com sucesso',
-    successBodyGeneric: 'Recebemos suas respostas. Obrigado!',
-    uploadWaitMsg: 'Aguarde o envio do arquivo terminar.',
-    notFoundTitle: 'Formulário não encontrado',
-    notFoundBody: 'Confira o link e tente novamente.',
-    unavailableTitle: 'Formulário indisponível',
-    unavailableBody: 'Este formulário não está mais disponível.',
-    requiredMsg: 'Preencha os campos obrigatórios.',
-    consentMsg: 'É preciso aceitar os termos para enviar.',
-    consentFallback: 'Autorizo o contato e o tratamento dos meus dados para fins de atendimento, conforme a Lei Geral de Proteção de Dados (LGPD).',
-    optional: '(opcional)',
-    pf: 'Pessoa física', pj: 'Pessoa jurídica',
-    photoPick: 'Tirar foto ou escolher da galeria',
-    photoChange: 'Trocar foto',
-    photoRemove: 'Remover foto',
-    photoUploading: 'Enviando foto...',
-    photoWaitMsg: 'Aguarde a foto terminar de enviar.',
-  },
-  en: {
-    submit: 'Submit', sending: 'Sending...',
-    submitGeneric: 'Submit answers',
-    successTitle: 'Registration sent successfully',
-    successBody: 'We received your details. We will contact you soon.',
-    successTitleGeneric: 'Answers sent successfully',
-    successBodyGeneric: 'We received your answers. Thank you!',
-    uploadWaitMsg: 'Please wait for the file to finish uploading.',
-    notFoundTitle: 'Form not found',
-    notFoundBody: 'Please check the link and try again.',
-    unavailableTitle: 'Form unavailable',
-    unavailableBody: 'This form is no longer available.',
-    requiredMsg: 'Please fill in the required fields.',
-    consentMsg: 'You must accept the terms to submit.',
-    consentFallback: 'I authorize contact and the processing of my data for service purposes.',
-    optional: '(optional)',
-    pf: 'Individual', pj: 'Company',
-    photoPick: 'Take a photo or choose from gallery',
-    photoChange: 'Change photo',
-    photoRemove: 'Remove photo',
-    photoUploading: 'Uploading photo...',
-    photoWaitMsg: 'Please wait for the photo to finish uploading.',
-  },
-  es: {
-    submit: 'Enviar', sending: 'Enviando...',
-    submitGeneric: 'Enviar respuestas',
-    successTitle: 'Registro enviado con éxito',
-    successBody: 'Recibimos tus datos. Pronto nos pondremos en contacto.',
-    successTitleGeneric: 'Respuestas enviadas con éxito',
-    successBodyGeneric: 'Recibimos tus respuestas. ¡Gracias!',
-    uploadWaitMsg: 'Espera a que el archivo termine de subir.',
-    notFoundTitle: 'Formulario no encontrado',
-    notFoundBody: 'Verifica el enlace e inténtalo de nuevo.',
-    unavailableTitle: 'Formulario no disponible',
-    unavailableBody: 'Este formulario ya no está disponible.',
-    requiredMsg: 'Completa los campos obligatorios.',
-    consentMsg: 'Debes aceptar los términos para enviar.',
-    consentFallback: 'Autorizo el contacto y el tratamiento de mis datos con fines de atención.',
-    optional: '(opcional)',
-    pf: 'Persona física', pj: 'Persona jurídica',
-    photoPick: 'Tomar foto o elegir de la galería',
-    photoChange: 'Cambiar foto',
-    photoRemove: 'Quitar foto',
-    photoUploading: 'Subiendo foto...',
-    photoWaitMsg: 'Espera a que la foto termine de subir.',
-  },
-  fr: {
-    submit: 'Envoyer', sending: 'Envoi...',
-    submitGeneric: 'Envoyer les réponses',
-    successTitle: 'Inscription envoyée avec succès',
-    successBody: 'Nous avons reçu vos informations. Nous vous contacterons bientôt.',
-    successTitleGeneric: 'Réponses envoyées avec succès',
-    successBodyGeneric: 'Nous avons reçu vos réponses. Merci !',
-    uploadWaitMsg: 'Veuillez attendre la fin de l`envoi du fichier.',
-    notFoundTitle: 'Formulaire introuvable',
-    notFoundBody: 'Vérifiez le lien et réessayez.',
-    unavailableTitle: 'Formulaire indisponible',
-    unavailableBody: 'Ce formulaire n`est plus disponible.',
-    requiredMsg: 'Veuillez remplir les champs obligatoires.',
-    consentMsg: 'Vous devez accepter les conditions pour envoyer.',
-    consentFallback: 'J`autorise le contact et le traitement de mes données à des fins de service.',
-    optional: '(facultatif)',
-    pf: 'Particulier', pj: 'Entreprise',
-    photoPick: 'Prendre une photo ou choisir dans la galerie',
-    photoChange: 'Changer la photo',
-    photoRemove: 'Supprimer la photo',
-    photoUploading: 'Envoi de la photo...',
-    photoWaitMsg: 'Veuillez attendre la fin de l`envoi de la photo.',
-  },
-} as const;
 
-const FIELD_LABELS: Record<FieldKey, string> = {
+
+export const FIELD_LABELS: Record<FieldKey, string> = {
   name: 'Nome', customer_type: 'Tipo de cliente', document: 'CPF / CNPJ',
   email: 'E-mail', phone: 'Telefone', celular: 'Celular',
   company_name: 'Razão social', nome_fantasia: 'Nome fantasia',
@@ -239,6 +151,7 @@ export default function PublicLeadCapture() {
   const requestId=useRef(crypto.randomUUID());
   const inFlight=useRef(false);
   const [reviewing, setReviewing] = useState(false);
+  const [stepIndex,setStepIndex]=useState(0);
 
   // ── Perguntas personalizadas ──
   // `answers` guarda o valor bruto por question.id; `answerError` é o PRIMEIRO
@@ -442,6 +355,13 @@ export default function PublicLeadCapture() {
     setPhotoUploading(false);
   };
 
+  const presentation = normalizePresentation(form?.presentation);
+  const experienceText = formExperienceText(lang);
+  const journeyItems = [...enabledFields.map(id=>({id,label:FIELD_LABELS[id],required:isRequired(id)})),...questions.map(q=>({id:q.id,label:q.question,required:q.is_required}))];
+  const steps = formSteps(journeyItems,presentation);const staged=presentation.mode==="steps";const at=Math.min(stepIndex,steps.length-1);
+  const visibleIds=staged?steps[at].questionIds:undefined;
+  const inCurrentStep=(id:string)=>reviewing||!visibleIds||visibleIds.includes(id);
+  const editAnswer=(id:string)=>{setReviewing(false);setErrorMsg(null);setStepIndex(Math.max(0,steps.findIndex(s=>s.questionIds.includes(id))));requestAnimationFrame(()=>{const element=document.querySelector<HTMLElement>(`[data-native-field="${id}"] input, [data-native-field="${id}"] button`)||document.getElementById(publicFormQuestionDomId(id));element?.scrollIntoView({block:"center"});element?.focus();});};
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form || inFlight.current) return;
@@ -459,7 +379,7 @@ export default function PublicLeadCapture() {
     }
 
     // Validação de obrigatórios no client (UX; edge revalida).
-    for (const k of enabledFields) {
+    for (const k of enabledFields.filter(inCurrentStep)) {
       if (k === 'customer_type') continue;
       if (k === 'photo_url') {
         if (isRequired(k) && !photoUrl) {
@@ -477,8 +397,9 @@ export default function PublicLeadCapture() {
         return;
       }
     }
+    if(inCurrentStep("email")&&values.email?.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {setErrorMsg(experienceText.formatError);document.getElementById("lcf-email")?.focus();return;}
     // Perguntas personalizadas: mesma régua do servidor, destaca o 1º campo ruim.
-    const validation = validatePublicFormAnswers(questions, answers);
+    const validation = validatePublicFormAnswers(questions.filter(q=>inCurrentStep(q.id)), answers);
     if (!validation.ok) {
       setReviewing(false);
       setAnswerError({ questionId: validation.questionId, message: validation.message });
@@ -492,8 +413,9 @@ export default function PublicLeadCapture() {
       }
       return;
     }
+    for(const q of questions.filter(q=>inCurrentStep(q.id))) if(!validateFormFormat(answers[q.id],presentation.formats[q.id])) { setAnswerError({questionId:q.id,message:experienceText.formatError});setErrorMsg(experienceText.formatError);return; }
     if (!reviewing) {
-      if ((e.currentTarget as HTMLFormElement).reportValidity()) setReviewing(true);
+      if(staged&&at<steps.length-1)setStepIndex(at+1);else setReviewing(true);
       return;
     }
     if (form.require_consent && !consent) {
@@ -505,7 +427,7 @@ export default function PublicLeadCapture() {
     // Só envia campos habilitados. photo_url só entra se o upload teve sucesso
     // (campo opcional sem foto, ou cuja foto falhou, simplesmente não é enviado).
     const fields: Record<string, string> = {};
-    for (const k of enabledFields) {
+    for (const k of enabledFields.filter(inCurrentStep)) {
       if (k === 'customer_type') { fields.customer_type = customerType; continue; }
       if (k === 'photo_url') { if (photoUrl) fields.photo_url = photoUrl; continue; }
       const v = values[k]?.trim();
@@ -616,170 +538,33 @@ export default function PublicLeadCapture() {
   ];
   return <PublicFormFillingLayout title={form.title} description={form.description} brandName={brandName} brandLogo={brandLogo} language={lang}
     total={reviewItems.length} answered={reviewItems.filter(item => item.value !== '').length}
-    reviewing={reviewing} onBack={() => { setReviewing(false); setErrorMsg(null); }} onSubmit={handleSubmit}
+    requiredTotal={journeyItems.filter(q=>q.required).length} requiredAnswered={journeyItems.filter(q=>q.required&&!!reviewItems.find(item=>item.id===q.id)?.value).length}
+    steps={staged?steps:undefined} stepIndex={at} onStepChange={i=>{setStepIndex(i);setReviewing(false);setErrorMsg(null);}} onEdit={editAnswer}
+    reviewing={reviewing} onBack={() => { if(reviewing)setReviewing(false);else setStepIndex(i=>Math.max(0,i-1)); setErrorMsg(null); }} onSubmit={handleSubmit}
     busy={submitting} uploading={photoUploading || busyUploads.size > 0} submitLabel={isGeneric ? ui.submitGeneric : ui.submit}
     message={errorMsg} reviewItems={reviewItems}
     confirmation={form.require_consent && <label className="flex items-start gap-3"><Checkbox id="public-form-consent" checked={consent} disabled={submitting} onCheckedChange={v => setConsent(v === true)} className="mt-1" /><span className="text-sm leading-relaxed">{form.consent_text?.trim() || ui.consentFallback}</span></label>}>
     <div className="space-y-7">
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" defaultValue="" onChange={e => { honeypotRef.current = e.target.value; }} className="hidden" />
-            {enabledFields.map((k) => {
-              const req = isRequired(k);
-              const labelNode = (
-                <Label htmlFor={`lcf-${k}`}>
-                  {FIELD_LABELS[k]}
-                  {req ? <span className="ml-0.5 text-destructive">*</span> : (
-                    <span className="ml-1 text-xs font-normal text-muted-foreground">{ui.optional}</span>
-                  )}
-                </Label>
-              );
+            <LeadCaptureNativeFields enabledFields={enabledFields} visibleIds={visibleIds} isRequired={isRequired} FIELD_LABELS={FIELD_LABELS} ui={ui} customerType={customerType} setCustomerType={setCustomerType} values={values} setValue={setValue} setValues={setValues} photoInputRef={photoInputRef} handlePhotoChange={handlePhotoChange} photoPreview={photoPreview} photoUploading={photoUploading} photoError={photoError} handleRemovePhoto={handleRemovePhoto} maskFor={maskFor} disabled={submitting}/>
 
-              if (k === 'customer_type') {
-                return (
-                  <div key={k} className="space-y-1.5">
-                    <Label>{FIELD_LABELS[k]}</Label>
-                    <div>
-                      <LabeledSwitch
-                        value={customerType}
-                        onChange={(v) => setCustomerType(v)}
-                        off={{ value: 'pf', label: ui.pf }}
-                        on={{ value: 'pj', label: ui.pj }}
-                        aria-label={FIELD_LABELS[k]}
-                      />
-                    </div>
-                  </div>
-                );
-              }
-
-              if (k === 'zip_code') {
-                return (
-                  <div key={k} className="space-y-1.5">
-                    {labelNode}
-                    <CepLookup
-                      value={values.zip_code ?? ''}
-                      onChange={(v) => setValue('zip_code', v)}
-                      onAddressFound={(addr) => {
-                        setValues((prev) => ({
-                          ...prev,
-                          address: addr.logradouro || prev.address,
-                          neighborhood: addr.bairro || prev.neighborhood,
-                          city: addr.cidade || prev.city,
-                          state: addr.estado || prev.state,
-                        }));
-                      }}
-                    />
-                  </div>
-                );
-              }
-
-              if (k === 'notes') {
-                return (
-                  <div key={k} className="space-y-1.5">
-                    {labelNode}
-                    <Textarea
-                      id={`lcf-${k}`}
-                      value={values.notes ?? ''}
-                      onChange={(e) => setValue('notes', e.target.value)}
-                      rows={3}
-                    />
-                  </div>
-                );
-              }
-
-              if (k === 'photo_url') {
-                return (
-                  <div key={k} className="space-y-1.5">
-                    {labelNode}
-                    <input
-                      ref={photoInputRef}
-                      type="file"
-                      accept="image/*"
-                      capture="environment"
-                      className="hidden"
-                      onChange={handlePhotoChange}
-                    />
-                    {photoPreview ? (
-                      <div className="relative overflow-hidden rounded-xl border">
-                        <img src={photoPreview} alt="" className="h-48 w-full object-cover" />
-                        {photoUploading ? (
-                          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/50 text-white">
-                            <Loader2 className="h-6 w-6 animate-spin" />
-                            <span className="text-xs">{ui.photoUploading}</span>
-                          </div>
-                        ) : (
-                          <div className="absolute right-2 top-2 flex gap-1.5">
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="secondary"
-                              className="h-8 w-8"
-                              onClick={() => photoInputRef.current?.click()}
-                              aria-label={ui.photoChange}
-                            >
-                              <RefreshCw className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="destructive"
-                              className="h-8 w-8"
-                              onClick={handleRemovePhoto}
-                              aria-label={ui.photoRemove}
-                            >
-                              <X className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="w-full gap-2"
-                        onClick={() => photoInputRef.current?.click()}
-                      >
-                        <Camera className="h-4 w-4" />
-                        {ui.photoPick}
-                      </Button>
-                    )}
-                    {photoError ? <p className="text-xs text-destructive">{photoError}</p> : null}
-                  </div>
-                );
-              }
-
-              const inputMode =
-                k === 'document' || k === 'phone' || k === 'celular' ? 'numeric' : undefined;
-              const type = k === 'email' ? 'email' : 'text';
-
-              return (
-                <div key={k} className="space-y-1.5">
-                  {labelNode}
-                  <Input
-                    id={`lcf-${k}`}
-                    type={type}
-                    inputMode={inputMode}
-                    value={values[k] ?? ''}
-                    onChange={(e) => setValue(k, maskFor(k, e.target.value))}
-                    required={req}
-                  />
-                </div>
-              );
-            })}
 
             {questions.length > 0 ? (
               <div className="space-y-4">
                 {questions.map((question) => (
-                  <PublicFormQuestionField
+                  <div key={question.id} hidden={!!visibleIds&&!visibleIds.includes(question.id)}><PublicFormQuestionField
                     key={question.id}
                     uploadToken={shortCode}
                     question={question}
                     value={answers[question.id]}
-                    onChange={(v) => setAnswer(question.id, v)}
+                    onChange={(v) => setAnswer(question.id, typeof v === "string" ? maskFormValue(v,presentation.formats[question.id]) : v)}
                     error={answerError?.questionId === question.id ? answerError.message : null}
                     disabled={submitting}
                     lang={lang}
+                    format={presentation.formats[question.id]}
                     onUploadFile={handleUploadFile}
                     onBusyChange={(busy) => setUploadBusy(question.id, busy)}
-                  />
+                  /></div>
                 ))}
               </div>
             ) : null}

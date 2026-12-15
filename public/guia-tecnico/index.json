@@ -1,12 +1,12 @@
 {
  "documento": "Guia Técnico — Dominex",
  "descricao": "Manual completo da Dominex, sistema de gestão para empresas de serviço técnico em campo (refrigeração e climatização, elétrica, energia solar, CFTV, dedetização, elevadores e assistência técnica). Uma seção por área do sistema, na ordem da Trilha Domiflix. Cada chunk é auto-contido e pode ser recuperado isoladamente.",
- "gerado_em": "2026-12-13",
- "total_chunks": 719,
- "total_palavras": 169011,
+ "gerado_em": "2026-12-15",
+ "total_chunks": 720,
+ "total_palavras": 169272,
  "chunks_por_tipo": {
   "visao_geral": 18,
-  "capitulo": 212,
+  "capitulo": 213,
   "problema": 243,
   "faq": 228,
   "glossario": 18
@@ -65,7 +65,7 @@
    "titulo": "Clientes e Equipamentos",
    "fase": "02",
    "fase_titulo": "Os cadastros que sustentam tudo",
-   "chunks": 31,
+   "chunks": 32,
    "capitulos": [
     "Tela Clientes: grade × lista, busca por nome/documento/razão social",
     "Cadastro — aba Contato (foto, tipo PF/PJ, telefones, e-mail, origem)",

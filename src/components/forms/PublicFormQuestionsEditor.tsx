@@ -1,3 +1,5 @@
+import { AlertDialog,AlertDialogAction,AlertDialogCancel,AlertDialogContent,AlertDialogDescription,AlertDialogFooter,AlertDialogHeader,AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { formExperienceText } from "@/lib/formExperienceText";
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, GripVertical, ListChecks, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
@@ -232,6 +234,7 @@ function QuestionEditorModal({ open, onOpenChange, initial, onConfirm }: Questio
 }
 
 interface PublicFormQuestionsEditorProps {
+  linkedIds?: string[];
   questions: PublicFormQuestionDraft[];
   onChange: (questions: PublicFormQuestionDraft[]) => void;
 }
@@ -242,10 +245,11 @@ interface PublicFormQuestionsEditorProps {
  * `position` nasce do índice da lista na hora de gravar, então a ordem na tela é
  * sempre a ordem que vai pro banco.
  */
-export function PublicFormQuestionsEditor({ questions, onChange }: PublicFormQuestionsEditorProps) {
+export function PublicFormQuestionsEditor({ questions, onChange, linkedIds = [] }: PublicFormQuestionsEditorProps) {
   const { locale } = useAppLocaleContext();
   const t = MESSAGES[locale].app.customers.leadFormBuilder;
   const { toast } = useToast();
+  const x = formExperienceText(locale); const [removeId,setRemoveId]=useState<string|null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<PublicFormQuestionDraft | null>(null);
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -429,7 +433,7 @@ export function PublicFormQuestionsEditor({ questions, onChange }: PublicFormQue
                           size="icon"
                           className="h-8 w-8"
                           aria-label={`${t.removeQuestion}: ${question.question}`}
-                          onClick={() => onChange(questions.filter((item) => item.id !== question.id))}
+                          onClick={() => setRemoveId(question.id)}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -444,6 +448,7 @@ export function PublicFormQuestionsEditor({ questions, onChange }: PublicFormQue
         </div>
       )}
 
+      <AlertDialog open={!!removeId} onOpenChange={v=>!v&&setRemoveId(null)}><AlertDialogContent className="partner-forms-surface"><AlertDialogHeader><AlertDialogTitle>{x.removeQuestion}</AlertDialogTitle><AlertDialogDescription>{linkedIds.includes(removeId||"")?x.linkedWarning:t.discardDescription}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{x.keepEditing}</AlertDialogCancel><AlertDialogAction onClick={()=>{onChange(questions.filter(q=>q.id!==removeId));setRemoveId(null);}}>{x.removeConfirm}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
       <QuestionEditorModal
         open={editorOpen}
         onOpenChange={setEditorOpen}

@@ -30,3 +30,4 @@
 }
 
 .form-question-control-plain { margin-left: 0; }
+.form-question[hidden],.form-question-list[hidden],.form-question-section[hidden]{display:none!important}

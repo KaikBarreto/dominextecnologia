@@ -1,3 +1,4 @@
+import type { FormPresentation } from "@/lib/formPresentation";
 import { useState, useEffect } from "react";
 import type { FormListOptions } from "@/lib/formListOptions";
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -20,7 +21,7 @@ import { assertRowsAffected } from '@/lib/supabaseMutation';
  *  - submissão pública vai por edge (`lead-capture-submit`), NÃO por este hook.
  */
 
-export type LeadCaptureForm = Database['public']['Tables']['lead_capture_forms']['Row'] & { deleted_submission_count?: number; registration_mode?: string; registration_mapping?: Record<string,string>; customer_id?: string | null; supplier_id?: string | null };
+export type LeadCaptureForm = Omit<Database['public']['Tables']['lead_capture_forms']['Row'], 'presentation'> & { presentation?: FormPresentation; deleted_submission_count?: number; registration_mode?: string; registration_mapping?: Record<string,string>; customer_id?: string | null; supplier_id?: string | null };
 export interface FormTarget { type: 'customer' | 'supplier'; id: string; name?: string }
 
 /** Whitelist FIXA de campos do formulário (bate com o backend). */
@@ -54,6 +55,7 @@ export type LeadCaptureFieldSetting = {
 export type LeadCaptureFieldConfig = Partial<Record<LeadCaptureFieldKey, LeadCaptureFieldSetting>>;
 
 export interface LeadCaptureFormInput {
+  presentation?: FormPresentation;
   registration_mode?: string;
   registration_mapping?: Record<string,string>;
   customer_id?: string | null;
@@ -126,7 +128,7 @@ export function useLeadCaptureForms(target?: FormTarget, enabled = true, request
   const saveForm = useMutation({
     mutationFn: async ({ input, id, questions, updatedAt }: { input: LeadCaptureFormInput; id: string; questions: PublicFormQuestionDraft[]; updatedAt: string | null }) => {
       const { data, error } = await supabase.rpc('save_lead_capture_form_atomic', {
-        p_form_id: id, p_form: { ...input, customer_id: input.customer_id ?? null, supplier_id: input.supplier_id ?? null },
+        p_form_id: id, p_form: { ...input, customer_id: input.customer_id ?? null, supplier_id: input.supplier_id ?? null } as unknown as Json,
         p_questions: questions as unknown as Json, p_expected_updated_at: updatedAt,
       });
       if (error) throw error;

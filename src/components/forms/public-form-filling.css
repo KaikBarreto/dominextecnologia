@@ -65,3 +65,40 @@
  .public-form-footer-note { display: none; }
  .public-form-back { max-width: 44%; padding: 0 12px; font-size: 13px; }
 }
+
+/* Navegação em etapas e prévia compartilham o mesmo layout do formulário público. */
+.public-form-review dt{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.public-form-review dt>span{min-width:0;overflow-wrap:anywhere}
+.public-form-review dt button{flex-shrink:0;gap:6px}
+.public-form-step-caption{font-weight:600;color:hsl(var(--foreground))}
+.public-form-preview{min-height:0!important}
+.public-form-preview .public-form-banner-inner{padding:24px}
+.public-form-preview .public-form-workspace{padding:24px;gap:24px;grid-template-columns:160px minmax(0,1fr)}
+.public-form-preview .public-form-footer{position:static!important;width:auto!important;margin-top:24px;padding:12px 0;box-shadow:none}
+.public-form-preview .public-form-footer>div{padding:0}
+.public-form-preview .public-form-workspace{padding-bottom:20px!important}
+.public-form-preview .public-form-main{padding-bottom:0!important}
+.public-form-preview .public-form-footer-note{display:none}
+.public-form-preview .public-form-banner h1{font-size:26px}
+.form-preview-mobile{max-width:390px;margin:auto}
+.form-preview-mobile .public-form-workspace{display:block;padding:20px 16px}
+.form-preview-mobile .public-form-sidebar{display:block;position:static;padding:20px 0 24px}
+.form-preview-mobile .public-form-footer>div{display:flex;justify-content:space-between}
+.form-editor-columns{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:start}
+.form-editor-list{max-height:55vh;overflow:auto;position:sticky;top:0}
+.form-editor-item{display:flex;width:100%;align-items:start;gap:8px;padding:10px 12px;text-align:left;font-size:13px;border-radius:6px;margin-bottom:4px;overflow-wrap:anywhere}
+.form-editor-item[aria-current=true]{background:#000;color:#fff}
+.form-editor-item:focus-visible{outline:2px solid #777;outline-offset:2px}
+@media(max-width:640px){.form-editor-columns{grid-template-columns:minmax(0,1fr);gap:16px}.form-editor-list{position:static;max-height:150px;border-bottom:1px solid hsl(var(--border));padding-bottom:10px}.public-form-preview .public-form-workspace{display:block;padding:16px}.public-form-preview .public-form-sidebar{display:block;position:static}.public-form-review dt button span{display:none}}
+
+.form-preview-mobile .public-form-steps{grid-template-columns:1fr 1fr;gap:12px}
+.form-preview-mobile .public-form-steps button{padding:0;min-height:44px;gap:8px;font-size:13px}
+.form-preview-mobile .public-form-progress{margin:16px 0 0;padding:0;border:0}
+.form-preview-mobile .public-form-progress>div:first-child,.form-preview-mobile .public-form-progress p,.form-preview-mobile .public-form-delivery{display:none}
+.form-preview-mobile .public-form-submit{flex:1;min-width:0;padding:0 16px;font-size:14px;white-space:normal}
+.form-preview-mobile .public-form-back{max-width:44%;padding:0 12px;font-size:13px}
+
+.public-form-steps[data-long=true]{max-height:55vh;overflow-y:auto}
+.form-preview-mobile .public-form-steps[data-long=true]{max-height:none;overflow:visible;grid-template-columns:1fr}
+.form-preview-mobile .public-form-steps[data-long=true] button:not([aria-current=step]){display:none}
+@media(max-width:767px){.public-form-steps[data-long=true]{max-height:none;overflow:visible;grid-template-columns:1fr}.public-form-steps[data-long=true] button:not([aria-current=step]){display:none}}

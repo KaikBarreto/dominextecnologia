@@ -1,3 +1,4 @@
+import type { FormFormat } from "@/lib/formPresentation";
 import { FormChoiceField } from "./FormChoiceField";
 import "./partner-forms.css";
 import {FormAttachmentField} from "./FormAttachmentField";
@@ -26,6 +27,7 @@ export function publicFormQuestionDomId(questionId: string): string {
 }
 
 export interface PublicFormQuestionFieldProps {
+  format?: FormFormat;
   uploadToken?: string;
   question: PublicFormQuestion;
   value: PublicFormAnswerValue;
@@ -80,7 +82,7 @@ function sanitizeNumberAnswer(raw: string): string {
  * servidor aceita nesses tipos.
  */
 export function PublicFormQuestionField({
-  question, value, onChange, error, disabled, lang, onUploadFile, onBusyChange, uploadToken,
+  question, value, onChange, error, disabled, lang, onUploadFile, onBusyChange, uploadToken, format,
 }: PublicFormQuestionFieldProps) {
   const labels: PublicFormFieldLabels = PUBLIC_FORM_FIELD_LABELS[normalizePublicFormLang(lang)];
   const domId = publicFormQuestionDomId(question.id);
@@ -114,6 +116,7 @@ export function PublicFormQuestionField({
         uploadToken={uploadToken}
         question={question}
         value={value}
+        format={format}
         onChange={onChange}
         domId={domId}
         labels={labels}
@@ -137,6 +140,7 @@ export function PublicFormQuestionField({
 
 interface ControlProps {
   lang?: string;
+  format?: FormFormat;
   uploadToken?: string;
   question: PublicFormQuestion;
   value: PublicFormAnswerValue;
@@ -150,7 +154,7 @@ interface ControlProps {
 }
 
 function QuestionControl({
-  question, value, onChange, domId, labels, hasError, disabled, onUploadFile, onBusyChange, uploadToken, lang,
+  question, value, onChange, domId, labels, hasError, disabled, onUploadFile, onBusyChange, uploadToken, lang, format,
 }: ControlProps) {
   const errorRing = hasError ? 'border-destructive focus-visible:ring-destructive' : '';
 
@@ -159,6 +163,7 @@ function QuestionControl({
       return (
         <Input
           id={domId}
+          inputMode={format && format !== "none" ? "numeric" : undefined}
           value={typeof value === 'string' ? value : ''}
           onChange={(e) => onChange(e.target.value)}
           maxLength={MAX_ANSWER_TEXT_LENGTH}
@@ -273,7 +278,7 @@ function QuestionControl({
 
     case 'file':
     case 'photo':
-      return <FormAttachmentField language={lang} id={domId} token={uploadToken} questionId={question.id} type={question.question_type} value={value} onChange={onChange} disabled={disabled||!uploadToken} onBusyChange={onBusyChange}/>;
+      return <FormAttachmentField language={lang} id={domId} token={uploadToken} questionId={question.id} type={question.question_type} value={value} onChange={onChange} disabled={disabled} onBusyChange={onBusyChange}/>;
     case 'signature':
       return (
         <UploadControl

@@ -9573,6 +9573,7 @@ export type Database = {
       }
       lead_capture_forms: {
         Row: {
+          presentation: Json
           customer_id: string | null
           supplier_id: string | null
           company_id: string
@@ -9595,6 +9596,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          presentation?: Json
           customer_id?: string | null
           supplier_id?: string | null
           company_id: string
@@ -9617,6 +9619,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          presentation?: Json
           customer_id?: string | null
           supplier_id?: string | null
           company_id?: string
