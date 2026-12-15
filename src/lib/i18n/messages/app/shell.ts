@@ -212,6 +212,17 @@ export const shell = {
       btnContinue: 'Continuar',
       btnLoading: 'Entrando...',
     },
+
+    // ── Vendedor atribuído ao teste (botão flutuante + aviso diário) ──────────
+    trialSalesperson: {
+      eyebrow: 'Seu consultor no teste',
+      title: '{name} está ao seu dispor',
+      body: 'Dúvida no sistema, ajuda pra configurar ou pra escolher o plano? É só chamar no WhatsApp.',
+      cta: 'Chamar {name} no WhatsApp',
+      dismiss: 'Agora não',
+      fabLabel: 'Falar com {name}',
+      fabAria: 'Falar com {name} no WhatsApp',
+    },
   },
 
   en: {
@@ -367,6 +378,16 @@ export const shell = {
       btnContinue: 'Continue',
       btnLoading: 'Signing in...',
     },
+
+    trialSalesperson: {
+      eyebrow: 'Your trial consultant',
+      title: '{name} is here to help',
+      body: 'Questions about the system, help setting things up or choosing a plan? Just send a message on WhatsApp.',
+      cta: 'Message {name} on WhatsApp',
+      dismiss: 'Not now',
+      fabLabel: 'Talk to {name}',
+      fabAria: 'Talk to {name} on WhatsApp',
+    },
   },
 
   es: {
@@ -519,6 +540,16 @@ export const shell = {
       ariaLabel: 'Seleccionar idioma',
       languageLabel: 'Idioma',
     },
+
+    trialSalesperson: {
+      eyebrow: 'Tu asesor durante la prueba',
+      title: '{name} está a tu disposición',
+      body: '¿Dudas sobre el sistema, ayuda para configurarlo o para elegir el plan? Solo escribe por WhatsApp.',
+      cta: 'Escribir a {name} por WhatsApp',
+      dismiss: 'Ahora no',
+      fabLabel: 'Hablar con {name}',
+      fabAria: 'Hablar con {name} por WhatsApp',
+    },
   },
 
   fr: {
@@ -670,6 +701,16 @@ export const shell = {
     languageSwitcher: {
       ariaLabel: 'Sélectionner la langue',
       languageLabel: 'Langue',
+    },
+
+    trialSalesperson: {
+      eyebrow: "Votre conseiller pendant l'essai",
+      title: '{name} est à votre disposition',
+      body: "Une question sur le système, besoin d'aide pour le configurer ou pour choisir une offre ? Écrivez sur WhatsApp.",
+      cta: 'Écrire à {name} sur WhatsApp',
+      dismiss: 'Plus tard',
+      fabLabel: 'Parler à {name}',
+      fabAria: 'Parler à {name} sur WhatsApp',
     },
   },
 };

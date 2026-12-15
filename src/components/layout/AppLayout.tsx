@@ -34,6 +34,7 @@ import { PlatformNpsSurvey } from '@/components/nps/PlatformNpsSurvey';
 import { SubscriptionRenewalBanner } from '@/components/billing/SubscriptionRenewalBanner';
 import { TasksDrawer } from '@/components/tasks/TasksDrawer';
 import { DailyTasksPopup } from '@/components/tasks/DailyTasksPopup';
+import { TrialSalespersonCorner } from '@/components/trial/TrialSalespersonCorner';
 import { DomiflixLearningReminder } from '@/components/domiflix/DomiflixLearningReminder';
 import { OVERLAY_PRIORITY, useOverlaySlot } from '@/contexts/OverlayCoordinatorContext';
 import {
@@ -122,6 +123,8 @@ export function AppLayout() {
       {!isAdminUser && user && <PlatformNpsSurvey />}
       <VersionUpdateNotification />
       {!isAdminUser && user && <PushActivationInvite />}
+      {/* Teste: WhatsApp do vendedor atribuído (botão flutuante + aviso 1x/dia). */}
+      {!isAdminUser && user && <TrialSalespersonCorner />}
       {/* Popup diário de tarefas (1x/dia, BRT). Só para usuários não-admin. */}
       {!isAdminUser && user && (
         <DailyTasksPopup
