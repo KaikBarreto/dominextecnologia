@@ -31,6 +31,28 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.46.0',
+    date: '15 de dezembro de 2026',
+    type: 'minor',
+    changes: [
+      {
+        title: 'Preparação para a Reforma Tributária de 2027',
+        category: 'melhoria',
+        description: 'As notas passam a considerar as regras de IBS e CBS pela data da operação. No Simples Nacional, o padrão é manter esses impostos dentro do DAS, com opção para informar a escolha de pagar por fora.',
+      },
+      {
+        title: 'Notas de crédito e débito de mercadorias',
+        category: 'recurso',
+        description: 'A partir de uma nota autorizada, registre descontos, recusa total ou parcial de mercadoria e multa ou juros. Os ajustes preservam o vínculo com a nota original; estoque físico e financeiro continuam sob seu controle.',
+      },
+      {
+        title: 'Conferência mensal de IBS e CBS com gráficos',
+        category: 'recurso',
+        description: 'A Apuração assistida reúne as notas de mercadorias por mês e emitente, com gráficos de CBS e IBS e evolução dos últimos seis meses. Compras aparecem como créditos potenciais a apropriar, separados das pendências de conferência.',
+      },
+    ],
+  },
+  {
     version: '1.45.12',
     date: '14 de dezembro de 2026',
     type: 'patch',

@@ -73,6 +73,8 @@ describe("histórico mensal da conferência fiscal", () => {
         .toBe(true)
     );
     expect(state.rpc).toHaveBeenCalledTimes(2);
+    // Supabase.rpc usa this.rest; a chamada deve preservar o cliente.
+    expect(state.rpc.mock.contexts.every((client) => client?.rpc === state.rpc)).toBe(true);
     expect(state.rpc).toHaveBeenCalledWith("fiscal_goods_assessment", {
       p_month: "2026-11-01",
       p_environment: 2,

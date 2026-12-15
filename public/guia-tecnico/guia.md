@@ -81,7 +81,7 @@ O sistema acompanha esse ciclo inteiro. Não é um "app de ordem de serviço" is
 
 - Financeiro. Entradas e saídas, contas a pagar e a receber, e o resultado do mês.
 
-- Nota fiscal. Se a empresa contratou o módulo de emissão, a NFS-e sai de dentro do sistema.
+- Nota fiscal. Se a empresa contratou o módulo de emissão, pode emitir notas de serviço e acessar as funções de mercadorias disponíveis, incluindo a conferência mensal de IBS e CBS.
 
 #### Regras que o sistema aplica
 
@@ -116,7 +116,7 @@ No computador, o menu fica na barra lateral esquerda, na ordem abaixo. Itens com
 | Financeiro › Visão Geral | /financeiro/relatorio | Resumo financeiro e resultado do período. | Não, exceto no plano Exceção |
 | Financeiro › Movimentações Financeiras | /financeiro/movimentacoes | Lançamentos de entrada e saída, contas, cartões e categorias. | Não |
 | Financeiro › Contas a Pagar/Receber | /financeiro/contas | Contas em aberto, vencidas e a vencer. | Não, exceto no plano Exceção |
-| Financeiro › Notas Fiscais | /notas-fiscais | Emissão e consulta de NFS-e. | Sim: Emissão de Notas Fiscais |
+| Financeiro › Notas Fiscais | /notas-fiscais | Emissão e consulta de notas fiscais, ajustes de mercadorias e apuração assistida de IBS/CBS. | Sim: Emissão de Notas Fiscais |
 
 [Print da tela: Menu lateral escuro da Dominex com os itens Dashboard (ativo, com barra verde embaixo), Agenda, Operacional com seta, Área do Técnico™, Orçamentos, Gestão com seta, CRM e Financeiro com seta.]
 
@@ -7415,7 +7415,7 @@ Impostos, subaba Empresa: regime tributário, apuração no Simples e inscriçõ
 
 #### Subaba NFS-e · IBS/CBS
 
-Use esta subaba quando o contador orientar a ativação da Reforma Tributária na NFS-e. Ela reúne o indicador da operação, CST, classificação tributária e os indicadores de consumidor final e destinatário. Não ative ou invente códigos por conta própria: esses valores afetam o documento enviado ao governo.
+Use esta subaba para informar a classificação da operação conforme orientação do contador: indicador da operação, CST e classificação tributária, além dos indicadores de consumidor final e destinatário. Não há chave para ativar IBS e CBS. Enquanto a operação não exigir esses dados, os três códigos podem ficar vazios; ao preencher um, complete os três. O Emissor Nacional calcula os valores da nota de serviço. A competência da NFS-e define a vigência das regras; não invente códigos por conta própria.
 
 [Print da tela: Seção Impostos com a subaba NFS-e IBS/CBS aberta e os campos da Reforma Tributária]
 
@@ -7795,6 +7795,36 @@ Relatório/Estoque Fiscal: posição, movimentações e conciliação ficam fora
 
 **P:** Como vejo as notas que meus fornecedores emitiram pra minha empresa?
 **R:** Na aba Notas recebidas, aqui em Notas Fiscais. Precisa ter certificado digital A1 configurado e ligar o recebimento automático, separado para NF-e (produto) e NFS-e (serviço).
+
+### 14. Reforma Tributária de 2027 e o Simples Nacional
+
+Para notas de mercadorias, IBS e CBS seguem a data da operação. Ajustes vinculados a uma nota anterior conservam a vigência da origem nos casos permitidos. Na NFS-e, a classificação do serviço é enviada ao Emissor Nacional, que calcula os valores.
+
+Sem uma opção formal da empresa, o Simples Nacional mantém IBS e CBS dentro do DAS. A opção de pagar por fora exige que a empresa já tenha feito essa escolha no Portal do Simples Nacional. Informe o início e, se houver, a saída na virada do semestre; essa configuração não faz a opção junto ao governo.
+
+Em janeiro de 2027, quem tem acesso a Notas Fiscais pode responder à pergunta sobre essa escolha. Não sei mantém o padrão dentro do DAS e a pergunta volta após sete dias. Peça ao contador as alíquotas efetivas e o código de atividade antes de preencher.
+
+[Print da tela: Configuração do Simples com IBS e CBS dentro do DAS como padrão e campos das alíquotas efetivas]
+
+Configuração de IBS e CBS do Simples Nacional: dentro do DAS é o padrão; pagar por fora registra a escolha já feita pela empresa.
+
+### 15. Notas de crédito e débito de mercadorias
+
+Na lista de NF-e, abra as ações de uma nota autorizada e escolha o ajuste. É possível registrar redução de peso, preço ou impureza, recusa total ou parcial da carga e multa ou juros. Em Notas recebidas, a ação de recusa parcial cria o ajuste como destinatário da compra. Preencha o motivo e confira os itens, quantidades, valores e CFOP com o contador antes de emitir.
+
+O ajuste preserva o vínculo com a nota original. Descontos e multa ou juros não movimentam estoque. Recusas afetam somente o estoque fiscal dos materiais vinculados, com estorno se a nota for cancelada. Estoque físico e financeiro continuam manuais. Nota de perda de estoque e os eventos futuros da reforma não fazem parte desta entrega.
+
+### 16. Apuração assistida de IBS e CBS
+
+Abra Apuração assistida em Notas Fiscais. Escolha o emitente, o mês e o ambiente. O resumo separa os débitos declarados, as reduções, os créditos potenciais de compras e as notas que precisam de conferência.
+
+O anel de CBS e a barra de IBS comparam débitos e créditos potenciais. Os gráficos abaixo mostram os últimos seis meses; clique em um mês para consultar seus valores. Mês indisponível não é tratado como zero. Nas abas, confira as notas emitidas, recebidas e as pendências.
+
+Esta tela é uma conferência das notas de mercadorias autorizadas. Crédito potencial de compra ainda depende de apropriação e validação; não é saldo disponível. Saldos anteriores, pagamentos e eventos de apropriação não entram na conta. A apuração oficial é feita pela Receita Federal e pelo Comitê Gestor.
+
+Se faltar XML completo, total oficial ou classificação reconhecida, a nota fica em pendência e não entra nos valores. Consulte a situação da nota para recuperar os dados oficiais das emissões antigas.
+
+Para o contador revisar as regras e os fluxos, abra /ESTRUTURAFISCAL após entrar com um usuário que tenha acesso a Notas Fiscais. Essa página não aparece no menu. As dúvidas contábeis permanecem indicadas para validação.
 
 Palavras que o cliente usa pra isso: nota fiscal, nota de serviço, NFS-e, emitir nota, notinha, DANFSE, PDF da nota, XML, chave de acesso, protocolo, ISS, alíquota, retenção, tomador, prestador, certificado digital, A1, inscrição municipal, Simples Nacional, cancelar nota, carta de correção, nota automática, nota recebida, nota do fornecedor, manifestar nota
 

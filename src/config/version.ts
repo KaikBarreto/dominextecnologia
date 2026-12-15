@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.45.12";
+export const APP_VERSION = "1.46.0";
 
 export const VERSION_NOTES =
-  "Notas fiscais de produto preparadas em versões anteriores agora também podem continuar com segurança, preservando a mesma numeração, chave e dados da emissão.";
+  "Preparação para a Reforma Tributária de 2027, notas de crédito e débito de mercadorias e conferência mensal de IBS/CBS com gráficos.";

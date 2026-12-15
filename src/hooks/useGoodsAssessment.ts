@@ -18,17 +18,7 @@ function assessmentQuery(
     enabled: enabled && access.allowed && !!issuer &&
       /^\d{4}-(0[1-9]|1[0-2])$/.test(month),
     queryFn: async () => {
-      const rpc = supabase.rpc as unknown as (
-        name: string,
-        args: {
-          p_month: string;
-          p_environment: number;
-          p_fiscal_config_id: string;
-        },
-      ) => Promise<
-        { data: { groups: GoodsAssessmentGroup[] } | null; error: unknown }
-      >;
-      const { data, error } = await rpc("fiscal_goods_assessment", {
+      const { data, error } = await supabase.rpc("fiscal_goods_assessment", {
         p_month: month + "-01",
         p_environment: environment,
         p_fiscal_config_id: issuer!,
@@ -38,7 +28,7 @@ function assessmentQuery(
           "Não foi possível consultar a apuração. Tente novamente.",
         );
       }
-      return (data?.groups || []) as GoodsAssessmentGroup[];
+      return ((data as { groups?: GoodsAssessmentGroup[] } | null)?.groups || []);
     },
     staleTime: 60_000,
     retry: false as const,

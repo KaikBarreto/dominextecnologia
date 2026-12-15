@@ -1851,122 +1851,186 @@ export type Database = {
       }
       company_fiscal_settings: {
         Row: {
-          ibscbs_regime_regular_inicio: string | null
-          ibscbs_regime_regular_renuncia: string | null
-          ibscbs_regime_regular_resposta: string | null
-          ibscbs_regime_regular_respondido_em: string | null
+          apelido: string | null
+          ativo: boolean
+          bairro: string | null
           cativ_sn: string | null
-          simples_cbs_percentual: number | null
-          simples_ibs_percentual: number | null
+          cep: string | null
           certificado_algoritmo: string | null
           certificado_dek_envelopada: string | null
           certificado_nonce: string | null
           certificado_ref: string | null
           certificado_senha_cifrada: string | null
           certificate_expires_at: string | null
+          cidade: string | null
+          cnpj: string | null
           codigo_nbs_default: string | null
           codigo_servico_default: string | null
           company_id: string
+          complemento: string | null
           created_at: string | null
           dfe_nfe_ativado_em: string | null
           dfe_nfe_ativo: boolean
           dfe_nfse_ativado_em: string | null
           dfe_nfse_ativo: boolean
+          email: string | null
           fiscal_ambiente: string
           fisqal_certificate_id: string | null
           fisqal_company_id: string | null
+          ibscbs_regime_regular_inicio: string | null
+          ibscbs_regime_regular_renuncia: string | null
+          ibscbs_regime_regular_respondido_em: string | null
+          ibscbs_regime_regular_resposta: string | null
           id: string
           inscricao_estadual: string | null
           inscricao_municipal: string | null
+          is_default: boolean
           iss_aliquota: number | null
           item_lc116: string | null
+          logradouro: string | null
           municipio_ibge: string | null
+          nfse_ibscbs_ativo: boolean
+          nfse_ibscbs_cclasstrib: string | null
+          nfse_ibscbs_cindop: string | null
+          nfse_ibscbs_cst: string | null
+          nfse_ibscbs_inddest: string
+          nfse_ibscbs_indfinal: string
+          nome_fantasia: string | null
+          numero: string | null
           percentual_trib_sn: number | null
           pode_emitir: boolean
           provedor: string
+          razao_social: string | null
           reg_ap_trib_sn: string
           regime_tributario: string | null
           serie_dps: string | null
+          simples_cbs_percentual: number | null
+          simples_ibs_percentual: number | null
+          telefone: string | null
+          uf: string | null
           ultimo_numero_dps: number
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
-          ibscbs_regime_regular_inicio?: string | null
-          ibscbs_regime_regular_renuncia?: string | null
-          ibscbs_regime_regular_resposta?: string | null
-          ibscbs_regime_regular_respondido_em?: string | null
+          apelido?: string | null
+          ativo?: boolean
+          bairro?: string | null
           cativ_sn?: string | null
-          simples_cbs_percentual?: number | null
-          simples_ibs_percentual?: number | null
+          cep?: string | null
           certificado_algoritmo?: string | null
           certificado_dek_envelopada?: string | null
           certificado_nonce?: string | null
           certificado_ref?: string | null
           certificado_senha_cifrada?: string | null
           certificate_expires_at?: string | null
+          cidade?: string | null
+          cnpj?: string | null
           codigo_nbs_default?: string | null
           codigo_servico_default?: string | null
           company_id: string
+          complemento?: string | null
           created_at?: string | null
           dfe_nfe_ativado_em?: string | null
           dfe_nfe_ativo?: boolean
           dfe_nfse_ativado_em?: string | null
           dfe_nfse_ativo?: boolean
+          email?: string | null
           fiscal_ambiente?: string
           fisqal_certificate_id?: string | null
           fisqal_company_id?: string | null
+          ibscbs_regime_regular_inicio?: string | null
+          ibscbs_regime_regular_renuncia?: string | null
+          ibscbs_regime_regular_respondido_em?: string | null
+          ibscbs_regime_regular_resposta?: string | null
           id?: string
           inscricao_estadual?: string | null
           inscricao_municipal?: string | null
+          is_default?: boolean
           iss_aliquota?: number | null
           item_lc116?: string | null
+          logradouro?: string | null
           municipio_ibge?: string | null
+          nfse_ibscbs_ativo?: boolean
+          nfse_ibscbs_cclasstrib?: string | null
+          nfse_ibscbs_cindop?: string | null
+          nfse_ibscbs_cst?: string | null
+          nfse_ibscbs_inddest?: string
+          nfse_ibscbs_indfinal?: string
+          nome_fantasia?: string | null
+          numero?: string | null
           percentual_trib_sn?: number | null
           pode_emitir?: boolean
           provedor?: string
+          razao_social?: string | null
           reg_ap_trib_sn?: string
           regime_tributario?: string | null
           serie_dps?: string | null
+          simples_cbs_percentual?: number | null
+          simples_ibs_percentual?: number | null
+          telefone?: string | null
+          uf?: string | null
           ultimo_numero_dps?: number
           updated_at?: string | null
         }
         Update: {
-          ibscbs_regime_regular_inicio?: string | null
-          ibscbs_regime_regular_renuncia?: string | null
-          ibscbs_regime_regular_resposta?: string | null
-          ibscbs_regime_regular_respondido_em?: string | null
+          apelido?: string | null
+          ativo?: boolean
+          bairro?: string | null
           cativ_sn?: string | null
-          simples_cbs_percentual?: number | null
-          simples_ibs_percentual?: number | null
+          cep?: string | null
           certificado_algoritmo?: string | null
           certificado_dek_envelopada?: string | null
           certificado_nonce?: string | null
           certificado_ref?: string | null
           certificado_senha_cifrada?: string | null
           certificate_expires_at?: string | null
+          cidade?: string | null
+          cnpj?: string | null
           codigo_nbs_default?: string | null
           codigo_servico_default?: string | null
           company_id?: string
+          complemento?: string | null
           created_at?: string | null
           dfe_nfe_ativado_em?: string | null
           dfe_nfe_ativo?: boolean
           dfe_nfse_ativado_em?: string | null
           dfe_nfse_ativo?: boolean
+          email?: string | null
           fiscal_ambiente?: string
           fisqal_certificate_id?: string | null
           fisqal_company_id?: string | null
+          ibscbs_regime_regular_inicio?: string | null
+          ibscbs_regime_regular_renuncia?: string | null
+          ibscbs_regime_regular_respondido_em?: string | null
+          ibscbs_regime_regular_resposta?: string | null
           id?: string
           inscricao_estadual?: string | null
           inscricao_municipal?: string | null
+          is_default?: boolean
           iss_aliquota?: number | null
           item_lc116?: string | null
+          logradouro?: string | null
           municipio_ibge?: string | null
+          nfse_ibscbs_ativo?: boolean
+          nfse_ibscbs_cclasstrib?: string | null
+          nfse_ibscbs_cindop?: string | null
+          nfse_ibscbs_cst?: string | null
+          nfse_ibscbs_inddest?: string
+          nfse_ibscbs_indfinal?: string
+          nome_fantasia?: string | null
+          numero?: string | null
           percentual_trib_sn?: number | null
           pode_emitir?: boolean
           provedor?: string
+          razao_social?: string | null
           reg_ap_trib_sn?: string
           regime_tributario?: string | null
           serie_dps?: string | null
+          simples_cbs_percentual?: number | null
+          simples_ibs_percentual?: number | null
+          telefone?: string | null
+          uf?: string | null
           ultimo_numero_dps?: number
           updated_at?: string | null
         }
@@ -1974,7 +2038,7 @@ export type Database = {
           {
             foreignKeyName: "company_fiscal_settings_company_id_fkey"
             columns: ["company_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "companies"
             referencedColumns: ["id"]
           },
@@ -9983,8 +10047,13 @@ export type Database = {
           cancelled_at: string | null
           company_id: string
           created_at: string
+          created_by: string | null
+          customer_id: string | null
           danfce_pdf_path: string | null
+          draft_payload: NonNullable<Json>
           environment: number
+          fiscal_config_id: string | null
+          ibscbs_facts: Json | null
           id: string
           last_error_code: string | null
           last_error_message: string | null
@@ -9993,25 +10062,34 @@ export type Database = {
           official_checked_at: string | null
           official_status: string | null
           operation_id: string
-          order_id: string
+          order_id: string | null
           processed_xml_path: string | null
           protocol: string | null
           series: number
           signed_xml_path: string | null
           snapshot: Json | null
           snapshot_hash: string | null
+          source_id: string | null
+          source_type: string
           status: string
+          stock_id: string | null
           uf: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           access_key?: string | null
           authorized_at?: string | null
           cancelled_at?: string | null
           company_id: string
           created_at?: string
+          created_by?: string | null
+          customer_id?: string | null
           danfce_pdf_path?: string | null
+          draft_payload?: NonNullable<Json>
           environment?: number
+          fiscal_config_id?: string | null
+          ibscbs_facts?: Json | null
           id?: string
           last_error_code?: string | null
           last_error_message?: string | null
@@ -10020,14 +10098,17 @@ export type Database = {
           official_checked_at?: string | null
           official_status?: string | null
           operation_id?: string
-          order_id: string
+          order_id?: string | null
           processed_xml_path?: string | null
           protocol?: string | null
           series: number
           signed_xml_path?: string | null
           snapshot?: Json | null
           snapshot_hash?: string | null
+          source_id?: string | null
+          source_type?: string
           status?: string
+          stock_id?: string | null
           uf: string
           updated_at?: string
         }
@@ -10037,8 +10118,13 @@ export type Database = {
           cancelled_at?: string | null
           company_id?: string
           created_at?: string
+          created_by?: string | null
+          customer_id?: string | null
           danfce_pdf_path?: string | null
+          draft_payload?: NonNullable<Json>
           environment?: number
+          fiscal_config_id?: string | null
+          ibscbs_facts?: Json | null
           id?: string
           last_error_code?: string | null
           last_error_message?: string | null
@@ -10047,14 +10133,17 @@ export type Database = {
           official_checked_at?: string | null
           official_status?: string | null
           operation_id?: string
-          order_id?: string
+          order_id?: string | null
           processed_xml_path?: string | null
           protocol?: string | null
           series?: number
           signed_xml_path?: string | null
           snapshot?: Json | null
           snapshot_hash?: string | null
+          source_id?: string | null
+          source_type?: string
           status?: string
+          stock_id?: string | null
           uf?: string
           updated_at?: string
         }
@@ -10067,10 +10156,179 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "nfce_documents_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nfce_documents_fiscal_config_id_fkey"
+            columns: ["fiscal_config_id"]
+            isOneToOne: false
+            referencedRelation: "company_fiscal_settings"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "nfce_documents_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "pdv_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nfce_documents_stock_id_fkey"
+            columns: ["stock_id"]
+            isOneToOne: false
+            referencedRelation: "stocks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nfe_documents: {
+        Row: {
+          access_key: string | null
+          authorized_at: string | null
+          cancelled_at: string | null
+          company_id: string
+          created_at: string
+          created_by: string | null
+          customer_id: string | null
+          danfe_pdf_path: string | null
+          direction: string
+          draft_payload: NonNullable<Json>
+          environment: number
+          fiscal_config_id: string | null
+          ibscbs_facts: Json | null
+          id: string
+          last_error_code: string | null
+          last_error_message: string | null
+          next_action: string | null
+          number: number | null
+          official_checked_at: string | null
+          official_status: string | null
+          operation_id: string
+          processed_xml_path: string | null
+          protocol: string | null
+          series: number | null
+          signed_xml_path: string | null
+          snapshot: Json | null
+          snapshot_hash: string | null
+          source_id: string | null
+          source_type: string
+          status: string
+          stock_id: string | null
+          supplier_id: string | null
+          uf: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_key?: string | null
+          authorized_at?: string | null
+          cancelled_at?: string | null
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string | null
+          danfe_pdf_path?: string | null
+          direction: string
+          draft_payload?: NonNullable<Json>
+          environment?: number
+          fiscal_config_id?: string | null
+          ibscbs_facts?: Json | null
+          id?: string
+          last_error_code?: string | null
+          last_error_message?: string | null
+          next_action?: string | null
+          number?: number | null
+          official_checked_at?: string | null
+          official_status?: string | null
+          operation_id?: string
+          processed_xml_path?: string | null
+          protocol?: string | null
+          series?: number | null
+          signed_xml_path?: string | null
+          snapshot?: Json | null
+          snapshot_hash?: string | null
+          source_id?: string | null
+          source_type?: string
+          status?: string
+          stock_id?: string | null
+          supplier_id?: string | null
+          uf?: string | null
+          updated_at?: string
+        }
+        Update: {
+          access_key?: string | null
+          authorized_at?: string | null
+          cancelled_at?: string | null
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string | null
+          danfe_pdf_path?: string | null
+          direction?: string
+          draft_payload?: NonNullable<Json>
+          environment?: number
+          fiscal_config_id?: string | null
+          ibscbs_facts?: Json | null
+          id?: string
+          last_error_code?: string | null
+          last_error_message?: string | null
+          next_action?: string | null
+          number?: number | null
+          official_checked_at?: string | null
+          official_status?: string | null
+          operation_id?: string
+          processed_xml_path?: string | null
+          protocol?: string | null
+          series?: number | null
+          signed_xml_path?: string | null
+          snapshot?: Json | null
+          snapshot_hash?: string | null
+          source_id?: string | null
+          source_type?: string
+          status?: string
+          stock_id?: string | null
+          supplier_id?: string | null
+          uf?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nfe_documents_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nfe_documents_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nfe_documents_fiscal_config_id_fkey"
+            columns: ["fiscal_config_id"]
+            isOneToOne: false
+            referencedRelation: "company_fiscal_settings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nfe_documents_stock_id_fkey"
+            columns: ["stock_id"]
+            isOneToOne: false
+            referencedRelation: "stocks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nfe_documents_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
             referencedColumns: ["id"]
           },
         ]
@@ -19194,6 +19452,15 @@ export type Database = {
         Args: { p_form_id: string; p_form: Json; p_questions: Json; p_expected_updated_at?: string | null }
         Returns: Json
       }
+      fiscal_goods_assessment: {
+        Args: {
+          p_environment?: number
+          p_fiscal_config_id?: string
+          p_month: string
+        }
+        Returns: Json
+      }
+      fiscal_goods_rtc_xml: { Args: { p_xml: string }; Returns: Json }
       generate_service_order_from_quote_prepared: {
         Args: { p_quote_id: string; p_execution?: Json; p_show_values?: boolean }
         Returns: Database["public"]["Tables"]["service_orders"]["Row"]

@@ -325,8 +325,8 @@
     "hash_regioes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "t14-config-fiscal-ibscbs.png": {
-    "auditado_em": "2026-12-07",
-    "hash": "4dff420c08ca9c1ff7f0d8bc6cbb965b42b053e75e322c47c1f75b9471fb00b4",
+    "auditado_em": "2026-12-15",
+    "hash": "c246444b510d98579f14a57b9fcfe191d88e2fa62f14feb228568226f0dd3cb0",
     "hash_regioes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "t14-config-fiscal-numeracao.png": {
@@ -362,6 +362,11 @@
   "t14-nova-nota-stepper.png": {
     "auditado_em": "2026-12-07",
     "hash": "65bac9ecda55183c2bed3c92495ab75e76d8576967a0233d490d5e35c162a1a6",
+    "hash_regioes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "t14-reforma-simples.png": {
+    "auditado_em": "2026-12-15",
+    "hash": "78d6cf2ed650bfa3c0358ddb2661f09158b54b952d63b128c7e06322612f9170",
     "hash_regioes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "t15-funcionarios.png": {
