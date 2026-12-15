@@ -57,7 +57,8 @@ function getInitials(name?: string | null) {
 
 export function AdminTasksTab() {
   const isMobile = useIsMobile();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const senderName = profile?.full_name;
 
   // Fonte canônica dos responsáveis = usuários do admin Auctus (view
   // salespeople_basic), NÃO profiles globais (que incluem tenants clientes).
@@ -421,7 +422,7 @@ export function AdminTasksTab() {
               const leadName = task.crm_lead?.company_name || task.crm_lead?.contact_name || task.crm_lead?.title;
               // Follow-up: abre o WhatsApp com a mensagem do passo já pré-preenchida.
               // Outros tipos (ou passo fora de 1–10): abre sem texto.
-              const followupMessage = getFollowupMessage(task.type, (task as any).followup_step);
+              const followupMessage = getFollowupMessage(task.type, (task as any).followup_step, senderName);
               const whatsappLink = buildWhatsAppLink(task.crm_lead?.phone, followupMessage);
 
               // Swipe revela WhatsApp (verde) + Resolver (verde). Resolver passa

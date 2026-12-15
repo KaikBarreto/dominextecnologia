@@ -15,6 +15,7 @@ import { Briefcase, CheckCircle2, Trash2, MessageCircle, ArrowUpRight, Loader2 }
 import { format, parseISO } from 'date-fns';
 import { buildWhatsAppLink } from '@/utils/shareLinks';
 import { getFollowupMessage } from '@/utils/followupMessages';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   AdminTask,
   AdminTaskStatus,
@@ -51,6 +52,8 @@ function MetaField({ label, children }: { label: string; children: React.ReactNo
 }
 
 export function AdminTaskCardModal({ task, open, onOpenChange, onUpdate, onDelete, admins }: AdminTaskCardModalProps) {
+  // Quem envia o follow-up é quem está logado: o passo 1 se apresenta com esse nome.
+  const senderName = useAuth().profile?.full_name;
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [descDraft, setDescDraft] = useState<string | null>(null);
   const [leadDetailOpen, setLeadDetailOpen] = useState(false);
@@ -66,7 +69,7 @@ export function AdminTaskCardModal({ task, open, onOpenChange, onUpdate, onDelet
   const typeConfig = TASK_TYPE_CONFIG[task.type];
   // Follow-up: abre o WhatsApp com a mensagem do passo já pré-preenchida.
   // Outros tipos (ou passo fora de 1–10): abre sem texto.
-  const followupMessage = getFollowupMessage(task.type, (task as any).followup_step);
+  const followupMessage = getFollowupMessage(task.type, (task as any).followup_step, senderName);
   const whatsappLink = buildWhatsAppLink(task.crm_lead?.phone, followupMessage);
 
   return (

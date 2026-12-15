@@ -12,6 +12,7 @@ import { Building2, Check, CalendarClock } from 'lucide-react';
 import { format, parseISO, isBefore, startOfDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { getFollowupMessage } from '@/utils/followupMessages';
+import { useAuth } from '@/contexts/AuthContext';
 import { WhatsAppButton } from '@/components/admin/shared/WhatsAppButton';
 
 interface TaskCardProps {
@@ -25,6 +26,7 @@ interface TaskCardProps {
 }
 
 export function TaskCard({ task, isDragging, onClick, onQuickResolve, assignee }: TaskCardProps) {
+  const senderName = useAuth().profile?.full_name;
   const typeConfig = TASK_TYPE_CONFIG[task.type];
   const priorityConfig = TASK_PRIORITY_CONFIG[task.priority];
   const isFollowup = task.type === 'follow-up';
@@ -38,7 +40,7 @@ export function TaskCard({ task, isDragging, onClick, onQuickResolve, assignee }
   const leadName = task.crm_lead?.company_name || task.crm_lead?.contact_name || task.crm_lead?.title;
   // Follow-up: abre o WhatsApp com a mensagem do passo já pré-preenchida.
   // Outros tipos (ou passo fora de 1–10): abre sem texto.
-  const followupMessage = getFollowupMessage(task.type, (task as any).followup_step);
+  const followupMessage = getFollowupMessage(task.type, (task as any).followup_step, senderName);
   // O botão de WhatsApp aparece sempre que a tarefa tem lead vinculado — mesmo
   // sem telefone (fica disabled com tooltip). Sem lead, não há quem chamar.
   const hasLead = !!task.crm_lead;

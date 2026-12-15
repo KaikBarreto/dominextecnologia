@@ -9,6 +9,7 @@ import { DatedTaskAgenda } from '@/components/tasks/DatedTaskAgenda';
 import { SalespersonAvatar } from '@/components/admin/salesperson/SalespersonAvatar';
 import { buildWhatsAppLink } from '@/utils/shareLinks';
 import { getFollowupMessage } from '@/utils/followupMessages';
+import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import {
   TASK_PRIORITY_CONFIG,
@@ -97,7 +98,8 @@ function AdminTaskHover({ task, adminByUserId, onResolve, children }: { task: Ad
   const resolved = task.status === 'resolvido';
   const overdue = isTaskOverdue(task);
   const leadName = task.crm_lead?.company_name || task.crm_lead?.contact_name || task.crm_lead?.title;
-  const whatsappLink = buildWhatsAppLink(task.crm_lead?.phone, getFollowupMessage(task.type, task.followup_step));
+  const senderName = useAuth().profile?.full_name;
+  const whatsappLink = buildWhatsAppLink(task.crm_lead?.phone, getFollowupMessage(task.type, task.followup_step, senderName));
   return (
     <HoverCard openDelay={200} closeDelay={150}>
       <HoverCardTrigger asChild><div>{children}</div></HoverCardTrigger>
