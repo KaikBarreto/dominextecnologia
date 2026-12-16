@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "framer-
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Pause, Play, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PROPOSAL_REVIEWS, PROPOSAL_REVIEWS_URL, type ProposalReview } from "@/lib/proposal/reviews";
+import { useProposalTabActive } from "./ProposalTabContent";
 import googleLogo from "@/assets/proposta-google-logo.svg";
 
 function ReviewText({ text, highlights }: { text: string; highlights: readonly string[] }) {
@@ -23,15 +24,16 @@ function ReviewText({ text, highlights }: { text: string; highlights: readonly s
 function ReviewContent({ review, text, isExcerpt, onHeight }: { review: ProposalReview; text: string; isExcerpt: boolean; onHeight: (height: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const isPresent = useIsPresent();
+  const tabActive = useProposalTabActive();
   useLayoutEffect(() => {
     const element = ref.current;
-    if (!element || !isPresent || typeof ResizeObserver === "undefined") return;
+    if (!element || !isPresent || !tabActive || typeof ResizeObserver === "undefined") return;
     const update = () => onHeight(element.getBoundingClientRect().height);
     update();
     const observer = new ResizeObserver(update);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [isPresent, text, onHeight]);
+  }, [isPresent, text, onHeight, tabActive]);
   return <div ref={ref}>
     <div className="dp-review-author">
       <img src={review.photo} alt="" width={36} height={36} />
@@ -45,6 +47,7 @@ function ReviewContent({ review, text, isExcerpt, onHeight }: { review: Proposal
 }
 
 export function ProposalReviews() {
+  const tabActive = useProposalTabActive();
   const [expanded, setExpanded] = useState(true);
   const [index, setIndex] = useState(0);
   const [readingFull, setReadingFull] = useState(false);
@@ -59,8 +62,14 @@ export function ProposalReviews() {
   const review = PROPOSAL_REVIEWS[index];
   const hasLongText = review.text.length > 700;
   const text = hasLongText && !readingFull ? review.excerpt : review.text;
-  const autoPaused = !expanded || readingFull || paused || hovered || focused || reducedMotion || pageHidden;
+  const autoPaused = !tabActive || !expanded || readingFull || paused || hovered || focused || reducedMotion || pageHidden;
   const duration = Math.max(5000, Math.min(25000, 1000 + text.trim().split(/\s+/u).length * 250));
+
+  useEffect(() => {
+    if (tabActive) return;
+    setHovered(false);
+    setFocused(false);
+  }, [tabActive]);
 
   useEffect(() => {
     const update = () => setPageHidden(document.hidden);

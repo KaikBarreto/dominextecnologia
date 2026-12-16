@@ -233,13 +233,14 @@ describe("ProposalSimulator", () => {
     });
     revealInstallments();
     revealMonthlyPlan();
-    expect(screen.getByText("40% de desconto")).toBeInTheDocument();
-    expect(screen.getByText("R$ 2.004,00").tagName).toBe("S");
+    expect(screen.getByText("R$ 2.364,00").tagName).toBe("S");
     expect(screen.getByText("R$ 1.202,40")).toBeInTheDocument();
+    expect(screen.getByText("R$ 1.161,60")).toBeInTheDocument();
     expect(screen.getByText("R$ 167,00")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Bianual" }));
-    expect(screen.getByText("25% de desconto")).toBeInTheDocument();
+    expect(screen.getByText("R$ 4.728,00").tagName).toBe("S");
     expect(screen.getByText("R$ 3.006,00")).toBeInTheDocument();
+    expect(screen.getByText("R$ 1.722,00")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Plano anual" }));
     expect(screen.getByText("R$ 1.202,40")).toBeInTheDocument();
   });
@@ -267,9 +268,9 @@ describe("ProposalSimulator", () => {
     expect(
       screen.getByRole("button", { name: "Aumentar usuários" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("R$ 1.891,20")).toBeInTheDocument();
+    expect(within(screen.getByRole("tabpanel")).getByText("R$ 1.891,20")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cobranças" }));
-    expect(screen.getByText("R$ 3.331,20")).toBeInTheDocument();
+    expect(within(screen.getByRole("tabpanel")).getByText("R$ 3.331,20")).toBeInTheDocument();
   });
   it("abre a prévia e impede minuta anual no bianual", () => {
     renderProposal("/proposta?c=Cliente&periodo=bianual");

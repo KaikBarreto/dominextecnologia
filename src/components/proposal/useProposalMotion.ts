@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import "./motion.css";
 
 /** Motion stays local to the proposal; form state and sticky positioning stay intact. */
 export function useProposalMotion(activeTab: string) {
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const panel = root?.querySelector<HTMLElement>('[role="tabpanel"][data-state="active"]');
     if (!root || !panel) return;
 
@@ -13,11 +13,18 @@ export function useProposalMotion(activeTab: string) {
     let stop = () => {};
     const configure = () => {
       stop();
-      if (preference.matches || !("IntersectionObserver" in window)) return;
+      if (preference.matches || !("IntersectionObserver" in window)) {
+        panel.querySelectorAll<HTMLElement>('[data-proposal-entered="pending"]').forEach(target => {
+          target.dataset.proposalEntered = "settled";
+        });
+        return;
+      }
+      let stopped = false;
 
       const targets = new Set<HTMLElement>();
       const itemSelector = "[data-proposal-reveal], [data-proposal-stagger] > *";
       const observer = new IntersectionObserver(entries => {
+        if (stopped) return;
         const groups = new Map<Element, number>();
         const counts = new Map<Element, number>();
         entries.forEach(entry => {
@@ -39,6 +46,7 @@ export function useProposalMotion(activeTab: string) {
       }, { threshold: 0, rootMargin: "0px 0px -24px 0px" });
 
       const register = () => {
+        if (stopped) return;
         const candidates = [...panel.querySelectorAll<HTMLElement>(itemSelector)];
         // Animate leaves only, so a price or benefit never moves with an animated parent.
         const leaves = new Set(candidates.filter(target => !target.querySelector(itemSelector)));
@@ -57,7 +65,7 @@ export function useProposalMotion(activeTab: string) {
           targets.add(target);
           if (leaves.has(target)) {
             target.dataset.proposalMotionItem = "";
-            target.dataset.proposalEntered = "pending";
+            target.dataset.proposalEntered ??= "pending";
           }
           observer.observe(target);
         });
@@ -82,14 +90,15 @@ export function useProposalMotion(activeTab: string) {
       document.addEventListener("visibilitychange", updateVisibility);
       panel.addEventListener("focusin", settleFocusedItem);
       stop = () => {
+        stopped = true;
         observer.disconnect();
         mutations.disconnect();
         document.removeEventListener("visibilitychange", updateVisibility);
         panel.removeEventListener("focusin", settleFocusedItem);
         delete root.dataset.proposalPaused;
         targets.forEach(target => {
-          delete target.dataset.proposalMotionItem;
-          delete target.dataset.proposalEntered;
+          // Seen items stay visible on return; unseen items can still reveal on scroll.
+          if (target.dataset.proposalEntered === "true") target.dataset.proposalEntered = "settled";
           delete target.dataset.proposalVisible;
           target.style.removeProperty("--proposal-reveal-delay");
         });

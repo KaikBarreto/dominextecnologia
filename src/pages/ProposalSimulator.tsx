@@ -1,3 +1,4 @@
+import { ProposalTabContent } from "@/components/proposal/ProposalTabContent";
 import { useProposalMotion } from "@/components/proposal/useProposalMotion";
 import { ConsultancyOfferCountdown } from "@/components/proposal/ConsultancyOfferCountdown";
 import { ProposalConsultancy, ProposalFaq, ProposalPackageContents, ProposalReferenceTotal } from "@/components/proposal/ProposalOfferSections";
@@ -78,7 +79,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ResponsiveModal } from "@/components/ui/ResponsiveModal";
 import {
@@ -465,6 +466,7 @@ export default function ProposalSimulator() {
 
   const demoTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [moduleDemo, setModuleDemo] = useState<ProposalSummaryItem | null>(null);
+  useEffect(() => { setModuleDemo(null); }, [activeTab]);
 
   const unitViews = useMemo(
     () =>
@@ -1147,12 +1149,12 @@ export default function ProposalSimulator() {
             <TabsTrigger variant="underline" value="structure"><Network aria-hidden="true" />Organograma</TabsTrigger>
             <TabsTrigger variant="underline" value="pricing"><Table2 aria-hidden="true" />Tabela</TabsTrigger>
           </TabsList>
-          <TabsContent value="referral" className="mt-0">
+          <ProposalTabContent activeTab={activeTab} value="referral" className="mt-0">
             <ProposalReferral key={billingPeriod} totals={totals} billingPeriod={billingPeriod}
               units={unitViews.map(view => ({ id: view.unit.id, nome: view.unit.name, planLabel: view.name, users: view.users }))}
               pricesHidden={pricesHidden} isLoading={isLoading} onBack={() => setActiveTab("proposal")} />
-          </TabsContent>
-          <TabsContent value="proposal" className="mt-0">
+          </ProposalTabContent>
+          <ProposalTabContent activeTab={activeTab} value="proposal" className="mt-0">
             <div className="dp-builder-grid">
               <div className="dp-builder-column">
                 <section
@@ -1285,8 +1287,8 @@ export default function ProposalSimulator() {
                 </div>
               </aside>
             </div>
-          </TabsContent>
-          <TabsContent value="structure" className="mt-0">
+          </ProposalTabContent>
+          <ProposalTabContent activeTab={activeTab} value="structure" className="mt-0">
             <section data-proposal-stagger className="dp-organogram">
               <header data-proposal-stagger>
                 <Network />
@@ -1349,8 +1351,8 @@ export default function ProposalSimulator() {
                 </details>
               </footer>
             </section>
-          </TabsContent>
-          <TabsContent value="pricing" className="mt-0">
+          </ProposalTabContent>
+          <ProposalTabContent activeTab={activeTab} value="pricing" className="mt-0">
             <section data-proposal-stagger className="dp-catalog" aria-label="Tabela de preços">
               <header data-proposal-stagger>
                 <h1>Tabela de preços</h1>
@@ -1401,19 +1403,19 @@ export default function ProposalSimulator() {
                 );
               })}
             </section>
-          </TabsContent>
-          <TabsContent value="gift" className="mt-0"><ProposalConsultancy brand="Dominex" sector={businessCore === "retail" ? "das lojas" : "das empresas de serviços"} {...REVALOR_BENEFIT} onBack={() => setActiveTab("proposal")} /></TabsContent>
-          <TabsContent value="faq" className="mt-0"><ProposalFaq items={OFFER_FAQ} guaranteeTitle={PROPOSAL_GUARANTEE.title} guaranteeDescription={PROPOSAL_GUARANTEE.description} seal={guaranteeSeal} onBack={() => setActiveTab("proposal")} /></TabsContent>
-          <TabsContent value="value" className="mt-0">
+          </ProposalTabContent>
+          <ProposalTabContent activeTab={activeTab} value="gift" className="mt-0"><ProposalConsultancy brand="Dominex" sector={businessCore === "retail" ? "das lojas" : "das empresas de serviços"} {...REVALOR_BENEFIT} onBack={() => setActiveTab("proposal")} /></ProposalTabContent>
+          <ProposalTabContent activeTab={activeTab} value="faq" className="mt-0"><ProposalFaq items={OFFER_FAQ} guaranteeTitle={PROPOSAL_GUARANTEE.title} guaranteeDescription={PROPOSAL_GUARANTEE.description} seal={guaranteeSeal} onBack={() => setActiveTab("proposal")} /></ProposalTabContent>
+          <ProposalTabContent activeTab={activeTab} value="value" className="mt-0">
             <div className="offer-value-layout">
-              <ProposalPackageContents company={clientName} items={packageItems} benefits={OFFER_BENEFITS.map(benefit => benefit.icon === "sector" ? {...benefit, title: businessCore === "retail" ? "Desenvolvido para a gestão de lojas e vendas" : "Desenvolvido para empresas de serviços e equipes em campo"} : benefit)} users={unitViews.reduce((sum, view) => sum + view.users, 0)} unitCount={unitViews.length} loading={isLoading} onGift={() => setActiveTab("gift")} giftReferencePrice={REVALOR_BENEFIT.referencePrice} pricesHidden={pricesHidden} onboardingBenefit={PROPOSAL_ONBOARDING_BENEFIT} />
+              <ProposalPackageContents company={clientName} items={packageItems} benefits={OFFER_BENEFITS.map(benefit => benefit.icon === "sector" ? {...benefit, title: businessCore === "retail" ? "Desenvolvido para a gestão de lojas e vendas" : "Desenvolvido para empresas de serviços e equipes em campo"} : benefit)} users={unitViews.reduce((sum, view) => sum + view.users, 0)} unitCount={unitViews.length} loading={isLoading} onGift={() => setActiveTab("gift")} giftReferencePrice={REVALOR_BENEFIT.referencePrice} onboardingBenefit={PROPOSAL_ONBOARDING_BENEFIT} />
               <aside data-proposal-stagger className="offer-surface offer-value-aside">
                 <p className="offer-reference-heading">Quanto este pacote poderia custar</p>
-                {!pricesHidden && <><dl data-proposal-stagger className="offer-reference-breakdown"><div><dt>Sistema · {periodLabels.name.toLocaleLowerCase("pt-BR")}</dt><dd>{money(term.full * 2)}</dd></div><div><dt>Consultoria Revalor®<small>Benefício único na contratação</small></dt><dd>+ {money(REVALOR_BENEFIT.referencePrice)}</dd></div><div className="offer-reference-service"><dt>Implantação (orientação inicial e suporte exclusivo)<small>Quanto poderia custar, caso fosse cobrado</small></dt><dd>+ de R$ 15 mil a R$ 30 mil</dd></div></dl><div className="offer-reference-total-block"><p className="offer-reference-total-label">Total do pacote</p><ProposalReferenceTotal minimum={term.full * 2 + REVALOR_BENEFIT.referencePrice + PROPOSAL_ONBOARDING_BENEFIT.referencePriceMin} maximum={term.full * 2 + REVALOR_BENEFIT.referencePrice + PROPOSAL_ONBOARDING_BENEFIT.referencePriceMax} /></div></>}
+                <dl data-proposal-stagger className="offer-reference-breakdown"><div><dt>Sistema · {periodLabels.name.toLocaleLowerCase("pt-BR")}</dt><dd>{money(term.full * 2)}</dd></div><div><dt>Consultoria Revalor®<small>Benefício único na contratação</small></dt><dd>+ {money(REVALOR_BENEFIT.referencePrice)}</dd></div><div className="offer-reference-service"><dt>Implantação (orientação inicial e suporte exclusivo)<small>Quanto poderia custar, caso fosse cobrado</small></dt><dd>+ de R$ 15 mil a R$ 30 mil</dd></div></dl><div className="offer-reference-total-block"><p className="offer-reference-total-label">Total do pacote</p><ProposalReferenceTotal minimum={term.full * 2 + REVALOR_BENEFIT.referencePrice + PROPOSAL_ONBOARDING_BENEFIT.referencePriceMin} maximum={term.full * 2 + REVALOR_BENEFIT.referencePrice + PROPOSAL_ONBOARDING_BENEFIT.referencePriceMax} /></div>
                 <button className="offer-reference-action" type="button" onClick={() => setActiveTab("proposal")}>Ver meu investimento<ArrowRight aria-hidden /></button>
               </aside>
             </div>
-          </TabsContent>
+          </ProposalTabContent>
         </Tabs>
         {moduleDemo && <ProposalModuleVideoDialog name={moduleDemo.label} presentationKey={moduleDemo.presentationKey ?? moduleDemo.videos[0]?.slug} videos={moduleDemo.videos} dark={theme === "dark"} onClose={() => { setModuleDemo(null); requestAnimationFrame(() => demoTriggerRef.current?.focus({ preventScroll: true })); }} />}
       </div>
