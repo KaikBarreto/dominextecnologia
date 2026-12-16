@@ -19,9 +19,23 @@ export function useMediaBreakpoint(breakpoint: number) {
   React.useEffect(() => {
     const mql = window.matchMedia(`(max-width: ${breakpoint - 1}px)`);
     const onChange = () => setMatches(window.innerWidth < breakpoint);
-    mql.addEventListener("change", onChange);
+
+    // Safari/iOS anterior ao 14 expõe somente a API legada de MediaQueryList.
+    // Sem este fallback, o efeito lança e derruba a árvore da página no mobile.
+    if (typeof mql.addEventListener === "function") {
+      mql.addEventListener("change", onChange);
+    } else {
+      mql.addListener(onChange);
+    }
+
     setMatches(window.innerWidth < breakpoint);
-    return () => mql.removeEventListener("change", onChange);
+    return () => {
+      if (typeof mql.removeEventListener === "function") {
+        mql.removeEventListener("change", onChange);
+      } else {
+        mql.removeListener(onChange);
+      }
+    };
   }, [breakpoint]);
 
   return matches;

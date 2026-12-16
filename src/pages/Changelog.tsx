@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.45.14',
+    date: '16 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Kardex do estoque abre normalmente no iPhone',
+        category: 'correcao',
+        description: 'O Kardex voltou a abrir em versões antigas do Safari e também continua disponível quando o navegador bloqueia o armazenamento temporário da sessão.',
+      },
+    ],
+  },
+  {
     version: '1.45.13',
     date: '15 de dezembro de 2026',
     type: 'patch',

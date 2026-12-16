@@ -2,15 +2,33 @@ import { useEffect, useMemo, useState } from 'react';
 
 export type PageSizeOption = 10 | 25 | 50 | 100 | 'all';
 
+function readSessionValue(key: string): string | null {
+  try {
+    return window.sessionStorage.getItem(key);
+  } catch {
+    // Safari pode bloquear o storage (modo privado, política ou quota).
+    // Paginação é estado de UX e deve continuar funcional sem persistência.
+    return null;
+  }
+}
+
+function writeSessionValue(key: string, value: string): void {
+  try {
+    window.sessionStorage.setItem(key, value);
+  } catch {
+    // Mantém a paginação em memória quando a persistência não está disponível.
+  }
+}
+
 export function useDataPagination<T>(items: T[], defaultPageSize: PageSizeOption = 10, storageKey?: string) {
   const [page, setPage] = useState(() => {
     if (!storageKey || typeof window === 'undefined') return 1;
-    const saved = Number(window.sessionStorage.getItem(`${storageKey}:page`));
+    const saved = Number(readSessionValue(`${storageKey}:page`));
     return Number.isFinite(saved) && saved > 0 ? saved : 1;
   });
   const [pageSize, setPageSize] = useState<PageSizeOption>(() => {
     if (!storageKey || typeof window === 'undefined') return defaultPageSize;
-    const saved = window.sessionStorage.getItem(`${storageKey}:pageSize`);
+    const saved = readSessionValue(`${storageKey}:pageSize`);
     if (saved === 'all') return 'all';
     const numeric = Number(saved);
     return Number.isFinite(numeric) && numeric > 0 ? (numeric as PageSizeOption) : defaultPageSize;
@@ -26,8 +44,8 @@ export function useDataPagination<T>(items: T[], defaultPageSize: PageSizeOption
 
   useEffect(() => {
     if (!storageKey || typeof window === 'undefined') return;
-    window.sessionStorage.setItem(`${storageKey}:page`, String(page));
-    window.sessionStorage.setItem(`${storageKey}:pageSize`, String(pageSize));
+    writeSessionValue(`${storageKey}:page`, String(page));
+    writeSessionValue(`${storageKey}:pageSize`, String(pageSize));
   }, [page, pageSize, storageKey]);
 
   const totalItems = items.length;
