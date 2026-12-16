@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import SalesKnowledgePublic from './SalesKnowledgePublic';
 import type { SalesKnowledgePublic as PublicData, SalesKnowledgeResult } from '@/lib/salesKnowledgeAssessment';
 
@@ -23,6 +23,7 @@ function setup(activeAttempt = true) {
   return render(<SalesKnowledgePublic />);
 }
 describe('prova pública comercial', () => {
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
   beforeEach(() => {
     vi.clearAllMocks(); sessionStorage.clear();
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
@@ -76,6 +77,44 @@ describe('prova pública comercial', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Começar avaliação' }));
     await waitFor(() => expect(mocks.start).toHaveBeenCalledWith(expect.objectContaining({ name: 'Pessoa Exemplo', email: 'pessoa@example.com' })));
     expect(mocks.submit).not.toHaveBeenCalled();
+  });
+  it('exibe o prazo no fuso da prova e encerra durante a revisão, preservando o rascunho', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-17T02:59:58Z'));
+    data = { ...data, closes_at: '2026-12-17T03:00:00Z', closes_timezone: 'America/Sao_Paulo' };
+    sessionStorage.setItem('sales-knowledge:exam-code', JSON.stringify({ attemptId: '10000000-0000-4000-8000-000000000001', answers: { q1: 0, q2: 1 }, step: 1 }));
+    setup(false);
+    expect(screen.getByText(/16\/12\/2026.*23:59.*GMT-3/)).toBeInTheDocument();
+    expect(screen.getByRole('timer')).toHaveTextContent('02');
+    fireEvent.click(screen.getByRole('button', { name: 'Conferir respostas' }));
+    act(() => vi.advanceTimersByTime(2000));
+    expect(screen.getByRole('heading', { name: 'Prazo encerrado' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Entregar avaliação' })).not.toBeInTheDocument();
+    expect(JSON.parse(sessionStorage.getItem('sales-knowledge:exam-code')!).answers).toEqual({ q1: 0, q2: 1 });
+    expect(mocks.submit).not.toHaveBeenCalled();
+  });
+  it('bloqueia novos inícios pelo estado do servidor mesmo com relógio local atrasado', () => {
+    data = { ...data, closes_at: '2099-12-17T03:00:00Z', is_closed: true };
+    setup(false);
+    expect(screen.getByRole('heading', { name: 'Prazo encerrado' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Nome completo')).not.toBeInTheDocument();
+  });
+  it('preserva resultados entregues depois do encerramento', () => {
+    data = { ...data, closes_at: '2020-12-17T03:00:00Z', is_closed: true, result };
+    setup();
+    expect(screen.getByText('50%')).toBeInTheDocument();
+    expect(screen.getByText('Explicação confirmada 0')).toBeInTheDocument();
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument();
+  });
+  it('trata recusa por prazo no envio mesmo quando a atualização do servidor falha', async () => {
+    sessionStorage.setItem('sales-knowledge:exam-code', JSON.stringify({ attemptId: '10000000-0000-4000-8000-000000000001', answers: { q1: 0, q2: 1 }, step: 1 }));
+    setup(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Conferir respostas' }));
+    mocks.submit.mockRejectedValue({ code: '22023', message: 'O prazo desta avaliação terminou.' });
+    fireEvent.click(screen.getByRole('button', { name: 'Entregar avaliação' }));
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Prazo encerrado' })).toBeInTheDocument());
+    expect(mocks.refetch).toHaveBeenCalled();
+    expect(JSON.parse(sessionStorage.getItem('sales-knowledge:exam-code')!).answers).toEqual({ q1: 0, q2: 1 });
   });
   it('pausa mantém o rascunho sem permitir entrega', () => {
     data = { ...data, is_active: false };

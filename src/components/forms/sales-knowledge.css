@@ -8,3 +8,24 @@
   .sales-knowledge .public-form-banner-meta { margin-top: 12px; }
   .sales-knowledge .public-form-workspace { padding-bottom: 150px; }
 }
+/* Faixa exclusiva da prova, sem alterar formulários compartilhados. */
+.sales-knowledge-countdown { position: sticky; top: 0; z-index: 30; padding: max(12px, env(safe-area-inset-top)) 20px 12px; background: #b91c1c; color: #fff; }
+.sales-knowledge-countdown-inner { max-width: 1120px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.sales-knowledge-countdown-copy { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.sales-knowledge-countdown-copy p { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.sales-knowledge-countdown-copy strong { font-size: 16px; }
+.sales-knowledge-countdown-units { display: flex; gap: 6px; flex-shrink: 0; }
+.sales-knowledge-countdown-units > div { width: 58px; padding: 8px 4px 6px; text-align: center; border-radius: 6px; background: #191919; }
+.sales-knowledge-countdown-units b { display: block; font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sales-knowledge-countdown-units span { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+.sales-knowledge-timed .public-form-sidebar { top: 128px; }
+.sales-knowledge-timed .public-form-section-heading h2,
+.sales-knowledge-timed .public-form-fields [data-question-id] { scroll-margin-top: 210px; }
+@media (max-width: 767px) {
+  .sales-knowledge-countdown { padding-left: 16px; padding-right: 16px; }
+  .sales-knowledge-countdown-inner { flex-direction: column; gap: 10px; text-align: center; }
+  .sales-knowledge-countdown-copy { align-items: center; }
+  .sales-knowledge-countdown-copy strong { font-size: 14px; }
+  .sales-knowledge-countdown-units > div { width: 56px; padding: 6px 4px 4px; }
+  .sales-knowledge-countdown-units b { font-size: 22px; }
+}

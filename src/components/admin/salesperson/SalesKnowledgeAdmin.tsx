@@ -7,6 +7,8 @@ import { useSalesKnowledgeAdmin } from '@/hooks/useSalesKnowledgeAssessment';
 import { useToast } from '@/hooks/use-toast';
 import { useAppLocaleContext } from '@/contexts/AppLocaleContext';
 import { salesKnowledgeText } from '@/lib/salesKnowledgeText';
+import { useSalesKnowledgeDeadline } from '@/hooks/useSalesKnowledgeDeadline';
+import { formatSalesKnowledgeDeadline } from '@/lib/salesKnowledgeAssessment';
 import type { SalesKnowledgeAttempt } from '@/lib/salesKnowledgeAssessment';
 import { SalesKnowledgeResult } from './SalesKnowledgeResult';
 
@@ -20,10 +22,11 @@ export function SalesKnowledgeAdmin({ enabled }: { enabled: boolean }) {
   const [copyFailed, setCopyFailed] = useState(false);
   const { catalog, attempts, toggle } = useSalesKnowledgeAdmin(enabled, assessmentId);
   useEffect(() => { if (!assessmentId && catalog.data?.[0]) setAssessmentId(catalog.data[0].id); }, [catalog.data, assessmentId]);
+  const assessment = catalog.data?.find(a => a.id === assessmentId) ?? catalog.data?.[0];
+  const { closed } = useSalesKnowledgeDeadline(assessment);
   if (!enabled) return null;
   if (catalog.isLoading) return <p role="status" className="flex gap-2"><Loader2 className="animate-spin" size={18} />{t.loading}</p>;
   if (catalog.isError) return <div role="alert" className="space-y-3"><p>{t.error}</p><Button variant="outline" onClick={() => catalog.refetch()}>{t.retry}</Button></div>;
-  const assessment = catalog.data?.find(a => a.id === assessmentId) ?? catalog.data?.[0];
   if (!assessment) return <EmptyState icon={<ClipboardCheck />} title={t.noCatalog} description={t.noCatalogHelp} />;
   const url = `${window.location.origin}/avaliacao-comercial/${assessment.code}`;
   async function copy() {
@@ -50,10 +53,11 @@ export function SalesKnowledgeAdmin({ enabled }: { enabled: boolean }) {
   return <section className="space-y-6">
     <div className="flex flex-col gap-4 border-b pb-6 lg:flex-row lg:items-start lg:justify-between">
       <div className="space-y-2"><h2 className="text-xl font-semibold">{t.title}</h2><p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{t.adminHelp}</p>
-        <div className="flex flex-wrap items-center gap-3 text-xs"><span className={`rounded px-2 py-1 font-semibold text-white ${assessment.is_active ? 'bg-emerald-600' : 'bg-slate-600'}`}>{assessment.is_active ? t.active : t.inactive}</span><span>{assessment.questions.length} questões · {t.version} {assessment.version} · Português</span></div>
+        <div className="flex flex-wrap items-center gap-3 text-xs"><span className={`rounded px-2 py-1 font-semibold text-white ${assessment.is_active && !closed ? 'bg-emerald-600' : 'bg-slate-600'}`}>{closed ? t.closed : assessment.is_active ? t.active : t.inactive}</span><span>{assessment.questions.length} questões · {t.version} {assessment.version} · Português</span></div>
       </div>
-      <div className="flex flex-wrap gap-2"><Button className="gap-2" onClick={copy}><Copy size={16} />{t.copy}</Button><Button variant="outline" className="gap-2" disabled={toggle.isPending} onClick={toggleActive}>{toggle.isPending ? <Loader2 size={16} className="animate-spin" /> : assessment.is_active ? <Pause size={16} /> : <Play size={16} />}{assessment.is_active ? t.pause : t.resume}</Button></div>
+      <div className="flex flex-wrap gap-2"><Button className="gap-2" onClick={copy}><Copy size={16} />{t.copy}</Button><Button variant="outline" className="gap-2" disabled={toggle.isPending || closed} onClick={toggleActive}>{toggle.isPending ? <Loader2 size={16} className="animate-spin" /> : assessment.is_active ? <Pause size={16} /> : <Play size={16} />}{assessment.is_active ? t.pause : t.resume}</Button></div>
     </div>
+    {assessment.closes_at && <p className="text-sm text-muted-foreground">{t.deadlineLabel}: <strong>{formatSalesKnowledgeDeadline(assessment.closes_at, assessment.closes_timezone, locale)}</strong>{closed && <span className="mt-1 block">{t.closedAdminHelp}</span>}</p>}
     {catalog.data && catalog.data.length > 1 && <label className="flex flex-wrap items-center gap-2 text-sm">{t.version}<select className="min-h-11 rounded border bg-background px-3" value={assessment.id} onChange={e => setAssessmentId(e.target.value)}>{catalog.data.map(a => <option key={a.id} value={a.id}>{a.version} · {a.title}</option>)}</select></label>}
     {copyFailed && <Input value={url} readOnly aria-label={t.copy} onFocus={e => e.target.select()} />}
     <Button variant="outline" className="gap-2" onClick={() => setPreview(true)}><Eye size={16} />{t.preview}</Button>

@@ -29,6 +29,12 @@ export interface SalesKnowledgePublic {
   version: number;
   is_active: boolean;
   question_count: number;
+  closes_at?: string | null;
+  closes_timezone?: string;
+  server_now?: string;
+  is_closed?: boolean;
+  /** Instante monotônico do recebimento, definido apenas pelo hook no navegador. */
+  client_received_at?: number;
   attempt_id?: string;
   participant_name?: string;
   questions?: SalesKnowledgeQuestion[];
@@ -41,6 +47,8 @@ export type SalesKnowledgeAssessment = {
   version: number;
   is_active: boolean;
   questions: SalesKnowledgeAuthoredQuestion[];
+  closes_at: string | null;
+  closes_timezone: string;
 };
 export type SalesKnowledgeAttempt = {
   id: string;
@@ -68,4 +76,11 @@ export function readSalesKnowledgeDraft(code: string): SalesKnowledgeDraft | nul
 export function saveSalesKnowledgeDraft(code: string, draft: SalesKnowledgeDraft) {
   try { sessionStorage.setItem(`sales-knowledge:${code}`, JSON.stringify(draft)); return true; }
   catch { return false; }
+}
+
+/** O limite é exclusivo; a copy exibe o último minuto permitido no fuso da prova. */
+export function formatSalesKnowledgeDeadline(closesAt: string, timezone = 'UTC', locale = 'pt-BR') {
+  return new Intl.DateTimeFormat(locale, { timeZone: timezone, day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'shortOffset',
+  }).format(new Date(Date.parse(closesAt) - 1));
 }

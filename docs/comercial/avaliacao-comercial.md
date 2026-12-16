@@ -1,6 +1,6 @@
 # Avaliação comercial Dominex
 
-Prova em português com 28 questões contextualizadas de dificuldade média. As alternativas incorretas trabalham confusões comuns de demonstração e implantação. Não há tempo limite ou nota de corte automática: a coordenação analisa o aproveitamento e as respostas.
+Prova em português com 28 questões contextualizadas de dificuldade média. As alternativas incorretas trabalham confusões comuns de demonstração e implantação. A prova v1 recebe entregas até 16/12/2026 às 23h59, horário de Brasília (America/Sao_Paulo, UTC−3). Não há nota de corte automática: a coordenação analisa o aproveitamento e as respostas.
 
 ## Uso
 
@@ -9,6 +9,14 @@ Em **Admin → Equipe → Visão geral → Avaliação comercial**, copiar o lin
 O participante informa nome e e-mail e toma ciência da finalidade dos dados. Responde uma questão por etapa, pode voltar para corrigir escolhas e revisa antes da entrega. O servidor calcula a nota e só então disponibiliza cada resposta correta, a escolha do participante, a justificativa e a indicação do conteúdo para revisão. A identificação é autodeclarada; não comprova vínculo com uma conta de vendedor.
 
 O rascunho fica na mesma aba do navegador. A tentativa e o resultado são recuperáveis pelo token individual salvo nessa aba. Cada nova tentativa conta separadamente no histórico; são permitidos até cinco inícios por e-mail em 24 horas. Pausar bloqueia novos inícios e entregas, preservando o que já foi registrado. Resultados concluídos continuam acessíveis ao próprio participante.
+
+## Prazo de entrega
+
+A migration `20261216165000_sales_knowledge_deadline.sql` configura o corte exclusivo em 17/12/2026 às 00h00 de Brasília (03h00 UTC), incluindo todo o minuto 23h59 de 16/12. A faixa no topo mostra dias, horas, minutos e segundos no início, nas questões e na revisão. O contador usa o horário retornado pelo servidor e tempo monotônico do navegador; ao voltar à aba, a consulta é atualizada.
+
+Depois do prazo, novos inícios e entregas são recusados pelas RPCs, inclusive em abas antigas ou chamadas diretas. Não há entrega automática de rascunho. Resultados já entregues continuam acessíveis e reenvios idempotentes recuperam o resultado original. O admin mostra o prazo e o estado encerrado; o botão de pausa/reabertura não estende o prazo. As colunas de prazo não concedem nova permissão de edição a usuários autenticados. Avaliações sem `closes_at` preservam o funcionamento anterior.
+
+Validação adicional: `src/hooks/useSalesKnowledgeDeadline.test.ts` testa o relógio independente do dispositivo; `supabase/tests/sales_knowledge_deadline.sql` testa bloqueio, resultado preservado, ACL e corte por relógio real dentro de transação. Rollback operacional do prazo: a coordenação técnica pode atualizar `closes_at` ou defini-lo como NULL, preservando tentativas e resultados.
 
 ## Fontes e curadoria
 

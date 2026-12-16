@@ -6,6 +6,7 @@ DECLARE f public.sales_knowledge_assessments%ROWTYPE; other_code uuid := gen_ran
   blocked boolean; expected_hits integer := 0; n integer := 0;
 BEGIN
   SELECT * INTO STRICT f FROM public.sales_knowledge_assessments WHERE version = 1;
+  UPDATE public.sales_knowledge_assessments SET closes_at=NULL WHERE id=f.id;
   IF jsonb_array_length(f.questions) <> 28 THEN RAISE EXCEPTION 'catálogo incompleto'; END IF;
   IF has_table_privilege('anon','public.sales_knowledge_assessments','SELECT')
     OR has_table_privilege('anon','public.sales_knowledge_attempts','SELECT')

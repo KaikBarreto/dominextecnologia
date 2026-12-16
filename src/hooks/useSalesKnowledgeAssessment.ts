@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import type { Json } from '@/integrations/supabase/types';
 import type { SalesKnowledgeAnswers, SalesKnowledgeAssessment, SalesKnowledgeAttempt, SalesKnowledgePublic, SalesKnowledgeResult } from '@/lib/salesKnowledgeAssessment';
 
-// Contrato aditivo local do schema da migration 20261216090000. Não modifica
+// Contrato aditivo local do schema das migrations da avaliação comercial. Não modifica
 // manualmente o types.ts gerado nem cria outro cliente/sessão Supabase.
 type AssessmentDatabase = { public: {
   Tables: {
@@ -30,18 +30,18 @@ export function useSalesKnowledgePublic(code: string, attemptId?: string) {
     queryKey: [ROOT, 'public', code, attemptId],
     enabled: !!code,
     retry: 1,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const { data, error } = await db.rpc('get_sales_knowledge_assessment', { p_code: code, p_attempt_id: attemptId ?? null });
       if (error) throw error;
-      return data as unknown as SalesKnowledgePublic | null;
+      return data ? { ...(data as unknown as SalesKnowledgePublic), client_received_at: performance.now() } : null;
     },
   });
   const start = useMutation({
     mutationFn: async ({ id, name, email }: { id: string; name: string; email: string }) => {
       const { data, error } = await db.rpc('start_sales_knowledge_attempt', { p_code: code, p_attempt_id: id, p_name: name, p_email: email });
       if (error) throw error;
-      const assessment = data as unknown as SalesKnowledgePublic;
+      const assessment = { ...(data as unknown as SalesKnowledgePublic), client_received_at: performance.now() };
       client.setQueryData([ROOT, 'public', code, id], assessment);
       return assessment;
     },
@@ -67,7 +67,7 @@ export function useSalesKnowledgeAdmin(enabled: boolean, assessmentId?: string) 
   const catalog = useQuery({
     queryKey: [ROOT, 'admin', user?.id, 'catalog'], enabled: enabled && !!user,
     queryFn: async () => {
-      const { data, error } = await db.from('sales_knowledge_assessments').select('id, code, title, version, is_active, questions').order('version', { ascending: false });
+      const { data, error } = await db.from('sales_knowledge_assessments').select('id, code, title, version, is_active, questions, closes_at, closes_timezone').order('version', { ascending: false });
       if (error) throw error;
       return data;
     },
