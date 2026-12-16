@@ -45,7 +45,13 @@ export function ProposalBenefits({
   onReferral: () => void;
 }) {
   return (
-    <div className="dp-benefits">
+    <details className="dp-benefits dp-disclosure">
+      <summary>
+        <ShieldCheck className="dp-disclosure-icon" aria-hidden />
+        <span className="dp-disclosure-closed">Ver benefícios e garantia</span>
+        <span className="dp-disclosure-open">Recolher benefícios</span>
+        <ChevronDown className="dp-disclosure-arrow" aria-hidden />
+      </summary>
       <div className="dp-trust">
         <ul data-proposal-stagger className="dp-primary-benefits">
           {PROPOSAL_BENEFITS.map((benefit) => {
@@ -76,10 +82,12 @@ export function ProposalBenefits({
           </div>
         </div>
       </div>
-      <details className="dp-more-benefits">
-        <summary aria-label="Ver mais benefícios">
-          <ChevronDown aria-hidden />
-          <span className="sr-only">Ver mais ou menos benefícios</span>
+      <details className="dp-more-benefits dp-disclosure">
+        <summary>
+          <Gift className="dp-disclosure-icon" aria-hidden />
+          <span className="dp-disclosure-closed">Ver brindes e mais vantagens</span>
+          <span className="dp-disclosure-open">Recolher brindes e vantagens</span>
+          <ChevronDown className="dp-disclosure-arrow" aria-hidden />
         </summary>
         <section data-proposal-stagger className="dp-revalor" aria-label="Brinde Revalor">
           <div data-proposal-stagger>
@@ -127,6 +135,6 @@ export function ProposalBenefits({
           </div>
         </section>
       </details>
-    </div>
+    </details>
   );
 }
