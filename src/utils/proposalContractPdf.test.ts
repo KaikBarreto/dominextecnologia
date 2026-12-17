@@ -115,6 +115,8 @@ describe('proposalContractPdf', () => {
     expect(text).toContain('Depois do prazo de garantia, o cancelamento interrompe');
     expect(text).toContain('nota fiscal de serviço (NFS-e) de todo valor pago');
     expect(text).toContain('grupo exclusivo da CONTRATANTE no WhatsApp');
+    expect(text).toContain('processa as informações que a CONTRATANTE lança');
+    expect(text).toContain('definidas ou conferidas pelo contador da CONTRATANTE');
     expect(allContractText(sampleInput({ showPixInstallments: false }))).not.toContain('parcelas já pagas');
     const numbers = buildProposalContractSections(sampleInput()).flatMap((section) =>
       section.paragraphs.map((paragraph) => paragraph.number));

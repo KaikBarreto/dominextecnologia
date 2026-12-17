@@ -85,7 +85,7 @@ export function buildProposalContractSections(
         },
         {
           number: '1.2',
-          text: 'A plataforma apoia a gestão empresarial conforme os módulos contratados. Ela organiza e armazena informações inseridas pela CONTRATANTE, sem substituir controles internos nem orientação fiscal, contábil, trabalhista, técnica ou jurídica especializada.',
+          text: 'A plataforma processa as informações que a CONTRATANTE lança e, com elas, apoia a gestão conforme os módulos contratados, inclusive o trabalho fiscal do dia a dia: calcula os impostos e emite as notas fiscais conforme as regras configuradas. Essas regras (regime tributário, CFOP, CST/CSOSN, NCM, código de serviço e alíquotas) devem ser definidas ou conferidas pelo contador da CONTRATANTE, com orientação da equipe da CONTRATADA na implantação. A exatidão dessas informações continua sendo da CONTRATANTE e do seu contador, assim como as obrigações contábeis, trabalhistas, técnicas e jurídicas da empresa.',
         },
       ],
     },
