@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Copy, Link2, Loader2, Mail, Shield } from 'lucide-react';
+import { AlertTriangle, Copy, Link2, Loader2, Mail, Shield } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -173,7 +173,7 @@ export function CompanyAccessTab({ companyId }: CompanyAccessTabProps) {
                   <span className="flex items-center gap-2">
                     <Avatar className="h-5 w-5">
                       {user.avatar_url ? <AvatarImage src={user.avatar_url} alt={displayName} /> : null}
-                      <AvatarFallback className="text-[9px]">{initials(displayName)}</AvatarFallback>
+                      <AvatarFallback className="bg-slate-600 text-[9px] font-semibold text-white">{initials(displayName)}</AvatarFallback>
                     </Avatar>
                     <span className="min-w-0 truncate">
                       {user.full_name ? `${user.full_name} (${user.email})` : user.email}
@@ -231,11 +231,14 @@ export function CompanyAccessTab({ companyId }: CompanyAccessTabProps) {
             <p className="text-xs text-destructive">Informe um e-mail válido.</p>
           )}
           {confirmingEmailChange && (
-            <div className="space-y-3 rounded-lg border border-warning/40 bg-warning/10 p-3">
-              <p className="text-sm text-foreground">
+            <div className="space-y-3 rounded-lg bg-warning p-3 text-warning-foreground">
+              <p className="flex gap-2 text-sm">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
                 O login passa de <span className="font-medium break-words">{selectedUser.email}</span> para{' '}
                 <span className="font-medium break-words">{normalizedNewEmail}</span>. A senha continua a mesma e o
                 e-mail antigo deixa de funcionar no login.
+                </span>
               </p>
               <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
                 <Button
@@ -243,7 +246,7 @@ export function CompanyAccessTab({ companyId }: CompanyAccessTabProps) {
                   variant="outline"
                   onClick={() => setConfirmingEmailChange(false)}
                   disabled={updateLoginEmail.isPending}
-                  className="hover:border-destructive hover:bg-destructive hover:text-destructive-foreground"
+                  className="border-white/70 bg-transparent text-white hover:border-destructive hover:bg-destructive hover:text-destructive-foreground"
                 >
                   Cancelar
                 </Button>
