@@ -1,10 +1,12 @@
 export type FormSection = { id: string; title: string; questionIds: string[] };
 export type FormFormat = "none" | "phone" | "cpf" | "cnpj" | "cep";
-export type FormPresentation = { mode: "single" | "steps"; sections: FormSection[]; formats: Record<string, FormFormat> };
+/** `repeat`: depois do envio, oferece um novo preenchimento no mesmo aparelho (balcão/tablet). */
+export type FormPresentation = { mode: "single" | "steps"; sections: FormSection[]; formats: Record<string, FormFormat>; repeat?: boolean };
 export interface JourneyQuestion { id: string; label: string; required: boolean; section?: { id: string; title: string } }
 export const DEFAULT_PRESENTATION: FormPresentation = { mode: "single", sections: [], formats: {} };
 export function normalizePresentation(value?: Partial<FormPresentation> | null): FormPresentation {
-  return { mode: value?.mode === "steps" ? "steps" : "single", sections: Array.isArray(value?.sections) ? value.sections : [], formats: value?.formats ?? {} };
+  // `repeat` só é gravado quando ligado: formulários antigos seguem com o mesmo formato.
+  return { mode: value?.mode === "steps" ? "steps" : "single", sections: Array.isArray(value?.sections) ? value.sections : [], formats: value?.formats ?? {}, ...(value?.repeat === true ? { repeat: true } : {}) };
 }
 export function hasFormAnswer(value: unknown) { return value !== null && value !== undefined && value !== "" && (typeof value !== "string" || !!value.trim()) && (!Array.isArray(value) || value.length > 0); }
 export function formSteps(items: JourneyQuestion[], raw?: Partial<FormPresentation> | null): FormSection[] {
@@ -54,3 +56,5 @@ export function validateFormFormat(value: unknown, format?: FormFormat): boolean
 export function presentationForQuestions(raw: FormPresentation, ids: string[]): FormPresentation {
   return { ...raw, sections: raw.sections.map(s => ({...s, questionIds: s.questionIds.filter(id => ids.includes(id))})), formats: Object.fromEntries(Object.entries(raw.formats).filter(([id]) => ids.includes(id))) };
 }
+/** Segundos até o formulário reabrir sozinho quando `repeat` está ligado. */
+export const REPEAT_RESET_SECONDS = 15;

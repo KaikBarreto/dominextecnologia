@@ -6,6 +6,7 @@ import '@/components/forms/partner-forms.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Loader2, CheckCircle2, AlertCircle, Camera, RefreshCw, X } from 'lucide-react';
+import { RepeatSubmissionPrompt } from '@/components/forms/RepeatSubmissionPrompt';
 import { supabaseAnon } from '@/integrations/supabase/anonClient';
 import { extractShortCode } from '@/utils/prettyLinks';
 import { Input } from '@/components/ui/input';
@@ -173,6 +174,19 @@ export default function PublicLeadCapture() {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoUploading, setPhotoUploading] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+
+  // Novo preenchimento no mesmo aparelho: limpa tudo e gera outro request_id
+  // (o anterior já foi gravado). Invalida upload de foto que ainda esteja em curso.
+  const restart = useCallback(() => {
+    photoGenRef.current += 1;
+    honeypotRef.current = '';
+    requestId.current = crypto.randomUUID();
+    setValues({}); setCustomerType('pf'); setConsent(false); setErrorMsg(null);
+    setAnswers({}); setAnswerError(null); setBusyUploads(new Set());
+    setPhotoPreview(null); setPhotoUrl(null); setPhotoUploading(false); setPhotoError(null);
+    setReviewing(false); setStepIndex(0); setSubmitted(false);
+    window.scrollTo({ top: 0 });
+  }, []);
 
   const shortCode = useMemo(() => extractShortCode(code) ?? code ?? '', [code]);
   const lang = normalizeLang(result?.company_settings?.language);
@@ -514,6 +528,9 @@ export default function PublicLeadCapture() {
         <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">
           {form.success_message?.trim() || (isGeneric ? ui.successBodyGeneric : ui.successBody)}
         </p>
+        {normalizePresentation(form.presentation).repeat && (
+          <RepeatSubmissionPrompt language={lang} registration={!isGeneric} onRestart={restart} />
+        )}
       </CenterCard>
     );
   }

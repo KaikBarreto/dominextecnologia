@@ -1,5 +1,10 @@
 const TEXT = {
   "pt": {
+    "repeat": "Permitir novo envio logo após finalizar",
+    "repeatHelp": "Depois do envio, aparece um botão para começar outro preenchimento e o formulário reabre sozinho em 15 segundos. Ideal para deixar fixo num tablet ou computador do balcão.",
+    "repeatAnother": "Enviar outra resposta",
+    "repeatRegistration": "Fazer outro cadastro",
+    "repeatCountdown": "O formulário reabre sozinho em {s} s.",
     "organize": "Organizar preenchimento",
     "filling": "Como a pessoa vai preencher?",
     "single": "Página única",
@@ -51,6 +56,11 @@ const TEXT = {
     "sectionTitleError": "Dê um título a cada seção."
   },
   "en": {
+    "repeat": "Allow a new submission right after finishing",
+    "repeatHelp": "After sending, a button starts a new submission and the form reopens by itself in 15 seconds. Great for a tablet or front-desk computer.",
+    "repeatAnother": "Send another response",
+    "repeatRegistration": "Register another",
+    "repeatCountdown": "The form reopens by itself in {s} s.",
     "organize": "Organize form",
     "filling": "How will people fill this in?",
     "single": "Single page",
@@ -102,6 +112,11 @@ const TEXT = {
     "sectionTitleError": "Give each section a title."
   },
   "es": {
+    "repeat": "Permitir un nuevo envío al terminar",
+    "repeatHelp": "Tras el envío, aparece un botón para empezar otro y el formulario se reabre solo en 15 segundos. Ideal para una tableta o computadora del mostrador.",
+    "repeatAnother": "Enviar otra respuesta",
+    "repeatRegistration": "Hacer otro registro",
+    "repeatCountdown": "El formulario se reabre solo en {s} s.",
     "organize": "Organizar formulario",
     "filling": "¿Cómo se completará?",
     "single": "Página única",
@@ -153,6 +168,11 @@ const TEXT = {
     "sectionTitleError": "Escribe un título para cada sección."
   },
   "fr": {
+    "repeat": "Permettre un nouvel envoi juste après",
+    "repeatHelp": "Après l’envoi, un bouton lance un nouveau remplissage et le formulaire se rouvre seul en 15 secondes. Idéal pour une tablette ou un poste d’accueil.",
+    "repeatAnother": "Envoyer une autre réponse",
+    "repeatRegistration": "Faire une autre inscription",
+    "repeatCountdown": "Le formulaire se rouvre seul dans {s} s.",
     "organize": "Organiser le formulaire",
     "filling": "Comment remplir le formulaire ?",
     "single": "Page unique",
