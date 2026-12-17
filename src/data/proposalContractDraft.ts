@@ -52,6 +52,11 @@ function commercialTerms(input: GenerateProposalPdfInput): ProposalContractParag
     });
   }
 
+  paragraphs.push({
+    number: `3.${paragraphs.length + 1}`,
+    text: 'A CONTRATADA emite nota fiscal de serviço (NFS-e) de todo valor pago, em qualquer forma de pagamento, em nome da CONTRATANTE, e a envia por e-mail.',
+  });
+
   paragraphs.push(
     {
       number: `3.${paragraphs.length + 1}`,
@@ -95,7 +100,7 @@ export function buildProposalContractSections(
         ...unitScope(input),
         {
           number: `2.${input.units.length + 2}`,
-          text: 'Implantações, migrações, customizações, integrações, treinamentos ou serviços não descritos expressamente não integram o preço e dependerão de orçamento ou ajuste específico.',
+          text: 'Estão incluídos, sem custo adicional: implantação com orientação inicial e tutoriais gravados, suporte pelo grupo exclusivo da CONTRATANTE no WhatsApp, atualizações da plataforma e, como cortesia, uma consultoria contábil com especialista da Revalor®, parceira da CONTRATADA, e o e-book “Reforma Tributária”. Migrações, customizações, integrações ou serviços não descritos expressamente não integram o preço e dependerão de orçamento ou ajuste específico.',
         },
       ],
     },
@@ -106,7 +111,7 @@ export function buildProposalContractSections(
     },
     {
       number: '4',
-      title: 'VIGÊNCIA, RENOVAÇÃO E CANCELAMENTO',
+      title: 'VIGÊNCIA, GARANTIA, RENOVAÇÃO E CANCELAMENTO',
       paragraphs: [
         {
           number: '4.1',
@@ -114,10 +119,18 @@ export function buildProposalContractSections(
         },
         {
           number: '4.2',
-          text: 'A assinatura é recorrente no ciclo contratado até solicitação de cancelamento. O cancelamento interrompe cobranças futuras e não gera devolução proporcional do período vigente já pago, salvo obrigação legal ou acordo escrito entre as partes.',
+          text: `Garantia de 14 dias: se, nos 14 dias corridos contados do primeiro pagamento, a CONTRATANTE concluir que a plataforma não atende à sua operação, poderá cancelar e pedir o reembolso integral do valor pago, sem multa e sem necessidade de justificativa, pelos canais de suporte. A CONTRATADA devolverá o valor em até 10 dias úteis após o pedido, pela mesma forma de pagamento sempre que possível.${input.showPixInstallments !== false ? ' No plano anual parcelado, serão devolvidas as parcelas já pagas e canceladas as demais.' : ''}`,
         },
         {
           number: '4.3',
+          text: 'A garantia vale para a primeira contratação da CONTRATANTE e não se aplica a renovações. O pedido feito dentro do prazo vale mesmo que a devolução ocorra depois dele.',
+        },
+        {
+          number: '4.4',
+          text: 'A assinatura é recorrente no ciclo contratado até solicitação de cancelamento, sem fidelidade nem multa. Depois do prazo de garantia, o cancelamento interrompe cobranças futuras e não gera devolução proporcional do período vigente já pago, salvo obrigação legal ou acordo escrito entre as partes.',
+        },
+        {
+          number: '4.5',
           text: 'Após o encerramento, a CONTRATANTE deverá exportar os dados que pretenda conservar. A CONTRATADA poderá manter dados pelo prazo necessário ao cumprimento de obrigações legais e, depois, eliminá-los ou anonimizá-los nos termos da legislação aplicável.',
         },
       ],
@@ -128,7 +141,7 @@ export function buildProposalContractSections(
       paragraphs: [
         {
           number: '5.1',
-          text: `O suporte será prestado pelo canal ${DOMINEX_LEGAL.email}, em horário comercial e conforme a disponibilidade da equipe, salvo nível de serviço contratado em instrumento específico.`,
+          text: `O suporte será prestado no grupo exclusivo da CONTRATANTE no WhatsApp e pelo e-mail ${DOMINEX_LEGAL.email}, em horário comercial, salvo nível de serviço contratado em instrumento específico.`,
         },
         {
           number: '5.2',

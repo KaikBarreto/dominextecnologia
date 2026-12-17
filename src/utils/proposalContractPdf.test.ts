@@ -105,6 +105,21 @@ describe('proposalContractPdf', () => {
     expect(text).toContain('R$ 6.144,00 por ano');
   });
 
+  it('traz a garantia de 14 dias, a NFS-e e o suporte prometidos na proposta', () => {
+    const text = allContractText(sampleInput());
+    expect(text).toContain('Garantia de 14 dias');
+    expect(text).toContain('reembolso integral do valor pago');
+    expect(text).toContain('em até 10 dias úteis após o pedido');
+    expect(text).toContain('serão devolvidas as parcelas já pagas');
+    expect(text).toContain('não se aplica a renovações');
+    expect(text).toContain('Depois do prazo de garantia, o cancelamento interrompe');
+    expect(text).toContain('nota fiscal de serviço (NFS-e) de todo valor pago');
+    expect(text).toContain('grupo exclusivo da CONTRATANTE no WhatsApp');
+    expect(allContractText(sampleInput({ showPixInstallments: false }))).not.toContain('parcelas já pagas');
+    const numbers = buildProposalContractSections(sampleInput()).flatMap((section) =>
+      section.paragraphs.map((paragraph) => paragraph.number));
+    expect(new Set(numbers).size).toBe(numbers.length);
+  });
   it('inclui LGPD, Controlador/Operador e sigilo de todos os públicos solicitados', () => {
     const text = allContractText(sampleInput());
 
