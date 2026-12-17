@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  META_PIXEL_ID,
+  DEFAULT_META_PIXEL_IDS,
+  META_PIXEL_IDS,
   isMetaPixelRoute,
   loadMetaPixel,
+  parseMetaPixelIds,
   trackMetaCompleteRegistration,
   trackMetaContact,
 } from './metaPixel';
+
+const [OLD_ID, NEW_ID] = DEFAULT_META_PIXEL_IDS;
 
 describe('isMetaPixelRoute', () => {
   it('aceita site público e cadastro em todos os idiomas', () => {
@@ -22,25 +26,40 @@ describe('isMetaPixelRoute', () => {
   });
 });
 
-describe('pixel em SPA', () => {
+describe('parseMetaPixelIds', () => {
+  it('padrão carrega os dois pixels (conta pessoal + portfólio [DOM])', () => {
+    expect(DEFAULT_META_PIXEL_IDS).toEqual(['1496559592676165', '2557747091377905']);
+    expect(META_PIXEL_IDS).toEqual(DEFAULT_META_PIXEL_IDS);
+    expect(parseMetaPixelIds(undefined)).toEqual(DEFAULT_META_PIXEL_IDS);
+  });
+
+  it('lista da configuração substitui o padrão, sem duplicar nem aceitar lixo', () => {
+    expect(parseMetaPixelIds(' 2557747091377905 , abc,2557747091377905')).toEqual(['2557747091377905']);
+    expect(parseMetaPixelIds('nada-valido')).toEqual(DEFAULT_META_PIXEL_IDS);
+  });
+});
+
+describe('pixels em SPA', () => {
   beforeEach(() => {
     delete window.fbq;
     delete window._fbq;
     document.head.innerHTML = '';
   });
 
-  it('desliga PageView automático por pushState e coleta automática, sem PageView no load', () => {
+  it('autoConfig desligado em CADA pixel antes do init, sem PageView no load e um script só', () => {
     loadMetaPixel();
     loadMetaPixel();
     expect(window.fbq?.disablePushState).toBe(true);
     expect(document.querySelectorAll('#meta-pixel-fbevents')).toHaveLength(1);
     expect(window.fbq?.queue).toEqual([
-      ['set', 'autoConfig', false, META_PIXEL_ID],
-      ['init', META_PIXEL_ID],
+      ['set', 'autoConfig', false, OLD_ID],
+      ['init', OLD_ID],
+      ['set', 'autoConfig', false, NEW_ID],
+      ['init', NEW_ID],
     ]);
   });
 
-  it('CompleteRegistration sai uma vez por empresa, com eventID e só e-mail/telefone normalizados', () => {
+  it('CompleteRegistration: dados de match nos dois pixels e UM track com eventID, uma vez por empresa', () => {
     loadMetaPixel();
     const params = {
       companyId: 'empresa-ficticia-1',
@@ -52,9 +71,10 @@ describe('pixel em SPA', () => {
     trackMetaCompleteRegistration(params);
     trackMetaContact();
 
-    const queue = window.fbq?.queue?.slice(2);
-    expect(queue).toEqual([
-      ['init', META_PIXEL_ID, { em: 'pessoa@example.com', ph: '5521999990000' }],
+    const userData = { em: 'pessoa@example.com', ph: '5521999990000' };
+    expect(window.fbq?.queue?.slice(4)).toEqual([
+      ['init', OLD_ID, userData],
+      ['init', NEW_ID, userData],
       ['track', 'CompleteRegistration', {}, { eventID: 'cadastro_empresa-ficticia-1' }],
       ['track', 'Contact'],
     ]);
@@ -63,6 +83,9 @@ describe('pixel em SPA', () => {
   it('fora do Brasil não envia telefone', () => {
     loadMetaPixel();
     trackMetaCompleteRegistration({ companyId: 'empresa-ficticia-2', email: 'a@example.com', phone: '612345678', countryCode: 'PT' });
-    expect(window.fbq?.queue?.slice(2)[0]).toEqual(['init', META_PIXEL_ID, { em: 'a@example.com' }]);
+    expect(window.fbq?.queue?.slice(4, 6)).toEqual([
+      ['init', OLD_ID, { em: 'a@example.com' }],
+      ['init', NEW_ID, { em: 'a@example.com' }],
+    ]);
   });
 });

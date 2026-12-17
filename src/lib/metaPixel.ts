@@ -1,4 +1,4 @@
-// Pixel da Meta ("Dominex - site") — carregado SOB DEMANDA e SÓ no site público.
+// Pixels da Meta (ver META_PIXEL_IDS) — carregados SOB DEMANDA e SÓ no site público.
 //
 // Mesmo princípio da tag do Google Ads (src/lib/gtag.ts): o index.html é o shell
 // de tudo, inclusive do app logado, e a navegação de cliente pagante dentro da
@@ -23,7 +23,29 @@
 //
 // Silencioso por desenho: medição de anúncio nunca quebra o site nem o cadastro.
 
-export const META_PIXEL_ID = '1496559592676165';
+/**
+ * Pixels ativos. Todo evento vai para TODOS (fbq('track') sem trackSingle).
+ *   • 1496559592676165 — "Dominex - site", conta de anúncios pessoal do Kaik
+ *     (campanha de cadastro dessa conta; não remover enquanto ela rodar).
+ *   • 2557747091377905 — portfólio "EcoSistema e Dominex", conta [DOM].
+ * `VITE_META_PIXEL_IDS` (lista separada por vírgula) substitui o padrão, pra
+ * ligar/desligar um pixel só por configuração no deploy. IDs fora do formato
+ * numérico são ignorados; lista vazia/inválida cai no padrão.
+ */
+export const DEFAULT_META_PIXEL_IDS = ['1496559592676165', '2557747091377905'] as const;
+
+export function parseMetaPixelIds(raw: string | undefined): string[] {
+  const ids = (raw ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter((id) => /^\d{10,20}$/.test(id));
+  const unique = [...new Set(ids)];
+  return unique.length ? unique : [...DEFAULT_META_PIXEL_IDS];
+}
+
+export const META_PIXEL_IDS: readonly string[] = parseMetaPixelIds(
+  import.meta.env.VITE_META_PIXEL_IDS as string | undefined,
+);
 
 const SCRIPT_ID = 'meta-pixel-fbevents';
 
@@ -71,9 +93,13 @@ export function loadMetaPixel(): void {
   window.fbq = fbq;
   if (!window._fbq) window._fbq = fbq;
 
+  // Global: sem PageView automático em pushState (vale pra todos os IDs).
   fbq.disablePushState = true;
-  fbq('set', 'autoConfig', false, META_PIXEL_ID);
-  fbq('init', META_PIXEL_ID);
+  // Por ID: autoConfig é configurado pixel a pixel e precisa vir ANTES do init.
+  for (const id of META_PIXEL_IDS) {
+    fbq('set', 'autoConfig', false, id);
+    fbq('init', id);
+  }
 
   if (!document.getElementById(SCRIPT_ID)) {
     const script = document.createElement('script');
@@ -134,7 +160,10 @@ export function trackMetaCompleteRegistration(params: {
   if (email) userData.em = email;
   const phone = params.phone ? normalizePhoneForMatching(params.phone, params.countryCode ?? 'BR') : undefined;
   if (phone) userData.ph = phone;
-  if (Object.keys(userData).length) call('init', META_PIXEL_ID, userData);
+  if (Object.keys(userData).length) {
+    for (const id of META_PIXEL_IDS) call('init', id, userData);
+  }
 
+  // Um único track com eventID chega a todos os pixels inicializados.
   call('track', 'CompleteRegistration', {}, { eventID });
 }
