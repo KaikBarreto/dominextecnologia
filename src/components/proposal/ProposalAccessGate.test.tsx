@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProposalAccessGate } from "./ProposalAccessGate";
@@ -14,6 +15,11 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: {
 } }));
 const session = { user: { id: "seller-1" } };
 const mount = () => render(<MemoryRouter initialEntries={["/proposta?cliente=Cliente&u=4"]}><ProposalAccessGate><p>Proposta reservada</p></ProposalAccessGate></MemoryRouter>);
+function Counter() {
+  const [count, setCount] = useState(0);
+  return <button type="button" onClick={() => setCount((value) => value + 1)}>Escolhas: {count}</button>;
+}
+const mountStateful = () => render(<MemoryRouter initialEntries={["/proposta"]}><ProposalAccessGate><Counter /></ProposalAccessGate></MemoryRouter>);
 const flush = async () => { await act(async () => { await Promise.resolve(); await Promise.resolve(); }); };
 beforeEach(() => {
   vi.useFakeTimers(); auth.rpc.mockReset(); auth.getSession.mockReset(); sessionStorage.clear();
@@ -93,7 +99,7 @@ describe("Proposal access", () => {
   });
   it("hides content while backgrounded and revalidates before revealing it", async () => {
     mount(); await flush(); Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
-    fireEvent(document, new Event("visibilitychange")); expect(screen.queryByText("Proposta reservada")).not.toBeInTheDocument();
+    fireEvent(document, new Event("visibilitychange")); expect(screen.queryByText("Proposta reservada")).not.toBeVisible();
     auth.rpc.mockResolvedValue({ data: false, error: null });
     Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
     fireEvent(document, new Event("visibilitychange")); await flush();
@@ -112,5 +118,25 @@ describe("Proposal access", () => {
     mount(); await flush(); await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
     await act(async () => resolve({ data: true, error: null }));
     expect(screen.queryByText("Proposta reservada")).not.toBeInTheDocument();
+  });
+  it("keeps the simulator state when the window regains focus (alt+tab)", async () => {
+    mountStateful(); await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Escolhas: 0" }));
+    fireEvent.click(screen.getByRole("button", { name: "Escolhas: 1" }));
+    fireEvent(window, new Event("blur"));
+    fireEvent(window, new Event("focus"));
+    expect(screen.getByRole("button", { name: "Escolhas: 2" })).toBeVisible();
+    await flush();
+    expect(screen.getByRole("button", { name: "Escolhas: 2" })).toBeVisible();
+  });
+  it("keeps the simulator state across a hidden tab and reveals it after the recheck", async () => {
+    mountStateful(); await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Escolhas: 0" }));
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+    fireEvent(document, new Event("visibilitychange"));
+    expect(screen.getByText("Escolhas: 1")).not.toBeVisible();
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+    fireEvent(document, new Event("visibilitychange")); await flush();
+    expect(screen.getByRole("button", { name: "Escolhas: 1" })).toBeVisible();
   });
 });

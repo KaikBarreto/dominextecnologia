@@ -18,6 +18,12 @@ const fieldInput: CSSProperties = {
 export function ProposalAccessGate({ children }: PropsWithChildren) {
   const location = useLocation();
   const [state, setState] = useState<AccessState>("checking");
+  // Aba escondida: cobre o simulador SEM desmontá-lo (preserva escolhas e animações).
+  const [concealed, setConcealed] = useState(false);
+  const stateRef = useRef<AccessState>("checking");
+  const contentRef = useRef<HTMLDivElement>(null);
+  // `inert` ainda não está nos tipos do React 18: aplicado direto no elemento.
+  useEffect(() => { contentRef.current?.toggleAttribute("inert", concealed); }, [concealed]);
   const [retry, setRetry] = useState(0);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -56,7 +62,15 @@ export function ProposalAccessGate({ children }: PropsWithChildren) {
     let pending = false;
     let timeout: ReturnType<typeof setTimeout> | undefined;
     let deferred: ReturnType<typeof setTimeout> | undefined;
-    const publish = (next: AccessState) => { if (!disposed) setState(next); };
+    const publish = (next: AccessState) => {
+      if (disposed) return;
+      stateRef.current = next;
+      setState(next);
+      if (next === "allowed") setConcealed(false);
+    };
+    // Rechecagem do MESMO usuário já liberado não troca a tela: o simulador
+    // continua montado e só sai se o servidor negar, deslogar ou cair.
+    const recheckInPlace = () => stateRef.current === "allowed";
     const invalidate = () => { ++generation.current; pending = false; clearTimeout(timeout); };
     async function check() {
       if (disposed || pending || document.visibilityState === "hidden") return;
@@ -93,11 +107,15 @@ export function ProposalAccessGate({ children }: PropsWithChildren) {
       deferred = setTimeout(() => void check(), 0);
     });
     const resume = () => {
-      invalidate(); publish("checking"); void check();
+      invalidate();
+      if (!recheckInPlace()) publish("checking");
+      void check();
     };
     const visibility = () => {
       // Hide confidential content before a suspended tab can become visible again.
-      invalidate(); publish("checking");
+      invalidate();
+      if (recheckInPlace()) setConcealed(true);
+      else publish("checking");
       if (document.visibilityState === "visible") void check();
     };
     const offline = () => { invalidate(); publish("unavailable"); };
@@ -118,7 +136,16 @@ export function ProposalAccessGate({ children }: PropsWithChildren) {
       window.removeEventListener("pageshow", resume);
     };
   }, [retry]);
-  if (state === "allowed") return <>{children}</>;
+  if (state === "allowed") {
+    // A estrutura em volta do simulador é SEMPRE a mesma: trocar o elemento pai
+    // recriaria a proposta inteira (perde escolhas e reinicia as animações).
+    return <>
+      <div ref={contentRef} style={{ display: "contents", visibility: concealed ? "hidden" : undefined }} aria-hidden={concealed || undefined}>{children}</div>
+      {concealed && <div role="status" style={{ position: "fixed", inset: 0, zIndex: 2147483647, display: "grid", placeItems: "center", background: "#f4f5f3", color: "#202725" }}>
+        <p className="flex items-center gap-3"><Loader2 className="h-5 w-5 animate-spin" />Verificando acesso…</p>
+      </div>}
+    </>;
+  }
   return <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 24, background: "#f4f5f3", color: "#202725" }}>
     <section style={{ width: "min(100%, 420px)" }}>
       <img src="/images/proposal-access-logo.png" alt="Dominex" width={184} height={36} style={{ display: "block", width: 184, maxWidth: "100%", height: "auto", marginBottom: 36 }} />
