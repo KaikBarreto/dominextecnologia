@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.45.15',
+    date: '17 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Indique e Ganhe',
+        category: 'recurso',
+        description: 'No menu da sua foto de perfil, a nova tela Indique e Ganhe traz o seu link de indicação, com botão para enviar no WhatsApp. A empresa que se cadastrar pelo link ganha 30% de desconto na primeira mensalidade ou 10% na primeira anuidade, e você ganha o mesmo valor em crédito para a sua assinatura, liberado 14 dias depois do pagamento dela. O crédito abate até metade de cada renovação, o que sobrar fica guardado, e a tela mostra o saldo, cada indicação e o extrato.',
+      },
+    ],
+  },
+  {
     version: '1.45.14',
     date: '16 de dezembro de 2026',
     type: 'patch',
