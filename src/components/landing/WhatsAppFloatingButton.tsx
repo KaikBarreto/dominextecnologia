@@ -1,11 +1,21 @@
 import { buildWhatsAppUrl, resolveCompanyOriginKey } from "@/lib/whatsapp";
 import { useLocale } from "@/lib/i18n";
 import { trackWhatsAppLead } from '@/lib/gtag';
+import { trackMetaContact } from '@/lib/metaPixel';
 import { COMPANY_WHATSAPP_NUMBER } from "@/components/landing/whatsappNumbers";
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { useLocation } from 'react-router-dom';
 
-export default function WhatsAppFloatingButton() {
+interface WhatsAppFloatingButtonProps {
+  /**
+   * Abre o WhatsApp no lugar do número oficial. Usado no /cadastro, onde o
+   * float aponta para o vendedor reservado do rodízio. A medição (Google Ads e
+   * Pixel da Meta) continua aqui, igual em todas as páginas.
+   */
+  onOpen?: () => void;
+}
+
+export default function WhatsAppFloatingButton({ onOpen }: WhatsAppFloatingButtonProps = {}) {
   const { locale, messages } = useLocale();
   const { pathname } = useLocation();
   const copy = messages.pageChrome.whatsappFloat;
@@ -18,6 +28,11 @@ export default function WhatsAppFloatingButton() {
       placement: 'floating_button',
       acquisitionChannel: resolveCompanyOriginKey() ?? 'direct',
     });
+    trackMetaContact();
+    if (onOpen) {
+      onOpen();
+      return;
+    }
     const url = buildWhatsAppUrl(COMPANY_WHATSAPP_NUMBER, undefined, locale);
     window.open(url, "_blank", "noopener,noreferrer");
   };

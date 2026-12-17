@@ -23,6 +23,9 @@ import { phoneMask, cepMask } from '@/utils/masks';
 import { cn } from '@/lib/utils';
 import { captureUtmParams, resolveCompanyOriginKey, type OriginUtmKey } from '@/lib/whatsapp';
 import { trackSignupConversion } from '@/lib/gtag';
+import { trackMetaCompleteRegistration } from '@/lib/metaPixel';
+import { useSignupSalespersonReservation } from '@/hooks/useSignupSalespersonReservation';
+import { SignupWhatsAppFloatingButton } from '@/components/registration/SignupWhatsAppFloatingButton';
 import logoWhite from '@/assets/logo-horizontal-verde.png';
 import DarkVeil from '@/components/ui/DarkVeil';
 import { SystemFooter } from '@/components/layout/SystemFooter';
@@ -378,6 +381,9 @@ export default function Registration() {
   const promoMonths = registrationParams.get('meses_promo');
   const trialDaysParam = registrationParams.get('dias');
   const referrer = registrationParams.get('vendedor'); // referral_code do vendedor
+  // Reserva do vendedor do rodízio (float do WhatsApp + empresa com o mesmo
+  // vendedor). Link de vendedor já tem dono: não consome o rodízio.
+  const { reservation: sellerReservation, reserve: reserveSeller } = useSignupSalespersonReservation(!referrer);
   // Pula a etapa Origem quando a origem veio de algum param de URL
   // (origem explícita/UTM, indicação `ref` ou vendedor) — EXCETO em dois casos:
   //   • a origem é uma opção do catálogo (ex.: ?origem=Indicação): a etapa fica
@@ -441,6 +447,13 @@ export default function Registration() {
       // País confirmado no formulário define os defaults DO TENANT. O idioma
       // pessoal do primeiro usuário continua sendo o idioma escolhido na página.
       const regional = getCountryDef(countryCode);
+      // Envio do cadastro também é "primeira intenção": garante a reserva antes
+      // de criar a empresa. Limite de 4 s — o rodízio normal do servidor cobre
+      // qualquer falha ou demora, o cadastro nunca espera por isso.
+      const reserved = await Promise.race([
+        reserveSeller(),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
+      ]);
       const { data: result, error } = await supabase.functions.invoke('self-register', {
         body: {
           business_core: businessCore,
@@ -486,6 +499,8 @@ export default function Registration() {
           // Plano personalizado (módulos à la carte do link)
           modules: isCustomPlan && lockedModuleCodes?.length ? lockedModuleCodes : null,
           max_users: lockedUsersParam ? parseInt(lockedUsersParam) : null,
+          // Token opaco da reserva; o servidor valida e decide o vendedor.
+          salesperson_reservation_token: reserved?.token ?? sellerReservation?.token ?? null,
         },
       });
 
@@ -510,13 +525,24 @@ export default function Registration() {
       if (!result?.success) throw new Error(t.toastErrorFallback);
       return result;
     },
-    onSuccess: async (_, variables) => {
+    onSuccess: async (result, variables) => {
       // Conversão do Google Ads (meta "Inscrições"). Disparada AQUI, com a
       // empresa já criada e ainda na página /cadastro: o redirect pro
       // /dashboard é client-side (react-router), então o Google nunca veria um
       // page load pra medir sozinho. Silenciosa e sem await — nunca atrasa nem
       // quebra o fluxo do cadastro.
       trackSignupConversion();
+      // Pixel da Meta: mesma regra (empresa criada no servidor), uma vez por
+      // cadastro, eventID = cadastro_<empresa> para deduplicar com a CAPI.
+      const createdCompanyId = (result as { company?: { id?: string } })?.company?.id;
+      if (createdCompanyId) {
+        trackMetaCompleteRegistration({
+          companyId: createdCompanyId,
+          email: variables.company_email,
+          phone: variables.company_phone,
+          countryCode,
+        });
+      }
       toast({
         title: t.toastSuccess,
         description: isSale ? t.toastRedirectingPayment : t.toastRedirecting,
@@ -730,7 +756,13 @@ export default function Registration() {
               )}
 
               {/* Form */}
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              <form
+                onSubmit={handleSubmit(onSubmit)}
+                // Primeiro campo digitado = primeira intenção → reserva o
+                // vendedor (idempotente; sem nova tentativa a cada tecla).
+                onInputCapture={() => { void reserveSeller(false); }}
+                className="space-y-4"
+              >
                 <StepTransition stepKey={String(step)} index={step} className="space-y-4">
                 {/* Step 1: Company Data */}
                 {step === 0 && <BusinessCoreSelect value={businessCore} onChange={setBusinessCore} dark/>}
@@ -1086,7 +1118,9 @@ export default function Registration() {
 
                 {/* Navigation Buttons */}
                 {step <= 4 && (
-                  <div className="flex gap-2 pt-2">
+                  // pr no celular/tablet: o float fixo do WhatsApp fica na
+                  // lateral direita e não pode cobrir o botão de enviar.
+                  <div className="flex gap-2 pt-2 pr-[4.5rem] md:pr-0">
                     {(step > 1 || (step === 1 && !coreFromLink)) && (
                       <Button
                         type="button"
@@ -1138,6 +1172,11 @@ export default function Registration() {
           fora normalmente. O aceite acontece ao criar a conta (terms_version). */}
       {showTermsModal && (
         <TermsOfServiceModal readOnly open onOpenChange={setShowTermsModal} />
+      )}
+
+      {/* Mesmo float do site, com o WhatsApp do vendedor reservado. */}
+      {step <= 4 && (
+        <SignupWhatsAppFloatingButton reservation={sellerReservation} reserve={reserveSeller} />
       )}
     </div>
   );

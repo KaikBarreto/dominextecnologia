@@ -193,6 +193,7 @@ export const ptBr = {
       regionAria: 'Atendimento pelo WhatsApp',
       responseTime: 'Respondemos em até 5 min',
       buttonAria: 'Fale conosco no WhatsApp',
+      signupMessage: 'Oi! Vim pelo site da Dominex e estou fazendo meu cadastro (ref {ref}).',
     },
     areaTechnician: {
       heroPrefix: 'Cada serviço e ferramenta técnica',

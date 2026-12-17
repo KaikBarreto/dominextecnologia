@@ -9,6 +9,7 @@ import { canonicalizeCompanyOrigin } from '../_shared/company-origin.ts';
 import { resolveAffiliateId, resolveAffiliateOriginName } from '../_shared/affiliate-resolver.ts';
 import { resolveFirstPaidWhatsappTier } from '../_shared/whatsapp-pricing.ts';
 import { ensureDefaultFinancialAccounts } from '../_shared/default-financial-accounts.ts';
+import { reservationTokenHashFromBody } from '../_shared/signup-salesperson-reservation.ts';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const trim = (v: unknown, max = 255) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -663,8 +664,41 @@ Deno.serve(async (req) => {
     // cadastro NÃO quebra — a company é criada sem salesperson (salespersonId null),
     // exatamente como antes. O rodízio é um "bônus", nunca um bloqueio.
     let isSelfService = false;
+    // Reserva do /cadastro (float do WhatsApp): o visitante já ficou preso a um
+    // vendedor do rodízio na primeira intenção. Ordem sem link de vendedor:
+    //   1. dono atual (empresa/oportunidade com mesmo e-mail, telefone ou CNPJ);
+    //   2. vendedor da reserva válida do token;
+    //   3. rodízio normal.
+    // Tudo decidido aqui (service role); o cliente só manda o token opaco.
+    // Falha na resolução nunca derruba o cadastro: cai no rodízio normal.
+    let reservationId: string | null = null;
+    let reservationRef: string | null = null;
     if (!salespersonId) {
       isSelfService = true; // veio sem link de vendedor
+      try {
+        const reservationTokenHash = await reservationTokenHashFromBody(raw.salesperson_reservation_token);
+        const { data: resolved, error: resolveErr } = await supabaseAdmin.rpc('resolve_signup_salesperson', {
+          p_token_hash: reservationTokenHash,
+          p_email: company_email,
+          p_phone: company_phone,
+          p_cnpj: company_cnpj || null,
+        });
+        if (resolveErr) {
+          console.error('[self-register] Falha ao resolver dono/reserva (segue rodízio):', resolveErr.message);
+        } else if (resolved && typeof resolved === 'object') {
+          const r = resolved as Record<string, unknown>;
+          reservationId = typeof r.reservation_id === 'string' ? r.reservation_id : null;
+          reservationRef = typeof r.ref_code === 'string' ? r.ref_code : null;
+          if (typeof r.salesperson_id === 'string') {
+            salespersonId = r.salesperson_id;
+            console.log(`[self-register] Vendedor definido por ${r.source === 'existing_owner' ? 'dono atual' : 'reserva do /cadastro'}:`, salespersonId);
+          }
+        }
+      } catch (resolveException) {
+        console.error('[self-register] Exceção ao resolver dono/reserva (segue rodízio):', resolveException instanceof Error ? resolveException.message : 'desconhecido');
+      }
+    }
+    if (!salespersonId) {
       try {
         const { data: rotationId, error: rotErr } = await supabaseAdmin.rpc('assign_next_lead_salesperson');
         if (rotErr) {
@@ -796,6 +830,19 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Marca a conversão da reserva do /cadastro (best-effort, idempotente).
+    if (reservationId) {
+      try {
+        const { error: linkErr } = await supabaseAdmin.rpc('link_signup_salesperson_reservation', {
+          p_reservation_id: reservationId,
+          p_company_id: company.id,
+        });
+        if (linkErr) console.error('[self-register] Aviso: falha ao vincular reserva do vendedor (não-fatal):', linkErr.message);
+      } catch (linkException) {
+        console.error('[self-register] Aviso: exceção ao vincular reserva do vendedor (não-fatal):', linkException instanceof Error ? linkException.message : 'desconhecido');
+      }
+    }
+
     // ── Aviso IN-APP do rodízio pro vendedor sorteado — BEST-EFFORT, NÃO-FATAL ───
     // Só quando o lead é self-service E o rodízio de fato atribuiu um vendedor.
     // Insere UMA linha em admin_notifications (type='new_lead') dirigida ao
@@ -829,6 +876,8 @@ Deno.serve(async (req) => {
         const messageParts = [`Novo lead: ${company.name}`];
         if (contact_name) messageParts.push(`Contato: ${contact_name}`);
         if (maskedPhone) messageParts.push(`Telefone: ${maskedPhone}`);
+        // Mesmo código que foi na mensagem do WhatsApp ("ref XXXXXX").
+        if (reservationRef) messageParts.push(`Ref: ${reservationRef}`);
         const message = messageParts.join(' • ');
 
         const { error: notifError } = await supabaseAdmin
@@ -843,6 +892,7 @@ Deno.serve(async (req) => {
               contact_name: contact_name || null,
               phone: maskedPhone || null,
               plan: planCode,
+              signup_ref: reservationRef,
             },
             target_user_id: targetUserId,
           });

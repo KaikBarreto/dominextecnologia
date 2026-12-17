@@ -383,6 +383,7 @@ export const esOverrides: MessagesOverride = {
       regionAria: 'Atención por WhatsApp',
       responseTime: 'Respondemos en menos de 5 min',
       buttonAria: 'Habla con nosotros por WhatsApp',
+      signupMessage: '¡Hola! Vengo del sitio de Dominex y estoy haciendo mi registro (ref {ref}).',
     },
     areaTechnician: {
       heroPrefix: 'Cada servicio y herramienta técnica',

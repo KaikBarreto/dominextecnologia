@@ -94,6 +94,7 @@ import { isLocaleCode } from "@/lib/i18n";
 import { localizedTemplatesFor } from "@/lib/i18n/appRouteSlugs";
 import { LocaleAutoRedirect } from "@/lib/i18n/LocaleAutoRedirect";
 import { GoogleAdsTag } from "@/components/GoogleAdsTag";
+import { MetaPixel } from "@/components/MetaPixel";
 import { HtmlLangManager } from "@/lib/i18n/HtmlLangManager";
 
 // Pages
@@ -713,6 +714,7 @@ function PublicMarketingLayout() {
     <>
       <LocaleAutoRedirect />
       <GoogleAdsTag />
+      <MetaPixel />
       <Outlet />
     </>
   );
@@ -730,6 +732,7 @@ function LocalizedMarketingLayout() {
   return (
     <>
       <GoogleAdsTag />
+      <MetaPixel />
       <Outlet />
     </>
   );
