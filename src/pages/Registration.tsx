@@ -457,6 +457,8 @@ export default function Registration() {
           terms_version: TERMS_VERSION,
           company_address: formattedAddress || null,
           origin: selectedOrigin || null,
+          // Indique e Ganhe: código da empresa cliente que indicou (?ref=).
+          customer_referral_code: refCode || null,
           // First/last touch da sessão (UTMs, referral de IA, página e idioma),
           // sem IP nem URL completa de origem. A edge sanitiza antes de persistir.
           acquisition_attribution: getAcquisitionAttribution(),

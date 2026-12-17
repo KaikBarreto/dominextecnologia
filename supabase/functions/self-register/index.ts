@@ -382,6 +382,9 @@ Deno.serve(async (req) => {
     const promoMonths = typeof raw.promo_months === 'number' && raw.promo_months > 0 ? raw.promo_months : null;
     const trialDaysOverride = typeof raw.trial_days === 'number' && raw.trial_days > 0 ? raw.trial_days : null;
     const referralCode = trim(raw.referral_code, 50); // vendedor que fechou
+    // Indique e Ganhe: código da EMPRESA cliente que indicou (`?ref=` da URL).
+    // Diferente do referral_code acima, que é do VENDEDOR.
+    const customerReferralCode = trim(raw.customer_referral_code, 20)?.toUpperCase() ?? null;
     // Afiliado (Programa de Afiliados): slug OU uuid cru vindo do `?afiliado=`
     // da URL (propagado por Registration.tsx). Resolvido mais abaixo, depois
     // da validação dos campos obrigatórios — nunca confiamos neste valor cru.
@@ -1053,6 +1056,33 @@ Deno.serve(async (req) => {
       }
     } catch (seedErr) {
       console.error('Aviso: exceção ao semear catálogo de serviço (não-fatal):', seedErr);
+    }
+
+    // Indique e Ganhe: vínculo com a empresa que indicou. NÃO-FATAL.
+    // Status, versão e recompensa são definidos pelo banco (trigger
+    // referrals_normalize_v2); o crédito nasce no 1º pagamento confirmado.
+    if (customerReferralCode) {
+      try {
+        const { data: referrerCompany } = await supabaseAdmin
+          .from('companies')
+          .select('id')
+          .eq('referral_code', customerReferralCode)
+          .maybeSingle();
+        if (referrerCompany && referrerCompany.id !== company.id) {
+          const { error: referralError } = await supabaseAdmin
+            .from('referrals')
+            .insert({
+              referrer_company_id: referrerCompany.id,
+              referred_company_id: company.id,
+              referral_code: customerReferralCode,
+            });
+          if (referralError) console.error('[self-register] Indicação não registrada (não-fatal):', referralError.message);
+        } else {
+          console.log('[self-register] Código de indicação não encontrado:', customerReferralCode);
+        }
+      } catch (referralErr) {
+        console.error('[self-register] Exceção ao registrar indicação (não-fatal):', referralErr);
+      }
     }
 
     return new Response(

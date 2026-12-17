@@ -18,6 +18,7 @@ import {
   ChevronsUpDown,
   Briefcase,
   CreditCard,
+  Gift,
   Building2,
   Map,
   Target,
@@ -162,6 +163,7 @@ const adminMenuItems: (MenuItem & { masterOnly?: boolean })[] = [
   { title: 'Empresas', icon: Building2, path: '/admin/empresas', screenKey: 'admin_empresas' },
   { title: 'Equipe', icon: Briefcase, path: '/admin/vendedores', screenKey: 'admin_vendedores' },
   { title: 'Afiliados', icon: Handshake, path: '/admin/afiliados', screenKey: 'admin_afiliados' },
+  { title: 'Indicações', icon: Gift, path: '/admin/indicacoes', screenKey: 'admin_financeiro', masterOnly: true },
   { title: 'Financeiro', icon: DollarSign, path: '/admin/financeiro', screenKey: 'admin_financeiro' },
   { title: 'Avisos e NPS', icon: Megaphone, path: '/admin/avisos', screenKey: 'admin_avisos', masterOnly: true },
   { title: 'Domiflix', icon: Clapperboard, path: '/admin/domiflix', masterOnly: true },
@@ -466,6 +468,15 @@ export const TopNavbar = memo(() => {
                     >
                       <CreditCard className="h-5 w-5 mr-3 shrink-0" />
                       {accountT.subscription}
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem
+                      data-testid="profile-menu-referral"
+                      onClick={() => navigate(L('/indique-e-ganhe'))}
+                      className="cursor-pointer text-[13px] font-semibold tracking-[0.01em] text-sidebar-foreground rounded-lg py-2.5 px-3 focus:bg-emerald-600 focus:text-white hover:!bg-emerald-600 hover:!text-white"
+                    >
+                      <Gift className="h-5 w-5 mr-3 shrink-0" />
+                      {accountT.referral}
                     </DropdownMenuItem>
 
                     <DropdownMenuSub>

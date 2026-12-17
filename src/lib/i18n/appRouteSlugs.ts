@@ -73,6 +73,7 @@ const SEGMENTS: Record<string, SegmentTranslations> = {
   'mapa-ao-vivo': { en: 'live-map', es: 'mapa-en-vivo', fr: 'carte-en-direct' },
   'area-tecnico': { en: 'technician-area', es: 'area-tecnico', fr: 'espace-technicien' },
   assinatura: { en: 'subscription', es: 'suscripcion', fr: 'abonnement' },
+  'indique-e-ganhe': { en: 'refer-and-earn', es: 'recomienda-y-gana', fr: 'parrainage' },
   changelog: { en: 'changelog', es: 'novedades', fr: 'nouveautes' },
 
   // Sub-segmentos fixos (2º segmento em diante) — traduzidos por SEGMENTO,
@@ -205,6 +206,7 @@ const ROUTES: AppRouteDef[] = [
   { key: 'liveMap', base: '/mapa-ao-vivo' },
   { key: 'technicianArea', base: '/area-tecnico/*' },
   { key: 'billing', base: '/assinatura' },
+  { key: 'referrals', base: '/indique-e-ganhe' },
   { key: 'changelog', base: '/changelog' },
 ];
 

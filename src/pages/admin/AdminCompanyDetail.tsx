@@ -1,5 +1,6 @@
 import { CompanyOriginDetails } from "@/components/admin/CompanyOriginDetails";
 import { CompanyBillingStatus } from "@/components/admin/CompanyBillingStatus";
+import { CompanyReferralInfo } from "@/components/admin/CompanyReferralInfo";
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -532,6 +533,7 @@ export default function AdminCompanyDetail() {
                 </Button>
               )}
             </div>
+            <CompanyReferralInfo companyId={company.id} />
           </CardContent>
         </Card>
       </div>

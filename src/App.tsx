@@ -215,6 +215,8 @@ const PontoPublico = React.lazy(() => import("./pages/PontoPublico"));
 const PontoKiosk = React.lazy(() => import("./pages/PontoKiosk"));
 const FaceEnrollment = React.lazy(() => import("./pages/FaceEnrollment"));
 const Billing = React.lazy(() => import("./pages/Billing"));
+const IndiqueGanhe = React.lazy(() => import("./pages/IndiqueGanhe"));
+const AdminReferrals = React.lazy(() => import("./pages/admin/AdminReferrals"));
 const LiveMap = React.lazy(() => import("./pages/LiveMap"));
 const Checkout = React.lazy(() => import("./pages/Checkout"));
 const Quotes = React.lazy(() => import("./pages/Quotes"));
@@ -998,6 +1000,7 @@ const AppRoutes = () => (
       {/* Retrocompat da rota antiga → preserva subpath/query. */}
       <Route path="/ferramentas-tecnico/*" element={<LegacyTechnicianToolsRedirect />} />
       {localizedAppRoutes('billing', <Billing />)}
+      {localizedAppRoutes('referrals', <IndiqueGanhe />)}
       <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
       <Route path="/admin/dashboard" element={<AdminScreenRoute screenKey="admin_dashboard"><AdminDashboard /></AdminScreenRoute>} />
       <Route path="/admin/blog" element={<AdminScreenRoute screenKey="admin_blog"><AdminBlog /></AdminScreenRoute>} />
@@ -1014,6 +1017,7 @@ const AppRoutes = () => (
           usuário NÃO-admin: o afiliado vinculado (ver AdminScreenRoute). */}
       <Route path="/admin/afiliados" element={<AdminScreenRoute screenKey="admin_afiliados"><AdminAffiliates /></AdminScreenRoute>} />
       <Route path="/admin/afiliados/:id" element={<AdminScreenRoute screenKey="admin_afiliados"><AdminAffiliateDetail /></AdminScreenRoute>} />
+      <Route path="/admin/indicacoes" element={<AdminScreenRoute screenKey="admin_financeiro"><AdminReferrals /></AdminScreenRoute>} />
       <Route path="/admin/configuracoes" element={<AdminScreenRoute screenKey="admin_configuracoes"><AdminSettings /></AdminScreenRoute>} />
       <Route path="/admin/domiflix" element={<AdminScreenRoute screenKey="admin_domiflix"><AdminDomiflix /></AdminScreenRoute>} />
       <Route path="/admin/cobrancas" element={<AdminScreenRoute screenKey="admin_cobrancas"><AdminCobrancas /></AdminScreenRoute>} />

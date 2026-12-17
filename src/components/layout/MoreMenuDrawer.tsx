@@ -21,6 +21,7 @@ import {
   ChevronsUpDown,
   Briefcase,
   CreditCard,
+  Gift,
   HeartPulse,
   Handshake,
   Newspaper,
@@ -168,6 +169,7 @@ const adminMenuItems: (MenuItem & { masterOnly?: boolean })[] = [
   { title: 'Empresas', icon: Building2, path: '/admin/empresas', screenKey: 'admin_empresas' },
   { title: 'Equipe', icon: Briefcase, path: '/admin/vendedores', screenKey: 'admin_vendedores' },
   { title: 'Afiliados', icon: Handshake, path: '/admin/afiliados', screenKey: 'admin_afiliados' },
+  { title: 'Indicações', icon: Gift, path: '/admin/indicacoes', screenKey: 'admin_financeiro', masterOnly: true },
   { title: 'Financeiro', icon: DollarSign, path: '/admin/financeiro', screenKey: 'admin_financeiro' },
   // ⚠️ ESTE ARRAY TEM QUE ESPELHAR `adminMenuItems` de `SidebarMenuContent.tsx`.
   // Ele é a ÚNICA porta do painel admin no celular (o bottom nav só tem 4 slots
@@ -376,7 +378,7 @@ function MoreMenuList({ onClose }: { onClose: () => void }) {
   //   - "default":   hover verde primary (mesmo do active state)
   //   - "domiflix":  hover vermelho Netflix (#E50914) — hardcoded
   //   - "whatsapp":  hover verde WhatsApp (#25D366) — hardcoded
-  type HoverVariant = 'default' | 'domiflix' | 'whatsapp';
+  type HoverVariant = 'default' | 'domiflix' | 'whatsapp' | 'referral';
   const accountShortcuts: Array<{
     icon: React.ElementType;
     label: string;
@@ -390,6 +392,7 @@ function MoreMenuList({ onClose }: { onClose: () => void }) {
     : [
         { icon: UserCircle, label: accountT.profile, onClick: () => handleNavigate(L('/perfil')) },
         { icon: CreditCard, label: accountT.subscription, onClick: () => handleNavigate(L('/assinatura')) },
+        { icon: Gift, label: accountT.referral, onClick: () => handleNavigate(L('/indique-e-ganhe')), hoverVariant: 'referral' },
         {
           icon: Video,
           label: accountT.tutorials,
@@ -418,6 +421,8 @@ function MoreMenuList({ onClose }: { onClose: () => void }) {
         return 'hover:bg-[#E50914] hover:text-white';
       case 'whatsapp':
         return 'hover:bg-[#25D366] hover:text-white';
+      case 'referral':
+        return 'hover:bg-emerald-600 hover:text-white';
       case 'default':
       default:
         return 'hover:bg-primary hover:text-primary-foreground';

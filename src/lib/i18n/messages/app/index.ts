@@ -69,6 +69,7 @@ import { charges } from './charges';
 import { processes } from './processes';
 import { projects } from './projects';
 import { notices } from './notices';
+import { referrals } from './referrals';
 
 // Registre cada domínio novo aqui (import acima + linha em sliceForLocale abaixo).
 function sliceForLocale(locale: LocaleCode) {
@@ -100,6 +101,7 @@ function sliceForLocale(locale: LocaleCode) {
     processes: processes[locale],
     projects: projects[locale],
     notices: notices[locale],
+    referrals: referrals[locale],
     // <dominio>: <dominio>[locale],
   };
 }
