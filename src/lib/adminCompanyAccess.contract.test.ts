@@ -30,9 +30,17 @@ describe('acesso administrativo da empresa', () => {
 
   it('confirma no servidor que o usuário pertence à empresa enviada', () => {
     expect(edge).toContain(".eq('company_id', body.company_id)");
-    expect(edge).toContain(".eq('user_id', body.user_id)");
+    expect(edge).toContain(".eq('user_id', userId)");
     expect(edge).toContain('admin.auth.admin.getUserById(body.user_id)');
     expect(edge).toContain('Usuário não encontrado nesta empresa.');
+    expect(edge.match(/!\(await findCompanyUser\(body\.user_id\)\)/g)).toHaveLength(2);
+  });
+
+  it('troca o e-mail de login só pela Admin API e invalida códigos do login antigo', () => {
+    expect(edge).toContain("body.action === 'update_login_email'");
+    expect(edge).toContain('admin.auth.admin.updateUserById(body.user_id, {');
+    expect(edge).toContain(".eq('email', previousEmail)");
+    expect(edge).toContain('Este e-mail já é usado por outra conta.');
   });
 
   it('gera código de uso único no fluxo nativo e devolve somente o link', () => {
@@ -47,5 +55,20 @@ describe('acesso administrativo da empresa', () => {
     expect(hook).toContain("supabase.functions.invoke('admin-company-access'");
     expect(hook).toContain("action: 'list_users'");
     expect(hook).toContain("action: 'generate_reset_link'");
+    expect(hook).toContain("action: 'update_login_email'");
+  });
+});
+
+describe('manage-user', () => {
+  const manageUser = readFileSync(
+    `${process.cwd()}/supabase/functions/manage-user/index.ts`,
+    'utf8',
+  );
+
+  it('só consulta ou troca e-mail de login de usuário da mesma empresa', () => {
+    const guard = manageUser.indexOf("(action === 'get_email' || action === 'update_email') && !(await sameCompanyAsCaller(user_id))");
+    expect(guard).toBeGreaterThan(-1);
+    expect(guard).toBeLessThan(manageUser.indexOf("if (action === 'get_email')"));
+    expect(guard).toBeLessThan(manageUser.indexOf("if (action === 'update_email')"));
   });
 });

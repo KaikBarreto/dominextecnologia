@@ -55,6 +55,7 @@ vi.mock('@/hooks/useAdminPermissions', () => ({
 vi.mock('@/hooks/useAdminCompanyAccess', () => ({
   useAdminCompanyAccessUsers: () => ({ data: [], isLoading: false, isError: false }),
   useGenerateAdminCompanyResetLink: () => MUTATION_RESULT,
+  useUpdateAdminCompanyLoginEmail: () => MUTATION_RESULT,
 }));
 vi.mock('@/hooks/useNfseTiers', () => ({
   useNfseTiers: () => ({ tiers: EMPTY_ARRAY }),

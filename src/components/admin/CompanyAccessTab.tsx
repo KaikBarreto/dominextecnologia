@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Copy, Link2, Loader2, Shield } from 'lucide-react';
+import { Copy, Link2, Loader2, Mail, Shield } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,11 +10,14 @@ import { useAdminPermissions } from '@/hooks/useAdminPermissions';
 import {
   useAdminCompanyAccessUsers,
   useGenerateAdminCompanyResetLink,
+  useUpdateAdminCompanyLoginEmail,
 } from '@/hooks/useAdminCompanyAccess';
 
 interface CompanyAccessTabProps {
   companyId: string;
 }
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -31,15 +34,53 @@ export function CompanyAccessTab({ companyId }: CompanyAccessTabProps) {
   const [generatedLink, setGeneratedLink] = useState('');
   const usersQuery = useAdminCompanyAccessUsers(companyId, canManageAccess);
   const generateLink = useGenerateAdminCompanyResetLink();
+  const updateLoginEmail = useUpdateAdminCompanyLoginEmail();
+  const [newLoginEmail, setNewLoginEmail] = useState('');
+  const [confirmingEmailChange, setConfirmingEmailChange] = useState(false);
+
+  const selectedUser = (usersQuery.data ?? []).find((user) => user.id === selectedUserId);
+  const normalizedNewEmail = newLoginEmail.trim().toLowerCase();
+  const newEmailIsValid = EMAIL_PATTERN.test(normalizedNewEmail);
+  const newEmailChanged = !!selectedUser && normalizedNewEmail !== selectedUser.email.trim().toLowerCase();
 
   useEffect(() => {
     setSelectedUserId('');
     setGeneratedLink('');
+    setNewLoginEmail('');
+    setConfirmingEmailChange(false);
   }, [companyId]);
 
   const handleUserChange = (userId: string) => {
     setSelectedUserId(userId);
     setGeneratedLink('');
+    setNewLoginEmail('');
+    setConfirmingEmailChange(false);
+  };
+
+  const handleConfirmEmailChange = () => {
+    if (!selectedUserId || !newEmailIsValid || !newEmailChanged) return;
+    updateLoginEmail.mutate(
+      { companyId, userId: selectedUserId, email: normalizedNewEmail },
+      {
+        onSuccess: ({ email }) => {
+          setConfirmingEmailChange(false);
+          setNewLoginEmail('');
+          // Um link gerado antes da troca aponta para o login antigo e deixa de valer.
+          setGeneratedLink('');
+          toast({
+            title: 'E-mail de acesso alterado!',
+            description: `O usuário agora entra com ${email}. A senha continua a mesma.`,
+          });
+        },
+        onError: (error: Error) => {
+          toast({
+            variant: 'destructive',
+            title: 'Erro ao trocar e-mail de acesso',
+            description: error.message,
+          });
+        },
+      },
+    );
   };
 
   const handleGenerate = () => {
@@ -100,7 +141,7 @@ export function CompanyAccessTab({ companyId }: CompanyAccessTabProps) {
           <Shield className="h-6 w-6 text-muted-foreground" />
         </div>
         <p className="max-w-sm text-sm text-muted-foreground">
-          A geração de links de redefinição de senha está disponível apenas para usuários autorizados da plataforma.
+          A gestão de acesso dos usuários está disponível apenas para usuários autorizados da plataforma.
         </p>
       </div>
     );
@@ -110,11 +151,11 @@ export function CompanyAccessTab({ companyId }: CompanyAccessTabProps) {
     <div className="space-y-4">
       <div className="rounded-lg bg-muted p-4">
         <p className="text-sm text-muted-foreground">
-          Gere um link seguro e de uso único para que um usuário desta empresa redefina a própria senha.
-          O link expira em 60 minutos.
+          Escolha um usuário desta empresa para trocar o e-mail que ele usa no login ou gerar um link de
+          redefinição de senha. O e-mail de contato da aba Empresa não altera o login.
         </p>
         <p className="mt-2 text-xs font-medium text-foreground">
-          Esta ação é aplicada imediatamente e não depende do botão “Salvar alterações”.
+          Estas ações são aplicadas imediatamente e não dependem do botão “Salvar alterações”.
         </p>
       </div>
 
@@ -151,6 +192,79 @@ export function CompanyAccessTab({ companyId }: CompanyAccessTabProps) {
         )}
       </div>
 
+      {selectedUser && (
+        <div className="space-y-2 border-t pt-4">
+          <Label htmlFor="company-user-login-email" className="flex items-center gap-2">
+            <Mail className="h-4 w-4" />
+            E-mail de login
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            Hoje o usuário entra com <span className="font-medium text-foreground break-words">{selectedUser.email}</span>.
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              id="company-user-login-email"
+              type="email"
+              inputMode="email"
+              autoComplete="off"
+              value={newLoginEmail}
+              onChange={(event) => {
+                setNewLoginEmail(event.target.value);
+                setConfirmingEmailChange(false);
+              }}
+              placeholder="novo-email@empresa.com"
+              disabled={updateLoginEmail.isPending}
+              className="sm:flex-1"
+            />
+            {!confirmingEmailChange && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setConfirmingEmailChange(true)}
+                disabled={!newEmailIsValid || !newEmailChanged || updateLoginEmail.isPending}
+              >
+                Trocar e-mail de login
+              </Button>
+            )}
+          </div>
+          {newLoginEmail.trim() !== '' && !newEmailIsValid && (
+            <p className="text-xs text-destructive">Informe um e-mail válido.</p>
+          )}
+          {confirmingEmailChange && (
+            <div className="space-y-3 rounded-lg border border-warning/40 bg-warning/10 p-3">
+              <p className="text-sm text-foreground">
+                O login passa de <span className="font-medium break-words">{selectedUser.email}</span> para{' '}
+                <span className="font-medium break-words">{normalizedNewEmail}</span>. A senha continua a mesma e o
+                e-mail antigo deixa de funcionar no login.
+              </p>
+              <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setConfirmingEmailChange(false)}
+                  disabled={updateLoginEmail.isPending}
+                  className="hover:border-destructive hover:bg-destructive hover:text-destructive-foreground"
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="button"
+                  onClick={handleConfirmEmailChange}
+                  disabled={updateLoginEmail.isPending}
+                  className="bg-foreground text-background hover:bg-foreground/90 hover:text-background"
+                >
+                  {updateLoginEmail.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Confirmar troca
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      <p className="border-t pt-4 text-xs text-muted-foreground">
+        Gera um link de uso único para o usuário criar uma nova senha. O link expira em 60 minutos.
+      </p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button
           type="button"

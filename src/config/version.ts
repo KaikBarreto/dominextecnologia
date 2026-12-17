@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.45.15";
+export const APP_VERSION = "1.45.16";
 
 export const VERSION_NOTES =
-  "Novo Indique e Ganhe: indique empresas pelo seu link, elas ganham desconto na primeira contratação e você ganha crédito para a sua assinatura.";
+  "A troca do e-mail de acesso de um usuário ficou mais segura: só vale para pessoas da sua própria empresa, e o sistema avisa quando o e-mail já está em uso.";

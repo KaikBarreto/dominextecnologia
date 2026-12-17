@@ -733,7 +733,7 @@ export default function CompanyFormModal({ open, onOpenChange, company, onSucces
   const validateTab = (tab: CompanyFormSection): { valid: boolean; error?: string } => {
     if (tab === 'basic') {
       if (!formData.name.trim()) return { valid: false, error: 'Nome da empresa é obrigatório' };
-      if (!formData.email.trim()) return { valid: false, error: 'Email é obrigatório' };
+      if (!formData.email.trim()) return { valid: false, error: 'E-mail de contato da empresa é obrigatório' };
       if (formData.phone.trim() && !isValidCompanyPhone(formData.phone, formData.country_code)) {
         return { valid: false, error: 'Informe um telefone válido, com código do país quando necessário' };
       }
@@ -926,8 +926,13 @@ export default function CompanyFormModal({ open, onOpenChange, company, onSucces
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="flex items-center gap-2"><Mail className="h-4 w-4" />Email *</Label>
+                <Label className="flex items-center gap-2"><Mail className="h-4 w-4" />E-mail de contato da empresa *</Label>
                 <Input type="email" value={formData.email} onChange={e => updateField('email', e.target.value)} placeholder="email@empresa.com" />
+                {isEditing && (
+                  <p className="text-xs text-muted-foreground">
+                    Não altera o login dos usuários. Para trocar o e-mail de acesso, use a aba Acesso.
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label className="flex items-center gap-2"><Phone className="h-4 w-4" />Telefone</Label>

@@ -81,6 +81,16 @@ Deno.serve(async (req) => {
       );
     };
 
+    // Consultar e trocar o e-mail de login também exigem que o alvo seja da
+    // mesma empresa: sem isso, admin de um tenant lia ou trocava o login de
+    // usuário de outro tenant e, com "esqueci minha senha", assumia a conta.
+    if ((action === 'get_email' || action === 'update_email') && !(await sameCompanyAsCaller(user_id))) {
+      return new Response(
+        JSON.stringify({ error: 'Usuário não encontrado nesta empresa.' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      );
+    }
+
     // GET user email
     if (action === 'get_email') {
       try {
@@ -105,20 +115,28 @@ Deno.serve(async (req) => {
 
     // UPDATE user email
     if (action === 'update_email') {
-      if (!email || typeof email !== 'string' || !email.includes('@')) {
-        return new Response(JSON.stringify({ error: 'Invalid email' }), {
+      const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        return new Response(JSON.stringify({ error: 'Informe um e-mail válido.' }), {
           status: 400,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
 
       const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(user_id, {
-        email,
+        email: normalizedEmail,
         email_confirm: true,
       });
 
       if (updateError) {
-        return new Response(JSON.stringify({ error: updateError.message }), {
+        const alreadyUsed = (updateError as { code?: string }).code === 'email_exists'
+          || /already (been )?registered|already exists/i.test(updateError.message);
+        console.error('[manage-user] falha ao trocar e-mail de login', { userId: user_id, error: updateError.message });
+        return new Response(JSON.stringify({
+          error: alreadyUsed
+            ? 'Este e-mail já é usado por outra conta.'
+            : 'Não foi possível trocar o e-mail de acesso. Tente novamente.',
+        }), {
           status: 400,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });

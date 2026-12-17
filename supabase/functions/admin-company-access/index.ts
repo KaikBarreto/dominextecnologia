@@ -4,13 +4,16 @@ import { getCorsHeaders, handleCors } from '../_shared/cors.ts';
 const RESET_CODE_EXPIRES_MINUTES = 60;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-type Action = 'list_users' | 'generate_reset_link';
+type Action = 'list_users' | 'generate_reset_link' | 'update_login_email';
 
 interface RequestBody {
   action?: Action;
   company_id?: string;
   user_id?: string;
+  email?: string;
 }
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function generateCode(): string {
   const bytes = new Uint8Array(4);
@@ -164,23 +167,92 @@ Deno.serve(async (req) => {
       });
     }
 
-    if (body.action === 'generate_reset_link') {
-      if (!body.user_id || !UUID_PATTERN.test(body.user_id)) {
-        return json({ error: 'Selecione um usuário válido.' }, 400);
-      }
-
-      // A posse é validada no servidor: o user_id livre enviado pelo client não
-      // pode apontar para uma conta de outra empresa.
+    // A posse é validada no servidor: o user_id livre enviado pelo client não
+    // pode apontar para uma conta de outra empresa.
+    const findCompanyUser = async (userId: string | undefined) => {
+      if (!userId || !UUID_PATTERN.test(userId)) return null;
       const { data: targetProfile, error: profileError } = await admin
         .from('profiles')
         .select('user_id')
         .eq('company_id', body.company_id)
-        .eq('user_id', body.user_id)
+        .eq('user_id', userId)
         .eq('is_active', true)
         .maybeSingle();
-
       if (profileError) throw profileError;
-      if (!targetProfile) {
+      return targetProfile;
+    };
+
+    if (body.action === 'update_login_email') {
+      if (!body.user_id || !UUID_PATTERN.test(body.user_id)) {
+        return json({ error: 'Selecione um usuário válido.' }, 400);
+      }
+      const newEmail = String(body.email ?? '').trim().toLowerCase();
+      if (!EMAIL_PATTERN.test(newEmail) || newEmail.length > 254) {
+        return json({ error: 'Informe um e-mail válido.' }, 400);
+      }
+      if (!(await findCompanyUser(body.user_id))) {
+        return json({ error: 'Usuário não encontrado nesta empresa.' }, 404);
+      }
+
+      const { data: targetAuth, error: targetAuthError } = await admin.auth.admin.getUserById(body.user_id);
+      if (targetAuthError || !targetAuth.user) {
+        return json({ error: 'Este usuário ainda não possui uma conta de acesso válida.' }, 404);
+      }
+      const previousEmail = String(targetAuth.user.email ?? '').trim().toLowerCase();
+      if (previousEmail === newEmail) {
+        return json({ email: newEmail, unchanged: true });
+      }
+
+      // Admin API mantém auth.users e auth.identities alinhados; o trigger
+      // sync_profile_email_from_auth replica o novo login em profiles.
+      const { error: updateError } = await admin.auth.admin.updateUserById(body.user_id, {
+        email: newEmail,
+        email_confirm: true,
+      });
+      if (updateError) {
+        const alreadyUsed = (updateError as { code?: string }).code === 'email_exists'
+          || /already (been )?registered|already exists/i.test(updateError.message);
+        console.error('[admin-company-access] falha ao trocar e-mail de login', {
+          companyId: body.company_id,
+          userId: body.user_id,
+          error: updateError.message,
+        });
+        return json({
+          error: alreadyUsed
+            ? 'Este e-mail já é usado por outra conta.'
+            : 'Não foi possível trocar o e-mail de acesso. Tente novamente.',
+        }, alreadyUsed ? 409 : 500);
+      }
+
+      // Códigos de redefinição pendentes do login antigo deixam de valer.
+      if (previousEmail) {
+        const { error: cleanupError } = await admin
+          .from('password_reset_codes')
+          .update({ used_at: new Date().toISOString() })
+          .eq('email', previousEmail)
+          .is('used_at', null);
+        if (cleanupError) {
+          console.warn('[admin-company-access] não foi possível invalidar códigos do login anterior', {
+            companyId: body.company_id,
+            userId: body.user_id,
+            error: cleanupError.message,
+          });
+        }
+      }
+
+      console.log('[admin-company-access] e-mail de login alterado', {
+        companyId: body.company_id,
+        userId: body.user_id,
+        callerId,
+      });
+      return json({ email: newEmail });
+    }
+
+    if (body.action === 'generate_reset_link') {
+      if (!body.user_id || !UUID_PATTERN.test(body.user_id)) {
+        return json({ error: 'Selecione um usuário válido.' }, 400);
+      }
+      if (!(await findCompanyUser(body.user_id))) {
         return json({ error: 'Usuário não encontrado nesta empresa.' }, 404);
       }
 

@@ -31,6 +31,18 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.45.16',
+    date: '17 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Troca de e-mail de acesso mais segura',
+        category: 'seguranca',
+        description: 'Ao editar o e-mail de acesso de um usuário em Usuários, a troca só é aceita para pessoas da sua própria empresa. Se o novo e-mail já pertencer a outra conta, o sistema avisa com uma mensagem clara.',
+      },
+    ],
+  },
+  {
     version: '1.45.15',
     date: '17 de dezembro de 2026',
     type: 'patch',
