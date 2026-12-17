@@ -14,6 +14,16 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ImagePreviewModal } from '@/components/ui/ImagePreviewModal';
 import { formatSignatureStamp } from '@/lib/signatureStamp';
+import { cn } from '@/lib/utils';
+import { useOsRemoteSignatures } from '@/hooks/useOsRemoteSignatures';
+import {
+  findRemoteSignatureRequest,
+  isSignedRemotely,
+  type RemoteSignatureRequest,
+  type RemoteSignatureSlot,
+} from '@/lib/remoteSignature';
+import { RemoteSignatureLinkControl, SignatureOrigin } from '@/components/technician/RemoteSignatureLinkControl';
+import { useRemoteSignatureShare } from '@/components/technician/remoteSignatureContext';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -352,6 +362,74 @@ export function OSReport({ serviceOrder: rawServiceOrder, photos, forceReadOnly 
 
   const signatureResponses = formResponses.filter(r => r.question?.question_type === 'signature');
   const otherResponses = formResponses.filter(r => r.question?.question_type !== 'signature');
+
+  // ── Assinatura do cliente por link ─────────────────────────────────────────
+  // Selo de origem (à distância × no local), pendentes "link enviado" (também no
+  // PDF) e, para o técnico logado, envio do link depois da OS concluída.
+  const remoteShare = useRemoteSignatureShare();
+  const tRemote = MESSAGES[locale].app.os.remoteSignature;
+  const remoteSignatures = useOsRemoteSignatures(serviceOrder.id, { publicMode: forceReadOnly });
+  const remoteData = remoteSignatures.data;
+  const hasValue = (v: string | null | undefined) => !!v && v.trim().length > 0;
+  const signedQuestionKeys = new Set(
+    signatureResponses
+      .filter((r) => hasValue(r.response_value))
+      .map((r) => `${r.question_id}:${r.equipment_id ?? '-'}`),
+  );
+  const signatureFields = serviceOrder as unknown as {
+    client_signature?: string | null;
+    client_signature_at?: string | null;
+    tech_signature?: string | null;
+  };
+  const clientSignatureValue: string | null = signatureFields.client_signature || null;
+  const isFieldSigned = (field: { target: string; question_id: string | null; equipment_id: string | null }) =>
+    field.target === 'client_signature'
+      ? hasValue(clientSignatureValue)
+      : signedQuestionKeys.has(`${field.question_id}:${field.equipment_id ?? '-'}`);
+  // Link enviado e campo ainda vazio (pendente ou expirado).
+  const awaitingRemote: RemoteSignatureRequest[] = (remoteData?.requests ?? []).filter(
+    (r) => (r.status === 'pending' || r.status === 'expired') && !isFieldSigned(r),
+  );
+  // Campos vazios sem link (só chegam para o técnico logado da empresa).
+  const openSignatureSlots: RemoteSignatureSlot[] = remoteShare && !forceReadOnly && !partialReport
+    ? (remoteData?.open_slots ?? []).filter(
+        (slot) => !isFieldSigned(slot) && !findRemoteSignatureRequest(remoteData, {
+          target: slot.target,
+          questionId: slot.question_id,
+          equipmentId: slot.equipment_id,
+        }),
+      )
+    : [];
+  const remoteRequestForResponse = (response: FormResponseData) => {
+    const request = findRemoteSignatureRequest(remoteData, {
+      target: 'form_question',
+      questionId: response.question_id,
+      equipmentId: response.equipment_id ?? null,
+    });
+    return isSignedRemotely(request, response.responded_at) ? request : null;
+  };
+  const clientRemoteRequest = (() => {
+    const request = findRemoteSignatureRequest(remoteData, { target: 'client_signature' });
+    return isSignedRemotely(request, signatureFields.client_signature_at) ? request : null;
+  })();
+  // Assinatura chegou pelo link com o relatório aberto: recarrega as respostas.
+  const signedRemoteQuestionIds = (remoteData?.requests ?? [])
+    .filter((r) => r.target === 'form_question' && r.status === 'signed' && !isFieldSigned(r))
+    .map((r) => r.id)
+    .join(',');
+  useEffect(() => {
+    if (!signedRemoteQuestionIds) return;
+    if (forceReadOnly) void fetchPublicReport();
+    else void fetchAllResponses();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedRemoteQuestionIds, forceReadOnly]);
+  const remoteSlotLabel = (field: { target: string; label: string | null }) =>
+    field.target === 'client_signature' ? tRemote.clientSignatureLabel : field.label || tR.signatureFallback;
+  const remoteSlotContext = (field: { equipment_id: string | null }) => {
+    if (!field.equipment_id) return null;
+    const slot = remoteData?.open_slots.find((s) => s.equipment_id === field.equipment_id && s.equipment_name);
+    return slot?.equipment_name ?? null;
+  };
 
   const isResponseEmpty = (response: FormResponseData): boolean => {
     if (response.question?.question_type === 'signature') return !response.response_value;
@@ -1431,8 +1509,20 @@ export function OSReport({ serviceOrder: rawServiceOrder, photos, forceReadOnly 
           )}
 
           {/* Signatures */}
-          {(signatureResponses.length > 0 || (serviceOrder as any).tech_signature || (serviceOrder as any).client_signature) && (
-            <div data-pdf-section className="border border-slate-200 rounded-lg p-3 sm:p-4">
+          {(signatureResponses.length > 0 || signatureFields.tech_signature || clientSignatureValue
+            || awaitingRemote.length > 0 || openSignatureSlots.length > 0) && (
+            <div
+              data-pdf-section
+              className={cn(
+                'border border-slate-200 rounded-lg p-3 sm:p-4',
+                // Só campos vazios (sem link): é ação do técnico, não entra no PDF.
+                signatureResponses.every((r) => !hasValue(r.response_value))
+                  && !signatureFields.tech_signature
+                  && !clientSignatureValue
+                  && awaitingRemote.length === 0
+                  && 'print:hidden',
+              )}
+            >
               {/* Seção de assinaturas é centralizada de propósito (título + conteúdo) — decisão CEO. */}
               <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center justify-center text-center gap-1.5">
                 <PenTool className="h-3.5 w-3.5" /> {tR.sectionSignatures}
@@ -1476,7 +1566,7 @@ export function OSReport({ serviceOrder: rawServiceOrder, photos, forceReadOnly 
                     <div className="flex flex-col items-center text-center">
                       <img src={(serviceOrder as any).client_signature} alt={tR.signatureClient} className="h-20 mx-auto border-b-2 border-slate-300 mb-1" />
                       <p className="text-xs text-slate-500 font-semibold">{tR.signatureClient}</p>
-                      {stamp && <p className="text-[10px] leading-snug text-slate-500 break-words mt-0.5 max-w-[16rem]">{stamp}</p>}
+                      <SignatureOrigin tone="document" remoteRequest={clientRemoteRequest} localStamp={stamp} />
                     </div>
                   );
                 })()}
@@ -1500,10 +1590,63 @@ export function OSReport({ serviceOrder: rawServiceOrder, photos, forceReadOnly 
                       <p className="text-sm font-medium text-slate-700 break-words mb-1.5">{response.question?.question}</p>
                       <img src={response.response_value} alt={response.question?.question} className="h-20 mx-auto border-b-2 border-slate-300 mb-1" />
                       <p className="text-xs text-slate-500 font-semibold">{tR.signatureFallback}</p>
-                      {stamp && <p className="text-[10px] leading-snug text-slate-500 break-words mt-0.5 max-w-[16rem]">{stamp}</p>}
+                      <SignatureOrigin tone="document" remoteRequest={remoteRequestForResponse(response)} localStamp={stamp} />
                     </div>
                   );
                 })}
+                {/* Link enviado e ainda sem assinatura: aparece também no PDF. */}
+                {awaitingRemote.map((request) => {
+                  const context = remoteSlotContext(request);
+                  return (
+                    // Chave pelo CAMPO (não pelo pedido): reenviar cria pedido novo e
+                    // não pode desmontar o bloco, senão a janela do link some.
+                    <div
+                      key={`${request.target}:${request.question_id ?? '-'}:${request.equipment_id ?? '-'}`}
+                      className="flex flex-col items-center text-center max-w-[16rem]"
+                    >
+                      <p className="text-sm font-medium text-slate-700 break-words mb-1.5">{remoteSlotLabel(request)}</p>
+                      {context && <p className="text-[11px] text-slate-500 -mt-1 mb-1.5 break-words">{context}</p>}
+                      <div className="h-20 w-56 mx-auto border-b-2 border-dashed border-slate-300 mb-1 flex items-center justify-center px-2">
+                        <span className="text-xs font-semibold text-slate-500">{tRemote.pendingReport}</span>
+                      </div>
+                      {remoteShare && !forceReadOnly && (
+                        <div className="print:hidden">
+                          <RemoteSignatureLinkControl
+                            tone="document"
+                            className="mt-2"
+                            serviceOrderId={serviceOrder.id}
+                            field={{ target: request.target, questionId: request.question_id, equipmentId: request.equipment_id }}
+                            request={request}
+                            share={remoteShare}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                {/* Campos de assinatura vazios: só para o técnico, fora do PDF. */}
+                {openSignatureSlots.map((slot) => (
+                  <div
+                    key={`${slot.target}:${slot.question_id ?? '-'}:${slot.equipment_id ?? '-'}`}
+                    className="flex flex-col items-center text-center max-w-[16rem] print:hidden"
+                  >
+                    <p className="text-sm font-medium text-slate-700 break-words mb-1.5">{remoteSlotLabel(slot)}</p>
+                    {slot.equipment_name && <p className="text-[11px] text-slate-500 -mt-1 mb-1.5 break-words">{slot.equipment_name}</p>}
+                    <div className="h-20 w-48 mx-auto border-b-2 border-dashed border-slate-300 mb-1 flex items-center justify-center">
+                      <span className="text-xs font-semibold text-slate-400">{tRemote.openSlotReport}</span>
+                    </div>
+                    {remoteShare && (
+                      <RemoteSignatureLinkControl
+                        tone="document"
+                        className="mt-2"
+                        serviceOrderId={serviceOrder.id}
+                        field={{ target: slot.target, questionId: slot.question_id, equipmentId: slot.equipment_id }}
+                        request={null}
+                        share={remoteShare}
+                      />
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
           )}

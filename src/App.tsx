@@ -231,6 +231,8 @@ const ProposalSimulator = React.lazy(() => import("./pages/ProposalSimulator"));
 const CustomerPortal = React.lazy(() => import("./pages/CustomerPortal"));
 // Tela pública do Perfil Comportamental (DISC) — link /avaliacao/:token, sem auth.
 const DiscAssessmentPublic = React.lazy(() => import("./pages/DiscAssessmentPublic"));
+// Assinatura do cliente por link (responsável ausente) — pública, sem auth.
+const RemoteSignaturePublic = React.lazy(() => import("./pages/RemoteSignaturePublic"));
 // Formulário público de captação de cliente — link compartilhável, sem auth.
 const PublicLeadCapture = React.lazy(() => import("./pages/PublicLeadCapture"));
 const SalesKnowledgePublic = React.lazy(() => import("./pages/SalesKnowledgePublic"));
@@ -847,6 +849,9 @@ const AppRoutes = () => (
        O funcionário responde deslogado; tudo passa pelas RPCs get_disc_public /
        submit_disc_assessment (SECURITY DEFINER). */}
     <Route path="/avaliacao/:token" element={<DiscAssessmentPublic />} />
+    {/* Assinatura do cliente por link — anônima; tudo passa pelas RPCs
+       get_os_remote_signature_request / submit_os_remote_signature. */}
+    <Route path="/assinar-os/:token" element={<RemoteSignaturePublic />} />
     {/* Public quote page */}
     <Route path="/orcamento/:token" element={<QuotePublic />} />
     {/* Checkout público do cliente final (pagamento via Asaas) — SEM auth/PermissionRoute */}

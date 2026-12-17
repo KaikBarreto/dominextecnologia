@@ -20,13 +20,27 @@ import { frequencyLabel } from '@/components/contracts/questionFrequency';
 import { useAppLocaleContext } from '@/contexts/AppLocaleContext';
 import { MESSAGES } from '@/lib/i18n/messages';
 import { keepsAnswerControlsVisible } from './dynamicFormQuestionUx';
+import { useOsRemoteSignatures } from '@/hooks/useOsRemoteSignatures';
+import {
+  findRemoteSignatureRequest,
+  isRemoteSignaturePending,
+  isSignedRemotely,
+} from '@/lib/remoteSignature';
+import { RemoteSignatureLinkControl, SignatureOrigin } from './RemoteSignatureLinkControl';
+import { useRemoteSignatureShare } from './remoteSignatureContext';
 
 interface FormResponse {
   question_id: string;
   response_value: string | null;
   response_photo_url: string | null;
   response_video_url: string | null;
+  /** Quando foi gravada; diferencia assinatura por link × no local. */
+  responded_at?: string | null;
 }
+
+/** Pergunta aceita assinatura (tipo único ou entre os tipos de resposta). */
+const acceptsSignature = (q: FormQuestion) =>
+  q.question_type === 'signature' || (Array.isArray(q.answer_types) && q.answer_types.includes('signature'));
 
 export interface FormValidationResult {
   isValid: boolean;
@@ -134,6 +148,19 @@ export function DynamicFormQuestions({ serviceOrderId, templateId, equipmentId, 
   const { toast } = useToast();
   const { locale } = useAppLocaleContext();
   const t = MESSAGES[locale].app.os.dynamicForm;
+  // Assinatura por link: só na tela do técnico logado (provider presente).
+  const remoteShare = useRemoteSignatureShare();
+  const remoteSignatures = useOsRemoteSignatures(serviceOrderId, { enabled: !!remoteShare });
+  const remoteSignatureData = remoteShare ? remoteSignatures.data : undefined;
+  const remoteRequestFor = useCallback(
+    (questionId: string) =>
+      findRemoteSignatureRequest(remoteSignatureData, {
+        target: 'form_question',
+        questionId,
+        equipmentId: equipmentId ?? null,
+      }),
+    [remoteSignatureData, equipmentId],
+  );
   const [questions, setQuestions] = useState<FormQuestion[]>([]);
   const [responses, setResponses] = useState<Record<string, FormResponse>>({});
   const [loading, setLoading] = useState(true);
@@ -289,7 +316,10 @@ export function DynamicFormQuestions({ serviceOrderId, templateId, equipmentId, 
     requiredQuestions.forEach(q => {
       const response = responses[q.id];
       const hasValue = response?.response_value?.trim() || response?.response_photo_url || response?.response_video_url;
-      if (!hasValue) {
+      // Link de assinatura enviado e ainda válido: o técnico pode finalizar; a
+      // assinatura entra depois como resposta desta pergunta.
+      const awaitingRemoteSignature = acceptsSignature(q) && isRemoteSignaturePending(remoteRequestFor(q.id));
+      if (!hasValue && !awaitingRemoteSignature) {
         missingQuestions.push(q.question);
         // Pendência auto-preenchível: pergunta de tipo único conformidade/boolean
         // (essas têm padrão seguro "Conforme"/"Sim"). Tipos compostos/livres não.
@@ -322,7 +352,7 @@ export function DynamicFormQuestions({ serviceOrderId, templateId, equipmentId, 
     lastValidationRef.current = signature;
 
     cb(result);
-  }, [visibleQuestions, questions, responses]);
+  }, [visibleQuestions, questions, responses, remoteRequestFor]);
 
   useEffect(() => {
     fetchQuestions();
@@ -384,6 +414,7 @@ export function DynamicFormQuestions({ serviceOrderId, templateId, equipmentId, 
           response_value: r.response_value,
           response_photo_url: r.response_photo_url,
           response_video_url: r.response_video_url ?? null,
+          responded_at: r.responded_at ?? null,
         };
       });
       responsesRef.current = responsesMap;
@@ -393,6 +424,54 @@ export function DynamicFormQuestions({ serviceOrderId, templateId, equipmentId, 
       console.error('Error fetching responses:', error);
     }
   };
+
+  // Assinatura feita pelo link chega no banco sem passar por esta tela: traz só
+  // as respostas dessas perguntas (merge), sem tocar no que está sendo digitado.
+  const signedRemotelyIds = useMemo(
+    () =>
+      questions
+        .filter((q) => acceptsSignature(q) && remoteRequestFor(q.id)?.status === 'signed')
+        .map((q) => q.id)
+        .sort()
+        .join(','),
+    [questions, remoteRequestFor],
+  );
+  useEffect(() => {
+    if (!signedRemotelyIds) return;
+    const missing = signedRemotelyIds
+      .split(',')
+      .filter((id) => !responsesRef.current[id]?.response_value?.trim());
+    if (missing.length === 0) return;
+    let cancelled = false;
+    (async () => {
+      let query = supabase
+        .from('form_responses')
+        .select('question_id, response_value, response_photo_url, response_video_url, responded_at')
+        .eq('service_order_id', serviceOrderId)
+        .in('question_id', missing);
+      query = equipmentId ? query.eq('equipment_id', equipmentId) : query.is('equipment_id', null);
+      const { data, error } = await query;
+      if (cancelled || error || !data?.length) return;
+      const merged = { ...responsesRef.current };
+      const persisted = { ...persistedResponsesRef.current };
+      for (const r of data) {
+        if (!r.response_value?.trim() || merged[r.question_id]?.response_value?.trim()) continue;
+        const next: FormResponse = {
+          question_id: r.question_id,
+          response_value: r.response_value,
+          response_photo_url: r.response_photo_url,
+          response_video_url: r.response_video_url ?? null,
+          responded_at: r.responded_at ?? null,
+        };
+        merged[r.question_id] = next;
+        persisted[r.question_id] = next;
+      }
+      responsesRef.current = merged;
+      persistedResponsesRef.current = persisted;
+      setResponses(merged);
+    })();
+    return () => { cancelled = true; };
+  }, [signedRemotelyIds, serviceOrderId, equipmentId]);
 
   const saveResponse = (
     questionId: string,
@@ -406,6 +485,7 @@ export function DynamicFormQuestions({ serviceOrderId, templateId, equipmentId, 
       response_value: value,
       response_photo_url: photoUrl !== undefined ? photoUrl : previousResponse?.response_photo_url || null,
       response_video_url: videoUrl !== undefined ? videoUrl : previousResponse?.response_video_url || null,
+      responded_at: new Date().toISOString(),
     };
 
     // Estado otimista: a validação reconhece a assinatura assim que o traço
@@ -882,10 +962,12 @@ export function DynamicFormQuestions({ serviceOrderId, templateId, equipmentId, 
         );
       }
 
-      case 'signature':
+      case 'signature': {
         // Assinatura sempre centralizada (título + pad), desktop e mobile. O
         // título da pergunta vem centralizado aqui; o pad ocupa a largura do
         // wrapper e o botão Limpar/legenda ficam centrados.
+        const remoteRequest = remoteShare ? remoteRequestFor(question.id) : null;
+        const signedRemotely = !!value && isSignedRemotely(remoteRequest, response?.responded_at);
         return (
           <div className="flex flex-col items-center text-center w-full">
             <p className="text-sm font-medium text-foreground break-words mb-2">{question.question}</p>
@@ -897,8 +979,21 @@ export function DynamicFormQuestions({ serviceOrderId, templateId, equipmentId, 
                 disabled={readOnly}
               />
             </div>
+            {value && remoteShare && (
+              <SignatureOrigin remoteRequest={signedRemotely ? remoteRequest : null} />
+            )}
+            {!value && remoteShare && !readOnly && (
+              <RemoteSignatureLinkControl
+                className="mt-3"
+                serviceOrderId={serviceOrderId}
+                field={{ target: 'form_question', questionId: question.id, equipmentId: equipmentId ?? null }}
+                request={remoteRequest}
+                share={remoteShare}
+              />
+            )}
           </div>
         );
+      }
 
       default:
         return <p className="text-sm text-muted-foreground">{t.unsupported}</p>;

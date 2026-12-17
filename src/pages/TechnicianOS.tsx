@@ -115,6 +115,14 @@ import DarkVeilBackground from '@/components/ui/DarkVeilBackground';
 import { useStickyStuck } from '@/hooks/useStickyStuck';
 import { useSubscriptionBlock } from '@/hooks/useSubscriptionBlock';
 import { formatOSNumber } from '@/lib/osNumber';
+import { useOsRemoteSignatures } from '@/hooks/useOsRemoteSignatures';
+import {
+  findRemoteSignatureRequest,
+  isRemoteSignaturePending,
+  isSignedRemotely,
+} from '@/lib/remoteSignature';
+import { RemoteSignatureLinkControl, SignatureOrigin, type RemoteSignatureShareContext } from '@/components/technician/RemoteSignatureLinkControl';
+import { RemoteSignatureShareCtx } from '@/components/technician/remoteSignatureContext';
 import { OsConsumeStockDialog } from '@/components/service-orders/OsConsumeStockDialog';
 import { OsConsumptionSummaryDialog } from '@/components/service-orders/OsConsumptionSummaryDialog';
 import { useOsMaterials, useOsStockConsumptionEnabled, type CommitLineInput } from '@/hooks/useOsMaterials';
@@ -1916,7 +1924,14 @@ function TechnicianOSInner() {
       toast({ variant: 'destructive', title: tFlow.toastTechSigRequired });
       return;
     }
-    if ((serviceOrder as any)?.require_client_signature && !clientSignature) {
+    // Assinatura do cliente atendida por: assinatura no local, assinatura que já
+    // chegou pelo link ou link enviado e ainda válido (entra depois).
+    if (
+      osSignatureFields?.require_client_signature
+      && !clientSignature
+      && !persistedClientSignature
+      && !clientSignaturePendingRemote
+    ) {
       toast({ variant: 'destructive', title: tFlow.toastClientSigRequired });
       return;
     }
@@ -2497,6 +2512,40 @@ function TechnicianOSInner() {
     return groups;
   }, [equipmentItems]);
 
+  // ── Assinatura do cliente por link ─────────────────────────────────────────
+  // Situação dos links desta OS (técnico logado e relatório público). Enquanto
+  // houver link aguardando, o hook confere a cada 15 s.
+  const remoteSignatures = useOsRemoteSignatures(resolvedOsId, { publicMode: forceReadOnly });
+  const clientRemoteRequest = findRemoteSignatureRequest(remoteSignatures.data, { target: 'client_signature' });
+  const osSignatureFields = serviceOrder as unknown as {
+    client_signature?: string | null;
+    client_signature_at?: string | null;
+    require_client_signature?: boolean | null;
+    customer?: { celular?: string | null; phone?: string | null } | null;
+  } | null;
+  const persistedClientSignature: string | null = osSignatureFields?.client_signature || null;
+  const clientSignaturePendingRemote = !persistedClientSignature && isRemoteSignaturePending(clientRemoteRequest);
+  // A assinatura do cliente chegou pelo link: recarrega a OS para ela aparecer
+  // (no preenchimento e no relatório) sem o técnico atualizar a página.
+  const clientRemoteSignedAt = clientRemoteRequest?.status === 'signed' ? clientRemoteRequest.signed_at : null;
+  useEffect(() => {
+    if (!clientRemoteSignedAt || persistedClientSignature) return;
+    void fetchServiceOrder();
+  }, [clientRemoteSignedAt, persistedClientSignature, fetchServiceOrder]);
+  const { countryCode: appCountryCode } = useAppLocaleContext();
+  const shareCustomerPhone = osSignatureFields?.customer?.celular || osSignatureFields?.customer?.phone || null;
+  const shareOrderNumber = serviceOrder?.order_number;
+  const hasServiceOrder = !!serviceOrder;
+  const remoteSignatureShare = useMemo<RemoteSignatureShareContext | null>(() => {
+    if (!hasServiceOrder || forceReadOnly || isAuthenticated !== true) return null;
+    return {
+      osNumber: formatOSNumber(shareOrderNumber),
+      companyName: company?.name ?? null,
+      customerPhone: shareCustomerPhone,
+      countryCode: appCountryCode,
+    };
+  }, [hasServiceOrder, shareOrderNumber, forceReadOnly, isAuthenticated, company?.name, shareCustomerPhone, appCountryCode]);
+
   // O mapa de validações é acumulativo porque checklists montam/desmontam com os
   // carregamentos da OS. Só as chaves da composição ATUAL podem bloquear a
   // finalização; uma chave standalone antiga (o índice muda em reordenações),
@@ -2721,6 +2770,7 @@ function TechnicianOSInner() {
               Threade os itens + âncora pro OSReport (vale nos dois modos: técnico
               autenticado e cliente anônimo). Foto abre no viewer interno do
               OSReport, nunca em nova aba. */}
+          <RemoteSignatureShareCtx.Provider value={remoteSignatureShare}>
           <OSReport
             serviceOrder={serviceOrder}
             photos={photos}
@@ -2734,6 +2784,7 @@ function TechnicianOSInner() {
             stickyTopPx={headerHeight}
             isPmoc={showPmocSeal}
           />
+          </RemoteSignatureShareCtx.Provider>
           {isPublicMode && isPmocPublic && (
             <PmocComplianceBadge variant="footer" className="pt-2" />
           )}
@@ -3779,6 +3830,7 @@ function TechnicianOSInner() {
   );
 
   return (
+    <RemoteSignatureShareCtx.Provider value={remoteSignatureShare}>
     <div className="min-h-screen bg-background lg:flex lg:flex-col">
       {/* Header fixo no topo: o botão Voltar fica sempre acessível ao rolar.
           O preenchimento usa a mesma superfície escura do rodapé e do relatório,
@@ -4375,7 +4427,26 @@ function TechnicianOSInner() {
                   })()}
                 </div>
               )}
-              {(serviceOrder as any)?.require_client_signature && (
+              {osSignatureFields?.require_client_signature && !clientSignature && persistedClientSignature && (
+                // Assinatura do cliente já gravada (chegou pelo link): só exibe,
+                // com o selo de origem. Assinar no local substituiria a do link.
+                <div className="w-full max-w-md mx-auto text-center flex flex-col items-center">
+                  <p className="text-sm font-medium text-foreground mb-2">{tFlow.sigClient}</p>
+                  <img
+                    src={persistedClientSignature}
+                    alt={tFlow.sigClient}
+                    className="h-24 w-full max-w-xs object-contain rounded-lg border bg-white"
+                  />
+                  <SignatureOrigin
+                    remoteRequest={
+                      isSignedRemotely(clientRemoteRequest, osSignatureFields?.client_signature_at)
+                        ? clientRemoteRequest
+                        : null
+                    }
+                  />
+                </div>
+              )}
+              {osSignatureFields?.require_client_signature && (clientSignature || !persistedClientSignature) && (
                 <div className="w-full max-w-md mx-auto text-center [&_p]:text-center [&_button]:mx-auto">
                   <SignaturePad
                     value={clientSignature}
@@ -4392,12 +4463,17 @@ function TechnicianOSInner() {
                       address: loc?.address,
                       timeZone: appTimezone,
                     });
-                    return stamp ? (
-                      <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground break-words">
-                        {stamp}
-                      </p>
-                    ) : null;
+                    return <SignatureOrigin remoteRequest={null} localStamp={stamp} />;
                   })()}
+                  {!clientSignature && remoteSignatureShare && !isPaused && resolvedOsId && (
+                    <RemoteSignatureLinkControl
+                      className="mt-3"
+                      serviceOrderId={resolvedOsId}
+                      field={{ target: 'client_signature' }}
+                      request={clientRemoteRequest}
+                      share={remoteSignatureShare}
+                    />
+                  )}
                 </div>
               )}
             </CardContent>
@@ -5132,6 +5208,7 @@ function TechnicianOSInner() {
           proceedFinishOS e o re-render que troca a tela. */}
       {revenuePromptEl}
     </div>
+    </RemoteSignatureShareCtx.Provider>
   );
 }
 

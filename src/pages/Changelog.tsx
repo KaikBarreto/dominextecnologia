@@ -31,6 +31,23 @@ const CATEGORY_ICONS: Record<ChangeCategory, LucideIcon> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.45.17',
+    date: '17 de dezembro de 2026',
+    type: 'patch',
+    changes: [
+      {
+        title: 'Assinatura do cliente por link',
+        category: 'recurso',
+        description: 'Quando o responsável não estiver no local na hora do serviço, toque em Enviar link para assinar na assinatura do cliente ou numa pergunta de assinatura do checklist. O link vai pelo WhatsApp, a pessoa abre no celular, confere a OS, digita o nome e assina. A assinatura entra sozinha na OS, mesmo depois de finalizada, e o link vale por 7 dias e só pode ser usado uma vez. Com o link enviado, dá para finalizar a OS mesmo com a assinatura obrigatória ainda pendente.',
+      },
+      {
+        title: 'Assinatura no local ou à distância',
+        category: 'melhoria',
+        description: 'No relatório e no PDF da OS, cada assinatura mostra um selo: Assinada no local, com data, hora e endereço, ou Assinada à distância, com o nome de quem assinou, data e hora. Assinaturas que ainda aguardam o link aparecem como pendentes.',
+      },
+    ],
+  },
+  {
     version: '1.45.16',
     date: '17 de dezembro de 2026',
     type: 'patch',

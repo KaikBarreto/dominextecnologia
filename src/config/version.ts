@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.45.16";
+export const APP_VERSION = "1.45.17";
 
 export const VERSION_NOTES =
-  "A troca do e-mail de acesso de um usuário ficou mais segura: só vale para pessoas da sua própria empresa, e o sistema avisa quando o e-mail já está em uso.";
+  "Quando o responsável pelo local não estiver presente, o técnico envia um link pelo WhatsApp e a pessoa assina a OS pelo celular, de onde estiver. O relatório mostra se cada assinatura foi feita no local ou à distância.";

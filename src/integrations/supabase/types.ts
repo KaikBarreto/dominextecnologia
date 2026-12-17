@@ -67,6 +67,96 @@ export type Database = {
         Relationships: []
       }
 
+      os_remote_signature_requests: {
+        Row: {
+          canceled_at: string | null
+          company_id: string
+          created_at: string
+          created_by: string | null
+          equipment_id: string | null
+          expires_at: string
+          id: string
+          label: string | null
+          question_id: string | null
+          service_order_id: string
+          signed_at: string | null
+          signer_ip: string | null
+          signer_name: string | null
+          signer_user_agent: string | null
+          status: string
+          target: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          canceled_at?: string | null
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          equipment_id?: string | null
+          expires_at: string
+          id?: string
+          label?: string | null
+          question_id?: string | null
+          service_order_id: string
+          signed_at?: string | null
+          signer_ip?: string | null
+          signer_name?: string | null
+          signer_user_agent?: string | null
+          status?: string
+          target: string
+          token_hash: string
+        }
+        Update: {
+          canceled_at?: string | null
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          equipment_id?: string | null
+          expires_at?: string
+          id?: string
+          label?: string | null
+          question_id?: string | null
+          service_order_id?: string
+          signed_at?: string | null
+          signer_ip?: string | null
+          signer_name?: string | null
+          signer_user_agent?: string | null
+          status?: string
+          target?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "os_remote_signature_requests_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "os_remote_signature_requests_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "form_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "os_remote_signature_requests_service_order_id_fkey"
+            columns: ["service_order_id"]
+            isOneToOne: false
+            referencedRelation: "contract_activity_execution"
+            referencedColumns: ["service_order_id"]
+          },
+          {
+            foreignKeyName: "os_remote_signature_requests_service_order_id_fkey"
+            columns: ["service_order_id"]
+            isOneToOne: false
+            referencedRelation: "service_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quote_financial_requests: {
         Row: {
           request_id: string
@@ -19448,6 +19538,23 @@ export type Database = {
       }
     }
     Functions: {
+      create_os_remote_signature_request: {
+        Args: {
+          p_equipment_id?: string
+          p_question_id?: string
+          p_service_order_id: string
+          p_target: string
+        }
+        Returns: Json
+      }
+      get_os_remote_signature_request: {
+        Args: { p_token: string }
+        Returns: Json
+      }
+      get_os_remote_signatures: {
+        Args: { p_service_order_id: string }
+        Returns: Json
+      }
       save_lead_capture_form_atomic: {
         Args: { p_form_id: string; p_form: Json; p_questions: Json; p_expected_updated_at?: string | null }
         Returns: Json
@@ -22929,6 +23036,10 @@ export type Database = {
       invalidate_time_punch_admin: {
         Args: { p_notes: string; p_record_id: string }
         Returns: Database["public"]["Tables"]["time_records"]["Row"]
+      }
+      submit_os_remote_signature: {
+        Args: { p_signature: string; p_signer_name: string; p_token: string }
+        Returns: Json
       }
       update_time_punch_admin: {
         Args: {

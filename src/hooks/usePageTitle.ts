@@ -98,6 +98,7 @@ const TENANT_PUBLIC_ROUTES: Array<[prefix: string, label: string]> = [
   ["/ativar-ponto/", "Cadastro facial"],
   ["/cadastro-facial/", "Cadastro facial"],
   ["/avaliacao/", "Perfil comportamental"],
+  ["/assinar-os/", "Assinatura da OS"],
   ["/os-tecnico/", "Ordem de Serviço"],
 ];
 
