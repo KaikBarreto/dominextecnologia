@@ -18,7 +18,9 @@ export default function PrivacyPolicy() {
         <h1 className="text-3xl font-bold mb-2">{t.title}</h1>
         <p className="text-sm text-muted-foreground mb-8">{t.version}</p>
 
-        <div className="prose prose-sm max-w-none space-y-8 text-foreground">
+        {/* Títulos e negritos seguem a cor do tema: sem isso o `prose` pinta
+            cinza-escuro fixo e some no tema escuro (mesma régua dos Termos). */}
+        <div className="prose prose-sm max-w-none space-y-8 text-foreground dark:prose-invert prose-headings:text-foreground prose-strong:text-foreground">
 
           <section>
             <h2 className="text-xl font-semibold mb-3">{t.s1Title}</h2>

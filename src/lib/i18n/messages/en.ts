@@ -853,7 +853,7 @@ export const enOverrides: MessagesOverride = {
     s6OutroMid: ' or send an email to ',
     s6OutroPost: '.',
     s7Title: '7. Cookies and Tracking Technologies',
-    s7P: 'Inside the platform we use only essential cookies for it to work (authentication and session preferences), with no advertising tracking. On our public website (marketing pages, blog and sign-up) we load the Google Ads tag and the Meta Pixel, which set advertising cookies to measure how many people reached us through our ads and how many completed the sign-up. These tags are not loaded inside the platform: your activity as a customer is not shared with Google. The Montserrat font is loaded locally, with no connection to Google Fonts.',
+    s7P: 'Inside the platform we use only essential cookies for it to work (authentication and session preferences), with no advertising tracking. On our public website (marketing pages, blog and sign-up) we load the Google Ads tag and the Meta Pixel, which set advertising cookies to measure how many people reached us through our ads and how many completed the sign-up. These tags are not loaded inside the platform: your activity as a customer is not shared with Google or Meta. The Montserrat font is loaded locally, with no connection to Google Fonts.',
     s8Title: '8. Security',
     s8P: 'We adopt technical and organizational measures to protect your data: TLS encryption in transit, access control per company (multi-tenant with row-level security in the database), secure authentication and security monitoring.',
     s9Title: '9. Changes to this Policy',
