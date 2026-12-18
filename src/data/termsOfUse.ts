@@ -48,7 +48,9 @@ export const DOMINEX_LEGAL = {
   foro: 'Comarca do Rio de Janeiro/RJ',
 } as const;
 
-export const TERMS_VERSION = '1.1';
+import { TERMS_VERSION } from './termsVersion';
+
+export { TERMS_VERSION };
 /**
  * Data da última revisão do TEXTO destes Termos (formato DD/MM/YYYY).
  * Atualize SEMPRE que o conteúdo das cláusulas mudar (junto com TERMS_VERSION).

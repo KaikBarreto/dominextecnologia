@@ -95,6 +95,7 @@ import { localizedTemplatesFor } from "@/lib/i18n/appRouteSlugs";
 import { LocaleAutoRedirect } from "@/lib/i18n/LocaleAutoRedirect";
 import { GoogleAdsTag } from "@/components/GoogleAdsTag";
 import { MetaPixel } from "@/components/MetaPixel";
+import { LightSignupRedirect } from "@/components/registration/LightSignupRedirect";
 import { HtmlLangManager } from "@/lib/i18n/HtmlLangManager";
 
 // Pages
@@ -789,8 +790,19 @@ const AppRoutes = () => (
     <Route path="/:lang" element={<LocalizedMarketingLayout />}>
       {localizedMarketingRoutes()}
       <Route path="login" element={<Auth />} />
+      {/* Cadastro leve: página estática (cadastro.html). Aqui só cai link
+          interno/SW; troca para a página leve com navegação real. */}
       <Route
         path="cadastro"
+        element={
+          <PublicRoute>
+            <LightSignupRedirect fallback={<Registration />} />
+          </PublicRoute>
+        }
+      />
+      {/* Cadastro completo (links com oferta, vendedor, plano, Loja...). */}
+      <Route
+        path="criar-conta"
         element={
           <PublicRoute>
             <Registration />
@@ -810,6 +822,14 @@ const AppRoutes = () => (
       <Route path="/login" element={<Auth />} />
       <Route
         path="/cadastro"
+        element={
+          <PublicRoute>
+            <LightSignupRedirect fallback={<Registration />} />
+          </PublicRoute>
+        }
+      />
+      <Route
+        path="/criar-conta"
         element={
           <PublicRoute>
             <Registration />

@@ -7,8 +7,8 @@
   "scripts": {
     "dev": "vite",
     "prebuild": "npm run generate:openapi-json",
-    "build": "vite build && npm run copy-shell && npm run ssg",
-    "build:no-ssg": "vite build",
+    "build": "vite build && node scripts/copy-signup-locales.mjs && npm run copy-shell && npm run ssg",
+    "build:no-ssg": "vite build && node scripts/copy-signup-locales.mjs",
     "build:dev": "vite build --mode development",
     "copy-shell": "node scripts/copy-shell.mjs",
     "ssg": "node scripts/ssg.mjs",

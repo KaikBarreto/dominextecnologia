@@ -1,4 +1,7 @@
 import { captureAcquisitionAttribution } from "./acquisitionAttribution";
+import { normalizeSourceKey, resolveOriginKey, type OriginUtmKey } from "./originKey";
+
+export type { OriginUtmKey } from "./originKey";
 // Helper central das CTAs de WhatsApp da landing / páginas públicas de aquisição.
 //
 // Objetivo: montar a URL final do WhatsApp (wa.me) com uma mensagem que reflete
@@ -242,41 +245,6 @@ function capitalize(value: string): string {
 }
 
 /**
- * Normaliza um utm_source cru pra uma chave de lookup estável, tolerando o
- * valor vir como HOST (e não como palavra solta) — é o caso real do ChatGPT,
- * que manda utm_source=chatgpt.com e não "chatgpt".
- *
- * Passos: tira protocolo/path, tira prefixo de redirecionador comum
- * (l./lm./m./out., tipo l.instagram.com, lm.facebook.com), tira "www.", e por
- * fim usa o primeiro rótulo do domínio como chave (google.com → google,
- * chatgpt.com → chatgpt). "youtu.be" tem alias dedicado porque o primeiro
- * rótulo ("youtu") não bate com a chave "youtube" já mapeada.
- */
-function normalizeSourceKey(raw: string): string {
-  let v = raw.trim().toLowerCase();
-  if (!v) return v;
-
-  v = v.replace(/^https?:\/\//, "");
-  v = v.split(/[/?#]/)[0]; // só o host, sem path/query
-
-  // prefixo de redirecionador (só remove se sobrar domínio de verdade depois)
-  v = v.replace(/^(l|lm|m|out)\.(?=[^.]+\.)/, "");
-  v = v.replace(/^www\./, "");
-
-  const HOST_ALIASES: Record<string, string> = {
-    "youtu.be": "youtube",
-    "wa.me": "whatsapp",
-  };
-  if (HOST_ALIASES[v]) return HOST_ALIASES[v];
-
-  if (v.includes(".")) {
-    const label = v.split(".")[0];
-    return label || v;
-  }
-  return v;
-}
-
-/**
  * utm_source cru → nome amigável pra MENSAGEM de WhatsApp ("...que achei no
  * *ChatGPT*"). Fora do mapa, capitaliza o valor original (não o normalizado)
  * — é só texto de copy, não precisa casar em catálogo nenhum.
@@ -308,31 +276,6 @@ export function getLeadOriginLabel(): string | null {
 // de UTM.
 
 /**
- * Chave canônica de origem, estável mesmo que o nome da origem no catálogo
- * `company_origins` seja renomeado pelo painel admin. Bate 1:1 com
- * `company_origins.utm_key`.
- */
-export type OriginUtmKey = 'paid' | 'search' | 'ai' | 'social' | 'video' | 'messaging' | 'other';
-
-const PAID_MEDIUMS = new Set([
-  "cpc",
-  "ppc",
-  "paid",
-  "paid_social",
-  "display",
-  "paidsearch",
-]);
-
-const PAID_SOURCE_HINTS = new Set([
-  "google_ads",
-  "googleads",
-  "gads",
-  "meta_ads",
-  "fbads",
-  "facebook_ads",
-]);
-
-/**
  * Chave canônica de origem a ser casada contra `company_origins.utm_key` (via
  * catálogo carregado em runtime, ex.: `get_signup_origins()`). Nunca o texto
  * cru da UTM, e nunca o NOME da origem — quem traduz chave → nome é o
@@ -347,40 +290,7 @@ const PAID_SOURCE_HINTS = new Set([
  *   4. Sem utm_source nenhum → null (sem sinal, sem origem).
  */
 export function resolveCompanyOriginKey(): OriginUtmKey | null {
-  const rawSource = readUtmSource();
-  const rawMedium = readUtmMedium();
-
-  const normalizedMedium = rawMedium?.trim().toLowerCase() ?? "";
-  const normalizedSource = rawSource ? normalizeSourceKey(rawSource) : "";
-
-  if (PAID_MEDIUMS.has(normalizedMedium) || PAID_SOURCE_HINTS.has(normalizedSource)) {
-    return "paid";
-  }
-
-  if (!rawSource) return null;
-  if (!normalizedSource) return "other";
-
-  if (["google", "bing", "duckduckgo", "yahoo", "ecosia", "site"].includes(normalizedSource)) {
-    return "search";
-  }
-  if (
-    ["chatgpt", "openai", "perplexity", "gemini", "copilot", "claude"].includes(
-      normalizedSource,
-    )
-  ) {
-    return "ai";
-  }
-  if (["instagram", "ig", "facebook", "fb", "threads"].includes(normalizedSource)) {
-    return "social";
-  }
-  if (["youtube", "yt"].includes(normalizedSource)) {
-    return "video";
-  }
-  if (["whatsapp", "wa"].includes(normalizedSource)) {
-    return "messaging";
-  }
-
-  return "other";
+  return resolveOriginKey(readUtmSource(), readUtmMedium());
 }
 
 // ── Fragmento da mensagem, por LOCALE ─────────────────────────────────────────

@@ -19,7 +19,10 @@
 //   • CompleteRegistration — só depois que o servidor confirmou a empresa
 //     criada (Registration.tsx onSuccess), uma vez por cadastro, com eventID
 //     `cadastro_<empresaId>` (deduplicação futura com a API de Conversões);
-//   • Contact — clique no float do WhatsApp.
+//   • Contact — clique no float do WhatsApp;
+//   • Lead — cadastro iniciado: WhatsApp salvo no servidor (página leve do
+//     /cadastro), uma vez por registro, eventID `lead_<registro>`;
+//   • CadastroEtapa (personalizado) — chegou na tela da senha.
 //
 // Silencioso por desenho: medição de anúncio nunca quebra o site nem o cadastro.
 
@@ -127,7 +130,7 @@ export function trackMetaContact(): void {
   call('track', 'Contact');
 }
 
-const sentRegistrationEvents = new Set<string>();
+const sentEvents = new Set<string>();
 
 /** Telefone no formato da Meta (dígitos com DDI). Só Brasil: nos outros
  *  países o formulário não garante o DDI, e telefone errado só piora o match. */
@@ -139,22 +142,18 @@ function normalizePhoneForMatching(phone: string, countryCode: string): string |
   return undefined;
 }
 
-/**
- * Cadastro concluído (empresa criada no servidor). Uma vez por empresa.
- *
- * Correspondência avançada: só e-mail e telefone, normalizados. O fbevents.js
- * aplica SHA-256 no navegador antes de enviar; CNPJ, nome e empresa nunca vão.
- */
-export function trackMetaCompleteRegistration(params: {
-  companyId: string;
+interface MatchingParams {
   email?: string;
   phone?: string;
   countryCode?: string;
-}): void {
-  const eventID = `cadastro_${params.companyId}`;
-  if (!params.companyId || sentRegistrationEvents.has(eventID)) return;
-  sentRegistrationEvents.add(eventID);
+}
 
+/**
+ * Correspondência avançada: só e-mail e telefone, normalizados, reaplicados
+ * em CADA pixel (re-init com os dados). O fbevents.js aplica SHA-256 no
+ * navegador antes de enviar; CNPJ, nome e empresa nunca vão.
+ */
+function applyMatching(params: MatchingParams): void {
   const userData: Record<string, string> = {};
   const email = params.email?.trim().toLowerCase();
   if (email) userData.em = email;
@@ -163,7 +162,39 @@ export function trackMetaCompleteRegistration(params: {
   if (Object.keys(userData).length) {
     for (const id of META_PIXEL_IDS) call('init', id, userData);
   }
+}
 
+/** Dispara uma vez por eventID (por carregamento de página). */
+function trackOnce(event: string, eventID: string, params: MatchingParams): void {
+  if (sentEvents.has(eventID)) return;
+  sentEvents.add(eventID);
+  applyMatching(params);
   // Um único track com eventID chega a todos os pixels inicializados.
-  call('track', 'CompleteRegistration', {}, { eventID });
+  call('track', event, {}, { eventID });
+}
+
+/**
+ * Cadastro concluído (empresa criada no servidor). Uma vez por empresa,
+ * eventID `cadastro_<empresa>`.
+ */
+export function trackMetaCompleteRegistration(params: MatchingParams & { companyId: string }): void {
+  if (!params.companyId) return;
+  trackOnce('CompleteRegistration', `cadastro_${params.companyId}`, params);
+}
+
+/**
+ * Cadastro iniciado: WhatsApp salvo no servidor (registro novo). Uma vez por
+ * registro, eventID `lead_<id_do_registro>`.
+ */
+export function trackMetaLead(params: MatchingParams & { leadId: string }): void {
+  if (!params.leadId) return;
+  trackOnce('Lead', `lead_${params.leadId}`, params);
+}
+
+/** Etapa do cadastro (evento personalizado), uma vez por etapa por página. */
+export function trackMetaSignupStep(etapa: 'senha'): void {
+  const key = `etapa_${etapa}`;
+  if (sentEvents.has(key)) return;
+  sentEvents.add(key);
+  call('trackCustom', 'CadastroEtapa', { etapa });
 }

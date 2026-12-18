@@ -20,7 +20,12 @@ describe('contrato de atualização segura do PWA', () => {
 
     expect(viteConfig).toContain('"assets/app-entry-*.js"');
     expect(viteConfig).toContain('"assets/index-*.css"');
-    expect(viteConfig).toContain('entryFileNames: "assets/app-entry-[hash].js"');
+    // O entry da SPA mantém o nome estável `app-entry`; o cadastro leve
+    // (cadastro.html) tem entry próprio e não entra no precache do app.
+    expect(viteConfig).toMatch(/entryFileNames:[\s\S]{0,160}"assets\/app-entry-\[hash\]\.js"/);
+    expect(viteConfig).toContain('"assets/cadastro-[hash].js"');
+    // /cadastro (página leve, fora da SPA) nunca pode receber o shell do app.
+    expect(viteConfig).toContain('cadastro(?:\\.html)?');
     expect(viteConfig).toContain('cacheName: "dominex-build-assets"');
     expect(viteConfig).toContain('handler: "StaleWhileRevalidate"');
     expect(viteConfig).not.toContain('"**/*.{js,css,html,ico,png,svg,woff2,otf}"');

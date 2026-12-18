@@ -35,12 +35,34 @@ const CORE_PRECACHE_PATTERNS = [
   "assets/vendor-sonner-*.js",
   "assets/vendor-supabase-*.js",
   "assets/vendor-date-fns-*.js",
+  // Módulos leves compartilhados entre o app e a página leve do /cadastro
+  // (pixels, atribuição, idioma). O app-entry os importa estaticamente, então
+  // entram no precache junto com ele (abrir o PWA offline não pode depender
+  // de um chunk que nunca foi baixado).
+  "assets/shared-public-*.js",
   // O CSS global da SPA se chama `index-*`. CSS de rotas lazy entra no cache
   // runtime somente quando a tela correspondente for aberta.
   "assets/index-*.css",
   "favicon.{ico,png}",
   "icons/icon-*.png",
   "offline.html",
+];
+
+// Módulos-folha (sem React/app) que a SPA e o cadastro leve importam. Ficam
+// num chunk nomeado para o precache do PWA poder incluí-lo (ver acima).
+const SHARED_PUBLIC_MODULES = [
+  "/src/lib/metaPixel.ts",
+  "/src/lib/gtag.ts",
+  "/src/lib/acquisitionAttribution.ts",
+  "/src/lib/acquisitionAttributionSchema.ts",
+  "/src/lib/originKey.ts",
+  "/src/lib/passwordStrength.ts",
+  "/src/lib/phone-validation.ts",
+  "/src/lib/i18n/locales.ts",
+  "/src/lib/i18n/detectLocale.ts",
+  "/src/lib/i18n/countries.ts",
+  "/src/data/termsVersion.ts",
+  "/src/components/landing/whatsappNumbers.ts",
 ];
 
 export default defineConfig(({ mode }) => ({
@@ -97,6 +119,9 @@ export default defineConfig(({ mode }) => ({
         ],
         navigateFallback: "/",
         navigateFallbackDenylist: [
+          // Página leve do cadastro (cadastro.html, fora da SPA): o SW nunca
+          // pode responder com o shell do app nem com versão antiga dela.
+          /^\/(?:(?:en|es|fr)\/)?cadastro(?:\.html)?\/?$/,
           /^\/proposta\/?$/,
           /^\/api\/proposal-access$/,
           /^\/~oauth/,
@@ -176,10 +201,18 @@ export default defineConfig(({ mode }) => ({
   },
   build: {
     rollupOptions: {
+      // Duas páginas: a SPA (index.html) e o cadastro leve (cadastro.html,
+      // servido em /cadastro pelo Cloudflare Pages). O cadastro NÃO importa o
+      // app; só formulário, pixels e float do WhatsApp. Ver src/signup/main.ts.
+      input: {
+        index: path.resolve(__dirname, "index.html"),
+        cadastro: path.resolve(__dirname, "cadastro.html"),
+      },
       output: {
-        // Nome estável (com hash de conteúdo) para o único entry da SPA. Isso
+        // Nome estável (com hash de conteúdo) para o entry da SPA. Isso
         // permite precachear o shell sem incluir todo chunk chamado `index`.
-        entryFileNames: "assets/app-entry-[hash].js",
+        entryFileNames: (chunk) =>
+          chunk.name === "cadastro" ? "assets/cadastro-[hash].js" : "assets/app-entry-[hash].js",
         // ESTRATÉGIA DE CHUNKING — minimalista de propósito.
         //
         // O ganho real da landing vem do code-splitting POR ROTA (React.lazy em
@@ -213,6 +246,8 @@ export default defineConfig(({ mode }) => ({
           if (id.endsWith('/src/data/daikinCatalog.json')) return 'catalog-daikin';
           if (id.endsWith('/src/data/additionalCatalog.json')) return 'catalog-multibrand';
           if (id.includes("vite/preload-helper")) return "vite-preload-helper";
+          // Folhas sem dependência de app usadas pelo app E pelo cadastro leve.
+          if (SHARED_PUBLIC_MODULES.some((suffix) => id.endsWith(suffix))) return "shared-public";
           if (id.includes("node_modules/@supabase/")) return "vendor-supabase";
           if (id.includes("node_modules/@tanstack/react-query")) return "vendor-react-query";
           // react-router-dom, sonner (toast) e date-fns também são folhas estáticas

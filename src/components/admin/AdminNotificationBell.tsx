@@ -29,6 +29,8 @@ import { cn } from '@/lib/utils';
  * - Badge saturado (vermelho + branco) só quando `unreadCount > 0`.
  * - Item `type === 'new_lead'`: navega pro detalhe da empresa
  *   (`/admin/empresas/:id` via `data.company_id`) e marca como lido.
+ * - Item `type === 'signup_abandoned'` (cadastro iniciado e não concluído em
+ *   30 min): abre o WhatsApp do lead (`data.whatsapp`).
  * - "Marcar todas como lidas" só aparece com não-lidas.
  */
 
@@ -139,6 +141,13 @@ export function AdminNotificationBell() {
     setOpen(false);
     if (n.type === 'new_lead' && n.data?.company_id) {
       navigate(`/admin/empresas/${n.data.company_id}`);
+      return;
+    }
+    // Cadastro não concluído: abre a conversa com o lead (número salvo pelo
+    // servidor, só dígitos).
+    const whatsapp = typeof n.data?.whatsapp === 'string' ? n.data.whatsapp.replace(/\D/g, '') : '';
+    if (n.type === 'signup_abandoned' && whatsapp.length >= 10) {
+      window.open(`https://wa.me/${whatsapp}`, '_blank', 'noopener,noreferrer');
     }
   };
 

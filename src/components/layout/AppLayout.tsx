@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { SignupProfileGate } from '@/components/onboarding/SignupProfileGate';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { useResolvedRouteTitle } from '@/hooks/usePageTitle';
@@ -121,6 +122,8 @@ export function AppLayout() {
     <>
       {!isAdminUser && user && <Suspense fallback={<DomiflixIntroGateFallback />}><DomiflixIntroGate /></Suspense>}
       {!isAdminUser && user && <PlatformNpsSurvey />}
+      {/* Cadastro curto: segmento e "como nos conheceu" no primeiro acesso. */}
+      {!isAdminUser && user && <SignupProfileGate />}
       <VersionUpdateNotification />
       {!isAdminUser && user && <PushActivationInvite />}
       {/* Teste: WhatsApp do vendedor atribuído (botão flutuante + aviso 1x/dia). */}

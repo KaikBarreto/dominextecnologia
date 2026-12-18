@@ -80,8 +80,4 @@ export function PasswordStrengthIndicator({ password }: PasswordStrengthIndicato
 }
 
 /** Helper: returns true if password meets minimum (8 chars + at least 3 of 4 categories) */
-export function isPasswordStrong(password: string): boolean {
-  if (password.length < 8) return false;
-  const categories = [/\d/, /[a-z]/, /[A-Z]/, /[^A-Za-z0-9]/].filter((re) => re.test(password)).length;
-  return categories >= 3;
-}
+export { isPasswordStrong } from '@/lib/passwordStrength';

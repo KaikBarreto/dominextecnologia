@@ -8,6 +8,8 @@ import {
   parseMetaPixelIds,
   trackMetaCompleteRegistration,
   trackMetaContact,
+  trackMetaLead,
+  trackMetaSignupStep,
 } from './metaPixel';
 
 const [OLD_ID, NEW_ID] = DEFAULT_META_PIXEL_IDS;
@@ -86,6 +88,20 @@ describe('pixels em SPA', () => {
     expect(window.fbq?.queue?.slice(4, 6)).toEqual([
       ['init', OLD_ID, { em: 'a@example.com' }],
       ['init', NEW_ID, { em: 'a@example.com' }],
+    ]);
+  });
+
+  it('Lead (WhatsApp salvo) e CadastroEtapa saem uma vez cada, com eventID lead_<registro>', () => {
+    loadMetaPixel();
+    trackMetaLead({ leadId: 'lead-ficticio-1', phone: '21987654321', countryCode: 'BR' });
+    trackMetaLead({ leadId: 'lead-ficticio-1', phone: '21987654321', countryCode: 'BR' });
+    trackMetaSignupStep('senha');
+    trackMetaSignupStep('senha');
+    expect(window.fbq?.queue?.slice(4)).toEqual([
+      ['init', OLD_ID, { ph: '5521987654321' }],
+      ['init', NEW_ID, { ph: '5521987654321' }],
+      ['track', 'Lead', {}, { eventID: 'lead_lead-ficticio-1' }],
+      ['trackCustom', 'CadastroEtapa', { etapa: 'senha' }],
     ]);
   });
 });

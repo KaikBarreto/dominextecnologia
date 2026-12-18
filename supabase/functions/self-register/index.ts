@@ -9,7 +9,7 @@ import { canonicalizeCompanyOrigin } from '../_shared/company-origin.ts';
 import { resolveAffiliateId, resolveAffiliateOriginName } from '../_shared/affiliate-resolver.ts';
 import { resolveFirstPaidWhatsappTier } from '../_shared/whatsapp-pricing.ts';
 import { ensureDefaultFinancialAccounts } from '../_shared/default-financial-accounts.ts';
-import { reservationTokenHashFromBody } from '../_shared/signup-salesperson-reservation.ts';
+import { hashReservationToken, reservationTokenHashFromBody } from '../_shared/signup-salesperson-reservation.ts';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const trim = (v: unknown, max = 255) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -743,11 +743,25 @@ Deno.serve(async (req) => {
     // BNI, Parceiro e Prospecção Ativa chegam apenas por link de vendedor e têm
     // que continuar passando. Regras e decisão do caso de falha do catálogo
     // estão documentadas em _shared/company-origin.ts.
-    const canonicalOrigin = await canonicalizeCompanyOrigin(supabaseAdmin, origin, '[self-register]');
-    if (origin && canonicalOrigin !== origin) {
+    // Cadastro curto (/cadastro leve) manda só a CHAVE estável da origem
+    // (`company_origins.utm_key`, calculada da UTM). O nome é resolvido aqui,
+    // contra o catálogo, para nunca gravar texto do cliente.
+    let originInput = origin;
+    const originUtmKey = trim(raw.origin_utm_key, 20);
+    if (!originInput && /^(paid|search|ai|social|video|messaging|other)$/.test(originUtmKey)) {
+      const { data: originRow, error: originKeyErr } = await supabaseAdmin
+        .from('company_origins')
+        .select('name')
+        .eq('utm_key', originUtmKey)
+        .maybeSingle();
+      if (originKeyErr) console.error('[self-register] Falha ao resolver origem por utm_key (segue sem origem):', originKeyErr.message);
+      else if (originRow?.name) originInput = originRow.name as string;
+    }
+    const canonicalOrigin = await canonicalizeCompanyOrigin(supabaseAdmin, originInput, '[self-register]');
+    if (originInput && canonicalOrigin !== originInput) {
       // Texto cru é do client: quebras de linha viram espaço pra ninguém
       // conseguir forjar linha de log.
-      const safeOrigin = origin.replace(/[\r\n\t]+/g, ' ');
+      const safeOrigin = originInput.replace(/[\r\n\t]+/g, ' ');
       console.log(`[self-register] Origem "${safeOrigin}" canonizada para ${canonicalOrigin === null ? 'null' : `"${canonicalOrigin}"`}.`);
     }
 
@@ -828,6 +842,24 @@ Deno.serve(async (req) => {
           { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
+    }
+
+    // Cadastro iniciado (/cadastro curto): liga o registro do contato à empresa
+    // e marca como convertido (token do navegador + mesmo WhatsApp/e-mail).
+    // Best-effort: nunca derruba o cadastro.
+    try {
+      const leadTokenHash = typeof raw.signup_lead_token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(raw.signup_lead_token)
+        ? await hashReservationToken(raw.signup_lead_token)
+        : null;
+      const { error: leadErr } = await supabaseAdmin.rpc('convert_signup_lead', {
+        p_token_hash: leadTokenHash,
+        p_company_id: company.id,
+        p_phone: company_phone,
+        p_email: company_email,
+      });
+      if (leadErr) console.error('[self-register] Aviso: falha ao converter cadastro iniciado (não-fatal):', leadErr.message);
+    } catch (leadException) {
+      console.error('[self-register] Aviso: exceção ao converter cadastro iniciado (não-fatal):', leadException instanceof Error ? leadException.message : 'desconhecido');
     }
 
     // Marca a conversão da reserva do /cadastro (best-effort, idempotente).

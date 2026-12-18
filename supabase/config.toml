@@ -10,6 +10,11 @@ verify_jwt = false
 [functions.reserve-signup-salesperson]
 verify_jwt = false
 
+# signup-lead: público por design (cadastro iniciado no /cadastro, antes da
+# conta). Honeypot + rate limit por hash do IP; vendedor decidido no servidor.
+[functions.signup-lead]
+verify_jwt = false
+
 # generate-pmoc-orders: protegido por CRON_SECRET no header Authorization
 [functions.generate-pmoc-orders]
 verify_jwt = false
