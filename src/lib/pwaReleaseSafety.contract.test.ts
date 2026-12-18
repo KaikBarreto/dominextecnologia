@@ -26,6 +26,8 @@ describe('contrato de atualização segura do PWA', () => {
     expect(viteConfig).toContain('"assets/cadastro-[hash].js"');
     // /cadastro (página leve, fora da SPA) nunca pode receber o shell do app.
     expect(viteConfig).toContain('cadastro(?:\\.html)?');
+    // Anúncio chega com ?utm_...: o Workbox testa caminho + query.
+    expect(viteConfig).toContain('cadastro(?:\\.html)?\\/?(?:\\?.*)?$/');
     expect(viteConfig).toContain('cacheName: "dominex-build-assets"');
     expect(viteConfig).toContain('handler: "StaleWhileRevalidate"');
     expect(viteConfig).not.toContain('"**/*.{js,css,html,ico,png,svg,woff2,otf}"');

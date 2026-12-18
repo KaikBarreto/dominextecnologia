@@ -121,7 +121,9 @@ export default defineConfig(({ mode }) => ({
         navigateFallbackDenylist: [
           // Página leve do cadastro (cadastro.html, fora da SPA): o SW nunca
           // pode responder com o shell do app nem com versão antiga dela.
-          /^\/(?:(?:en|es|fr)\/)?cadastro(?:\.html)?\/?$/,
+          // O Workbox compara com caminho + query string: anúncio chega com
+          // ?utm_..., então a query precisa casar aqui também.
+          /^\/(?:(?:en|es|fr)\/)?cadastro(?:\.html)?\/?(?:\?.*)?$/,
           /^\/proposta\/?$/,
           /^\/api\/proposal-access$/,
           /^\/~oauth/,
